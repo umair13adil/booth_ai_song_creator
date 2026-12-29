@@ -73,6 +73,7 @@ public sealed partial class MainViewModel
     {
         OnPropertyChanged(nameof(EditingLyrics));
         OnPropertyChanged(nameof(NotEditingLyrics));
+        RaisePages();
     }
     partial void OnEditTitleChanged(string value) => Typed();
     partial void OnEditTextChanged(string value) { OnPropertyChanged(nameof(CanUseEdited)); Typed(); }
@@ -215,8 +216,8 @@ public sealed partial class MainViewModel
         FlushLyrics();
         var id = Editing?.Id;
         NewSong();
-        if (!ModeTakesLyrics) StartMode = "band";
         NewLyrics = LyricPicks.FirstOrDefault(p => p.Saved?.Id == id && id is not null) ?? LyricPicks[0];
+        StartOptionsOpen = true;   // so the words are seen to be picked
     }
 
     /// The song list holds copies read from disk; the song that was open last is the one to change.

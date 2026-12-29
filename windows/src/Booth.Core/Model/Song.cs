@@ -302,6 +302,15 @@ public static class Library
         Directory.Delete(folder, recursive: true);
     }
 
+    /// Nothing was put into this song: Booth named it, it has no words, takes or description, and its folder holds only booth.json.
+    public static bool IsUntouched(Song song, string root) =>
+        song.AutoNamed && song.Takes.Count == 0 && song.Versions.Count == 0
+        && string.IsNullOrWhiteSpace(song.Vibe) && string.IsNullOrWhiteSpace(song.Lyrics)
+        && Directory.Exists(song.Folder)
+        && string.Equals(Path.GetDirectoryName(Path.GetFullPath(song.Folder)), Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+        && Directory.EnumerateFiles(song.Folder, "*", SearchOption.AllDirectories).All(f => Path.GetFileName(f) == "booth.json");
+
     /// File-system safe folder name made from the title, unique in root.
     public static string Slug(string title, string root)
     {

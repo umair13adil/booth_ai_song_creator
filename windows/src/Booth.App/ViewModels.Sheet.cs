@@ -23,7 +23,6 @@ public sealed partial class MainViewModel
     public ObservableCollection<string> SheetNotes { get; } = [];
 
     public bool SheetMode => StartMode == "sheet";
-    public bool NotSheetMode => !SheetMode;
     public bool HasSheetPlan => sheetPlan is not null;
     public bool HasSheetError => SheetError is not null;
     public string SheetHeadline => sheetPlan is { } p
@@ -89,6 +88,7 @@ public sealed partial class MainViewModel
         Steps.Clear();
         Transcript.Clear();
         LastSummary = $"Your band is ready: {plan.KeysSound.ToLowerInvariant()}, bass and drums in {plan.Key.LongName} at {tempo.Bpm} BPM.";
+        ClearStartForm();
         Song = made;
         Screen = Screen.SoundCheck;
     }

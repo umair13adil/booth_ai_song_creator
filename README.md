@@ -74,7 +74,7 @@ way a good session band does: they listen to you first, then play around you.
 
 ## Two ways to work
 
-On Windows, Booth asks which one you want the first time, and you can switch on the start screen any time.
+On Windows, both are on the start screen: pick a tile and it opens. Tiles that need FL Studio or Ardour say so when Booth can't find it.
 
 | | **Quick Vocal** 🪟 | **Studio** |
 |---|---|---|
@@ -249,7 +249,7 @@ budget, and Booth asks before anything expensive.
     <td><img src="docs/screenshots/windows-vocal.png" alt="Tuning and harmonies"><br><b>Tuning and harmonies.</b> 🪟 Made from your own take.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/windows-memory-start.png" alt="A new song set up the way you usually work"><br><b>Booth remembers.</b> 🪟 A new song, set up the way you usually work.</td>
+    <td><img src="docs/screenshots/windows-memory-start.png" alt="A new song set up the way you usually work"><br><b>Booth remembers.</b> 🪟 What a new song starts with, set up the way you usually work.</td>
     <td><img src="docs/screenshots/windows-setup.png" alt="Setup assistant"><br><b>Setup assistant.</b> 🪟 Mic and headphones checked before the first take.</td>
   </tr>
 </table>

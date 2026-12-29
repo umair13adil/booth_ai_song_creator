@@ -119,6 +119,17 @@
       <Setter Property="BorderBrush" Value="{StaticResource Lilac}"/>
       <Setter Property="BorderThickness" Value="2"/>
     </Style>
+    <!-- A tile on the start screen lifts under the mouse, because clicking it opens something -->
+    <Style Selector="Button.tile:pointerover Border.card">
+      <Setter Property="Background" Value="{StaticResource Raised}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Lilac}"/>
+    </Style>
+    <Style Selector="StackPanel.blocked"><Setter Property="Opacity" Value="0.6"/></Style>
+    <Style Selector="Path.art">
+      <Setter Property="StrokeThickness" Value="2.6"/>
+      <Setter Property="StrokeLineCap" Value="Round"/>
+      <Setter Property="StrokeJoin" Value="Round"/>
+    </Style>
     <Style Selector="Border.row">
       <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="Padding" Value="14,10"/>

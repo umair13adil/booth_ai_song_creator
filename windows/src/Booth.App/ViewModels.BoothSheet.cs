@@ -350,6 +350,7 @@ public sealed partial class MainViewModel
         Steps.Clear();
         Transcript.Clear();
         LastSummary = $"Your song has the sheet's parts, with a click and guide chords in {key.LongName}.";
+        ClearStartForm();
         Song = made;
         Screen = Screen.Record;
         OpenBoothSheet();

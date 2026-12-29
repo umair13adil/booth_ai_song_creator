@@ -51,18 +51,27 @@ public partial class Choice<T>(T value, string title) : ObservableObject
     [ObservableProperty] bool isSelected;
 }
 
-public sealed class StartMode(string id, string icon, string title, string text)
+/// A way to start. `line` is what fits on its tile, `text` the whole explanation, shown when the mouse rests on it.
+public sealed class StartMode(string id, string title, string line, string text, bool needsStudio)
 {
     public string Id { get; } = id;
-    public Geometry Icon { get; } = (Geometry)Avalonia.Application.Current!.FindResource(icon)!;
+    public TileArt Art { get; } = TileArt.For(id);
     public string Title { get; } = title;
+    public string Line { get; } = line;
     public string Text { get; } = text;
+    /// It can't do anything without FL Studio or Ardour.
+    public bool NeedsStudio { get; } = needsStudio;
 }
 
 public sealed partial class StartModeItem(StartMode mode) : ObservableObject
 {
     public StartMode Mode { get; } = mode;
-    [ObservableProperty] bool isSelected;
+    /// How the singer usually starts, from past songs.
+    [ObservableProperty] bool isUsual;
+    /// It needs a studio program that Booth can't reach.
+    [ObservableProperty] bool blocked;
+    public string Line => Blocked ? "Needs a music program" : Mode.Line;
+    partial void OnBlockedChanged(bool value) => OnPropertyChanged(nameof(Line));
 }
 
 public sealed partial class SongItem(Song song, Action<SongItem>? rename = null, Action<SongItem>? delete = null, Action<SongItem>? learn = null, bool learns = true) : ObservableObject
@@ -287,8 +296,7 @@ public sealed partial class MainViewModel : ObservableObject
     // start form
     /// Empty means Booth names the song (from the vibe, the vocal file, the key...).
     [ObservableProperty] string newTitle = "";
-    const string ExampleVibe = "Mellow lo-fi for a rainy night. Soft piano, lazy drums. Keep my voice close and intimate.";
-    [ObservableProperty] string newVibe = ExampleVibe;
+    [ObservableProperty] string newVibe = "";
     [ObservableProperty] Genre newGenre = Genre.Lofi;
     [ObservableProperty] MusicalKey newKey = new(9, true);
     [ObservableProperty] int newBpm = Genre.Lofi.DefaultBpm();
@@ -335,17 +343,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         StylePicker = new(g => NewGenre = g);
         StylePicker.Show(NewGenre);
-        StartModes.Add(new StartModeItem(new("band", "IconMic", "Record my voice", "Sing to a click and guide chords in the key and tempo above. Booth builds the band around your take.")));
-        StartModes.Add(new StartModeItem(new("raw", "IconWaveMic", "Sing it raw", "No click, no chords. Sing your version first; Booth finds the tempo and chords from your voice, step by step.")));
-        StartModes.Add(new StartModeItem(new("overSong", "IconMusicList", "Sing over a song", "Drop in a backing track and record on top. Booth takes the tempo from the song.")));
-        StartModes.Add(new StartModeItem(new("file", "IconWave", "Use a vocal I have", "Voice memo, WAV, M4A or MP3. Booth listens to it and walks you through the rest.")));
-        StartModes.Add(new StartModeItem(new("ideas", "IconSparkles", "Three ideas for my vocal", "Booth studies your voice and makes three different songs around it, from the mood, style and genre you choose. Compare them and keep one.")));
-        StartModes.Add(new StartModeItem(new("sheet", "IconMusicList", "From a song sheet", "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record.")));
-        StartModes.Add(new StartModeItem(new("compose", "IconSliders", "Compose a song first", "No vocal yet? Pick a style or a template, shape the song and hear it as you go. Then sing on it, take it to the studio, or export it for a producer.")));
-        StartModes.Add(new StartModeItem(new("breakdown", "IconWave", "Break down a track", "Drop in a finished song. Booth takes it apart like a DJ (tempo, key, parts, drums, bass) and writes a new instrumental with the same shape and feel. Inspiration, not a copy.")));
-        StartModes.Add(new StartModeItem(new("score", "IconBook", "Score a story or game", "Drop in a script, book, story or game levels (PDF, EPUB, Word, Excel, JSON). Booth reads the feeling of every scene and writes the soundtrack, with themes for the main characters, ready to export as a production kit.")));
-        StartModes.Add(new StartModeItem(new("jam", "IconSparkle", "Jam live", "Just start singing. Booth's band finds your key and follows you live: chords, groove and energy. Keep the best part as a song.")));
-        StartModes[0].IsSelected = true;
+        InitStart();
         Audio.Level += peak => Dispatcher.UIThread.Post(() => OnMicLevel(peak));
         foreach (var st in Enum.GetValues<DrumStyle>()) DrumStyles.Add(new StyleChoice(st, st.Title()));
         foreach (var p in VocalSound.Presets) VocalPresets.Add(new TextChoice(p.Name, p.Name));
@@ -414,12 +412,12 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShowToast => IsStart && (IsBusy || HasError);
     public bool HasSongs => Songs.Count > 0;
     public bool HasTakes => Song?.Takes.Count > 0;
-    public bool BandMode => StartMode == "band";
-    public string StartLabel => StartMode switch { "jam" => "Start jamming", "compose" => "Start composing", "breakdown" => "Bring in a track", "score" => "Bring in my story", "file" or "ideas" => "Bring in my vocal", "overSong" => "Choose the song", "sheet" => HasVocalSheet ? "Set up the booth" : "Build the band", _ => "Start singing" };
+    /// The song sheet page: the only way to start with a button of its own, because Booth reads the sheet first.
+    public string StartLabel => HasVocalSheet ? "Set up the booth" : "Build the band";
     public string StringsLabel => NewStrings ? "Strings ✓" : "+ Strings";
     public string BpmText => $"{NewBpm} BPM";
     public string KeyText => $"Key: {NewKey.LongName}";
-    public bool CanStart => !IsBusy && (EngineReady || StartMode is "jam" or "compose" or "breakdown" or "score") && (StartMode != "sheet" || sheetPlan is not null || HasVocalSheet);
+    public bool CanStart => !IsBusy && EngineReady && (sheetPlan is not null || HasVocalSheet);
     public string EngineName => Producer.Engine.DisplayName;
     public string OpenInDawLabel => $"Open in {EngineName}";
     public IBrush EngineDot => new SolidColorBrush(EngineReady ? BoothColors.Mint : EngineOffline ? BoothColors.Haze : BoothColors.Coral);
@@ -541,7 +539,7 @@ public sealed partial class MainViewModel : ObservableObject
         Jam.EngineChanged();
     }
     partial void OnErrorChanged(string? value) { OnPropertyChanged(nameof(HasError)); OnPropertyChanged(nameof(ShowToast)); }
-    partial void OnEngineReadyChanged(bool value) { OnPropertyChanged(nameof(EngineDot)); RaiseMode(); OnPropertyChanged(nameof(CanStart)); Jam.EngineChanged(); }
+    partial void OnEngineReadyChanged(bool value) { OnPropertyChanged(nameof(EngineDot)); RaiseTiles(); OnPropertyChanged(nameof(CanStart)); Jam.EngineChanged(); }
     partial void OnEngineOfflineChanged(bool value) => OnPropertyChanged(nameof(EngineDot));
     partial void OnRollingChanged(bool value) { if (!value) StopFlLive(); RaisePlayer(); OnPropertyChanged(nameof(PlayBandLabel)); OnPropertyChanged(nameof(RecordEyebrow)); OnPropertyChanged(nameof(RecordHint)); OnPropertyChanged(nameof(GuideRecordHint)); BoothMoved(); }
     partial void OnRecordingChanged(bool value)
@@ -561,22 +559,18 @@ public sealed partial class MainViewModel : ObservableObject
     }
     partial void OnStartModeChanged(string value)
     {
-        foreach (var m in StartModes) m.IsSelected = m.Mode.Id == value;
-        OnPropertyChanged(nameof(BandMode));
-        OnPropertyChanged(nameof(StartLabel));
         OnPropertyChanged(nameof(SheetMode));
-        OnPropertyChanged(nameof(NotSheetMode));
         OnPropertyChanged(nameof(CanPickLyrics));
-        OnPropertyChanged(nameof(CanStart));
     }
     partial void OnNewGenreChanged(Genre value)
     {
         StylePicker.Show(value, StartFresh ? null : Usual.Genre?.Value);
         FillGenre();
+        RaiseSetupLine();
     }
-    partial void OnNewBpmChanged(int value) => OnPropertyChanged(nameof(BpmText));
-    partial void OnNewKeyChanged(MusicalKey value) => OnPropertyChanged(nameof(KeyText));
-    partial void OnNewStringsChanged(bool value) => OnPropertyChanged(nameof(StringsLabel));
+    partial void OnNewBpmChanged(int value) { OnPropertyChanged(nameof(BpmText)); RaiseSetupLine(); }
+    partial void OnNewKeyChanged(MusicalKey value) { OnPropertyChanged(nameof(KeyText)); RaiseSetupLine(); }
+    partial void OnNewStringsChanged(bool value) { OnPropertyChanged(nameof(StringsLabel)); RaiseSetupLine(); }
     partial void OnNewVibeChanged(string value)
     {
         var l = value.ToLowerInvariant();
@@ -760,7 +754,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---------- start ----------
 
-    [RelayCommand] void PickMode(StartModeItem m) => StartMode = m.Mode.Id;
     [RelayCommand] void PickKey(MusicalKey k) => NewKey = k;
     [RelayCommand] void BpmDown() => NewBpm = Math.Max(50, NewBpm - 1);
     [RelayCommand] void BpmUp() => NewBpm = Math.Min(180, NewBpm + 1);
@@ -783,6 +776,11 @@ public sealed partial class MainViewModel : ObservableObject
         {
             StopAll();
             StartIdeas();
+            return;
+        }
+        if (StartMode == "quick")
+        {
+            ShowQuick(null);
             return;
         }
         if (StartMode == "compose")
@@ -819,6 +817,7 @@ public sealed partial class MainViewModel : ObservableObject
             Transcript.Clear();
             LastSummary = $"Your {NewGenre.Title().ToLowerInvariant()} sketch is ready: a click and guide chords in {NewKey.LongName}. Sing when you're ready.";
             PutNewLyrics(made, words);
+            ClearStartForm();
             Song = made;
             Screen = Screen.Record;
         }
@@ -829,7 +828,8 @@ public sealed partial class MainViewModel : ObservableObject
             Transcript.Clear();
             var guided = Producer.StartGuided(title, NewVibe, NewGenre, source, StartFresh);
             PutNewLyrics(guided, words);
-            Song = guided;
+            ClearStartForm();
+            Song = justStarted = guided;
             RefreshSongs();
             Screen = Screen.Guide;
             if (source != GuideSource.Raw) PickFileRequested?.Invoke(source == GuideSource.OverSong);
@@ -961,7 +961,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         // A fresh start is for one song.
         var wasFresh = StartFresh && Screen != Screen.Start;
-        Renaming = false; LyricsOpen = false; BoothOpen = false; StopAll(); FlushLyrics(); Sheet = Sheet.None; Screen = Screen.Start; RefreshSongs();
+        Renaming = false; LyricsOpen = false; BoothOpen = false; StopAll(); FlushLyrics(); Sheet = Sheet.None; SheetPageOpen = false; DropUntouched(); Screen = Screen.Start; RefreshSongs();
         if (wasFresh) { StartFresh = false; FillStart(); }
     }
 
@@ -1710,7 +1710,6 @@ public sealed partial class MainViewModel : ObservableObject
     void LoadSettingsForm()
     {
         SettingsEngine = Settings.Engine;
-        SettingsMode = Settings.AppMode ?? "studio";
         SettingsFlExe = Settings.FlExe ?? "";
         SettingsTemplates = Settings.ExtraTemplates ?? "";
         SettingsArdourPort = Settings.ArdourPort;
@@ -1773,7 +1772,6 @@ public sealed partial class MainViewModel : ObservableObject
     {
         FlushLyrics();
         Settings.Engine = SettingsEngine;
-        if (SettingsMode != (Settings.AppMode ?? "studio")) Settings.AppMode = SettingsMode;
         Settings.FlExe = string.IsNullOrWhiteSpace(SettingsFlExe) ? null : SettingsFlExe.Trim();
         Settings.ExtraTemplates = string.IsNullOrWhiteSpace(SettingsTemplates) ? null : SettingsTemplates.Trim();
         Settings.ArdourPort = SettingsArdourPort;
@@ -1786,7 +1784,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.AskEffort = SettingsEffort;
         Settings.Save();
         RaiseTokens();
-        RaiseMode();
+        
         SettingsApiKey = "";
         ConfigureEngine();
         RefreshSongs();
