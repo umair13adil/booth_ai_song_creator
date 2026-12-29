@@ -340,5 +340,24 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
+
+    <!-- A song being set up: said in the middle of the screen, right where the click was -->
+    <Border Grid.ColumnSpan="2" Background="#E6141216" IsVisible="{Binding Starting}">
+      <Border Classes="card" Padding="36,32" MaxWidth="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="16">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="display" FontSize="26" Text="{Binding StartWaitTitle}" TextWrapping="Wrap"/>
+            <TextBlock Grid.Column="1" Classes="mono haze" FontSize="16" Margin="20,0,0,0" VerticalAlignment="Center" Text="{Binding StartWaitTime}"/>
+          </Grid>
+          <ProgressBar IsIndeterminate="True" Height="4" MinWidth="0" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}"/>
+          <TextBlock Classes="mist" FontSize="16" LineHeight="24" Text="{Binding StartWaitText}" TextWrapping="Wrap"/>
+          <TextBlock Classes="haze" FontSize="14" LineHeight="20" Text="{Binding BusyNote}" IsVisible="{Binding HasBusyNote}" TextWrapping="Wrap"/>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <PathIcon Data="{StaticResource IconMic}" Foreground="{StaticResource Coral}" Width="16" Height="16"/>
+            <TextBlock FontSize="15" Text="Good moment to put your headphones on."/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
   </Grid>
 </UserControl>

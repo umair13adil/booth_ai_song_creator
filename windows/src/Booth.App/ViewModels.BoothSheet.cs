@@ -337,7 +337,8 @@ public sealed partial class MainViewModel
         var (genre, key, bpm) = VocalSheetSong;
         var title = string.IsNullOrWhiteSpace(NewTitle) || NewTitle == "Midnight in A minor" ? head.Title ?? LyricBook.TitleFrom(read.PlainText) : NewTitle;
         Song? made = null;
-        await Run("Setting up the booth", async ct =>
+        await RunStart("Setting up the booth", "Getting the booth ready",
+            $"{EngineName} is making the click and guide chords you'll sing to. This can take about a minute.", async ct =>
         {
             made = await Producer.StartSongAsync(title, "From a vocal booth sheet", genre, key, bpm, ct, SheetTimeline.FormFor(read, bpm));
             made.Lyrics = read.PlainText;
