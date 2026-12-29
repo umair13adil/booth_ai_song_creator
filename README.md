@@ -107,6 +107,7 @@ The rest of this page is about the Studio.
 | **From a song sheet** | Paste a sheet with key, tempo, groove, sections and one chord per bar. Booth shows what it read, builds a band that follows every cue, runs a sound check and takes you straight into recording, with the lyric to sing now and the next one shown bar by bar. |
 | **Compose a song first** 🪟 | No vocal yet? Start from one of 16 templates or any of the 13 styles, pick a song shape and length, key, tempo, groove, chords and producer touches, and hear every change at once on Booth's own band. Booth writes a guide tune in your range to learn and change. Then sing on it in Quick Vocal, take it to the studio with the band already built, or export a producer pack: mastered mixes, stems, MIDI and a chord sheet. |
 | **Jam live** | Sing freely and Booth's band follows you in real time. Tap **Hold**, **Build** or **Drop** to steer it, then **Keep this jam** to turn your best bars into a song. |
+| **Break down a track** 🪟 | Drop in a finished WAV or MP3. Booth takes it apart like a DJ: tempo, key and Camelot code, every part and where it hits, the groove, and rough drums, bass and music layers to loop. Then its band writes a new instrumental with the same shape and feel, for inspiration, never a copy. ([details](windows/README.md#break-down-a-track)) |
 
 ## Before you sing
 

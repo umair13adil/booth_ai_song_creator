@@ -1,0 +1,234 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Booth.App"
+             x:Class="Booth.App.Views.BreakdownView"
+             x:DataType="app:BreakdownViewModel"
+             Background="{StaticResource Ground}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.num">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{StaticResource Haze}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.part"><Setter Property="Opacity" Value="0.85"/><Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="Transparent"/></Style>
+    <Style Selector="Border.part.sel"><Setter Property="Opacity" Value="1"/><Setter Property="BorderBrush" Value="{StaticResource Paper}"/></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <Button Classes="plain" Width="40" Height="40" Command="{Binding HomeCommand}" ToolTip.Tip="Your songs">
+          <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
+        </Button>
+        <TextBlock Grid.Column="1" Classes="display" FontSize="26" Margin="16,0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsBusy}">
+          <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding Busy}" FontSize="14" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel MaxWidth="1160" Margin="40,28,40,96" Spacing="16">
+        <TextBlock Classes="coral" FontSize="15" Text="{Binding Error}" TextWrapping="Wrap" IsVisible="{Binding HasError}"/>
+
+        <!-- No track yet: the whole screen is the place to drop it -->
+        <Button Classes="plain" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding PickTrackCommand}" IsVisible="{Binding NoTrack}" IsEnabled="{Binding CanUse}">
+          <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="32,80">
+            <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="640">
+              <PathIcon Data="{StaticResource IconWave}" Width="40" Height="40" Foreground="{StaticResource Coral}"/>
+              <TextBlock Classes="semi" FontSize="28" Text="Drop a finished track here" HorizontalAlignment="Center"/>
+              <TextBlock Classes="mist" FontSize="16" Text="or click to choose an MP3, WAV or M4A" HorizontalAlignment="Center"/>
+              <TextBlock Classes="haze" FontSize="14" LineHeight="21" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0"
+                         Text="Booth takes it apart like a DJ: tempo, key, the parts and where they hit, the drums and the bass. Then it writes a new instrumental with the same shape and feel. It's for inspiration: Booth never copies the melody, the chords note for note or any of the sound. Everything happens on this computer."/>
+            </StackPanel>
+          </Border>
+        </Button>
+
+        <!-- 1 what Booth heard -->
+        <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="24" IsVisible="{Binding HasTrack}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="1"/><TextBlock Classes="semi" FontSize="20" Text="What Booth heard"/></StackPanel>
+              <TextBlock Classes="mono" FontSize="16" Text="{Binding Facts}"/>
+              <TextBlock Classes="mist" FontSize="15" Text="{Binding StyleLine}" TextWrapping="Wrap"/>
+              <TextBlock Classes="mist" FontSize="15" Text="{Binding GrooveLine}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Top" HorizontalAlignment="Right">
+              <Button Classes="lg" Command="{Binding PlayTrackCommand}" IsEnabled="{Binding CanUse}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource IconPlay}" Foreground="{StaticResource Paper}"/>
+                  <TextBlock Text="{Binding PlayLabel}" FontSize="15"/>
+                </StackPanel>
+              </Button>
+              <TextBlock Classes="mono haze" FontSize="13" Text="{Binding TimeText}" HorizontalAlignment="Right"/>
+              <Button Classes="md" Content="Use another track" Command="{Binding PickTrackCommand}" IsEnabled="{Binding CanUse}" HorizontalAlignment="Right"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- 2 the parts, as wide as they are long and as tall as they are loud -->
+        <Border Classes="card" Padding="24" IsVisible="{Binding HasTrack}">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="2"/><TextBlock Classes="semi" FontSize="20" Text="The parts"/></StackPanel>
+            <TextBlock Classes="haze" FontSize="13" Text="Wider parts last longer, taller ones are louder. Click a part to hear it." TextWrapping="Wrap"/>
+            <Viewbox Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Stretch">
+              <ItemsControl ItemsSource="{Binding Parts}" Height="112">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:PartBlock">
+                    <Panel Height="112">
+                    <Button Classes="plain" Padding="0" Width="{Binding Width}" Height="{Binding Height}" VerticalAlignment="Bottom" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Tip}">
+                      <Border Classes="part" Classes.sel="{Binding Playing}" Background="{Binding Color}" CornerRadius="6" Padding="8,6">
+                        <StackPanel VerticalAlignment="Bottom">
+                          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ground}" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Text="{Binding Bars}" FontSize="11" Foreground="{StaticResource Ground}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                    </Panel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Viewbox>
+            <TextBlock Classes="mono haze" FontSize="13" Text="{Binding Shape}" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+
+        <!-- 3 notes and 4 layers -->
+        <Grid ColumnDefinitions="3*,2*" IsVisible="{Binding HasTrack}">
+          <Border Classes="card" Padding="24" Margin="0,0,16,0">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="3"/><TextBlock Classes="semi" FontSize="20" Text="DJ notes"/></StackPanel>
+              <ItemsControl ItemsSource="{Binding Notes}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <DockPanel Margin="0,0,0,8">
+                      <TextBlock DockPanel.Dock="Left" Classes="haze" FontSize="15" Text="·" Margin="0,0,10,0"/>
+                      <TextBlock Classes="mist" FontSize="15" LineHeight="21" Text="{Binding}" TextWrapping="Wrap"/>
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="1" Classes="card" Padding="24">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="4"/><TextBlock Classes="semi" FontSize="20" Text="Layers"/></StackPanel>
+              <ItemsControl ItemsSource="{Binding Layers}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:LayerRow">
+                    <Grid ColumnDefinitions="72,*,52,Auto" Margin="0,0,0,10">
+                      <TextBlock FontSize="15" Text="{Binding Name}" VerticalAlignment="Center"/>
+                      <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Fill}" Height="8" MinWidth="0" CornerRadius="4"
+                                   Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="2" Classes="mono haze" FontSize="13" Text="{Binding Share}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                      <Button Grid.Column="3" Classes="sm" Margin="10,0,0,0" Command="{Binding PlayCommand}" IsEnabled="{Binding HasFile}" ToolTip.Tip="Play this layer on its own">
+                        <Panel>
+                          <PathIcon Data="{StaticResource IconPlay}" Width="12" Height="12" Foreground="{StaticResource Paper}" IsVisible="{Binding !Playing}"/>
+                          <PathIcon Data="{StaticResource IconStop}" Width="12" Height="12" Foreground="{StaticResource Paper}" IsVisible="{Binding Playing}"/>
+                        </Panel>
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="md" Content="Split into drums, bass and music" Command="{Binding SplitLayersCommand}" IsEnabled="{Binding CanSplit}"/>
+              <Button Classes="md" Content="Show the files" Command="{Binding ShowLayersCommand}" IsVisible="{Binding HasLayerFiles}"/>
+              <TextBlock Classes="haze" FontSize="13" LineHeight="19" TextWrapping="Wrap"
+                         Text="Rough splits made on your PC, to loop and learn from, the way a DJ would. They aren't studio stems, and they never go into a song Booth makes. The voice stays with the music."/>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- 5 your own instrumental -->
+        <Border Classes="card" Padding="24" IsVisible="{Binding HasTrack}">
+          <StackPanel Spacing="16">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="5"/><TextBlock Classes="semi" FontSize="20" Text="Make your own instrumental"/></StackPanel>
+            <TextBlock Classes="mist" FontSize="15" LineHeight="21" TextWrapping="Wrap"
+                       Text="Booth's band writes a new song with no vocals, shaped like this track. It borrows the measurements, not the music."/>
+
+            <ItemsControl ItemsSource="{Binding Distances}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:DistanceChoice">
+                  <Button Classes="plain" Margin="0,0,12,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                          Command="{Binding $parent[UserControl].((app:BreakdownViewModel)DataContext).PickDistanceCommand}" CommandParameter="{Binding}">
+                    <Border Classes="card" Classes.sel="{Binding IsSelected}" Padding="16,12">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="semi" FontSize="16" Text="{Binding Title}"/>
+                        <TextBlock Classes="haze" FontSize="13" Text="{Binding About}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Border>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Spacing="8">
+              <TextBlock Classes="eyebrow" Text="STYLE"/>
+              <ItemsControl ItemsSource="{Binding StyleChoices}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:GenrePick">
+                    <Button Classes="sm" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" Content="{Binding Title}"
+                            Command="{Binding $parent[UserControl].((app:BreakdownViewModel)DataContext).PickStyleCommand}" CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*">
+              <StackPanel Spacing="8" Margin="0,0,16,0">
+                <TextBlock Classes="eyebrow" Text="LENGTH"/>
+                <ItemsControl ItemsSource="{Binding Lengths}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="app:LengthChoice">
+                      <Button Classes="sm" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" Content="{Binding Title}"
+                              Command="{Binding $parent[UserControl].((app:BreakdownViewModel)DataContext).PickLengthCommand}" CommandParameter="{Binding}"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="8">
+                <TextBlock Classes="eyebrow" Text="NAME"/>
+                <TextBox Text="{Binding NewTitle}" Height="40" FontSize="15" Padding="12,0" VerticalContentAlignment="Center" Watermark="Leave empty and Booth names it"/>
+              </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*">
+              <Border Classes="stage" Padding="16" Margin="0,0,16,0">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="FROM THE TRACK"/>
+                  <ItemsControl ItemsSource="{Binding Taken}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String"><TextBlock Classes="mist" FontSize="14" LineHeight="20" Margin="0,0,0,4" Text="{Binding}" TextWrapping="Wrap"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="stage" Padding="16">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="BOOTH'S OWN"/>
+                  <ItemsControl ItemsSource="{Binding Own}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String"><TextBlock Classes="mist" FontSize="14" LineHeight="20" Margin="0,0,0,4" Text="{Binding}" TextWrapping="Wrap"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <Button Classes="primary" Height="48" Padding="24,0" Content="Write my instrumental" Command="{Binding MakeCommand}" IsEnabled="{Binding CanMake}"/>
+              <TextBlock Classes="haze" FontSize="13" Text="{Binding MakeHint}" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="640"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

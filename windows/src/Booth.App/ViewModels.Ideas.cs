@@ -151,7 +151,7 @@ public sealed partial class MainViewModel
     IdeasState? Ideas => Song?.Ideas;
     public bool IsIdeas => Screen == Screen.Ideas;
     /// The vibe box, genre and key don't apply to a song sheet, or to ideas (which ask on their own screen).
-    public bool ShowsVibe => NotSheetMode && StartMode != "ideas";
+    public bool ShowsVibe => NotSheetMode && StartMode is not ("ideas" or "breakdown");
     static bool ChoosingIdeas(Song s) => s.Ideas is { Chosen: null } && s.Guide is { Finished: false };
 
     /// Booth has listened to the take that's in the song now.

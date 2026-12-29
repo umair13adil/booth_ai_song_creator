@@ -20,7 +20,7 @@ mastering. These are on Windows only for now:
 | **Without a music program** | [Quick Vocal](#quick-vocal) · [Compose a song first](#compose-a-song-first) |
 | **Getting going** | [Setup assistant](#first-run) · [mic button](#switching-mics) · [walkthroughs](#walkthroughs) · [What Booth remembers](#what-booth-remembers) |
 | **Before you record** | [Fit to my voice](#fit-to-my-voice) · [Help me write](#help-me-write-words-for-a-hummed-tune) · [Your lyrics](#your-lyrics-a-list-of-their-own) · [Vocal booth sheet](#vocal-booth-sheet-words-that-move-with-the-beat) |
-| **Producing** | [Three ideas for my vocal](#three-ideas-for-my-vocal) · [Tuning and harmonies](#tuning-and-harmonies) · redo any guided step · delete songs |
+| **Producing** | [Three ideas for my vocal](#three-ideas-for-my-vocal) · [Break down a track](#break-down-a-track) · [Tuning and harmonies](#tuning-and-harmonies) · redo any guided step · delete songs |
 | **FL Studio** | [How Booth drives it](#how-booth-drives-fl-studio) · [live playback](#play-live-from-an-open-fl-studio) · [what works and what doesn't](#what-works-with-fl-studio-and-what-doesnt) |
 | **Reference** | [Build](#build) · [packages](#packages) · [Ask Booth providers](#ask-booth-with-any-ai-provider) · [song names](#song-names) · [settings](#settings) · [screens](#screens) |
 
@@ -231,6 +231,43 @@ Close FL Studio first; `sounds` takes up to ten minutes, because it measures aga
 `-- e2e C:\temp\booth-e2e Pop HipHop Trap Reggaeton` renders a short song in each of those genres and measures every part alone.
 First run on a real FL Studio on 2026-12-22: the ideas render, and after the fixes that run
 led to, three take about 30 seconds. Nobody has judged the ideas by ear yet.
+
+## Break down a track
+
+Start screen > **Break down a track**. Drop in a finished song (WAV, MP3 or M4A) and Booth listens to it the way a DJ
+would, on this PC and without any AI:
+
+![Break down a track](../docs/screenshots/windows-breakdown.png)
+
+*Shown with a made-up test track.*
+
+- **What Booth heard:** tempo, the bar grid, the key with its Camelot code (8A is A minor), length in bars, the style it
+  sounds closest to and why, and the groove (kick on every beat, half-time backbeat, eighth or sixteenth hats, swing).
+- **The parts:** intro, verse, build-up, chorus or drop, breakdown, bridge and outro, found on four-bar phrases, as wide as
+  they are long and as tall as they are loud. Parts that sound alike share a letter. Click one to hear it.
+- **DJ notes:** where the first big moment lands and after what, where it strips back, where to mix in and out, which keys
+  it mixes with, where the weight of the track is and how often the chords move.
+- **Layers:** how much the drums, the bass and everything else carry, and **Split into drums, bass and music**: three
+  WAVs (harmonic/percussive separation plus a low-end split) to solo, loop and learn from. They are rough splits, not
+  studio stems, and the voice stays in the music layer.
+
+**Make your own instrumental** writes a new song with no vocals, played by Booth's band through FL Studio or Ardour:
+
+- **Close to its vibe:** the same tempo, key, parts, energy and groove, in the style it sounds like.
+- **Same shape, new style:** the same tempo, key and parts, in a style next door.
+- **Flip it:** half or double time and the other side of the key (A minor becomes C major), the way a DJ flips a record.
+
+Pick a style yourself or let Booth choose, and keep the track's length or go shorter (up to the first big part). The screen
+lists what came from the track and what is Booth's own before you press **Write my instrumental**.
+
+It is for inspiration, not copying. The new song takes the track's measurements only. The chords come from Booth's own
+progressions for the style, every note from Booth's arranger, and no audio, melody or sample of the track goes into it:
+the track isn't a backing file, and the song keeps only the numbers it was made from (`Booth/inspiration.json`). The song
+is an ordinary studio song, so you can change it, sing on it, master it and export it like any other.
+
+Breakdowns are kept beside your songs in `Track breakdowns\<track>\`: the profile (`breakdown.json`), the track as Booth
+read it, and the layers once split. The code is in `Booth.Core/Breakdown/`, with tests on two made-up tracks
+(`BreakdownTests.cs`). It hasn't been tried on real songs yet: expect the part labels to need tuning.
 
 ## Fit to my voice
 
