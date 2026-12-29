@@ -12,7 +12,6 @@
     <Style Selector="Window.narrow TextBlock.roomy"><Setter Property="IsVisible" Value="False"/></Style>
     <!-- On a small screen the pitch lane gives way, so the record button stays in view -->
     <Style Selector="Window.short Border.recordtop"><Setter Property="Margin" Value="0,16,0,0"/></Style>
-    <Style Selector="Window.short Border.pitch"><Setter Property="Height" Value="100"/></Style>
     <Style Selector="Window.short StackPanel.recordpage"><Setter Property="Margin" Value="40,20,40,0"/></Style>
     <Style Selector="Window.short Grid.recordrow"><Setter Property="Margin" Value="40,14,40,16"/></Style>
     <Style Selector="TextBlock.tab"><Setter Property="MaxWidth" Value="150"/></Style>

@@ -30,4 +30,11 @@ public sealed class WindowFitTests
         Assert.Equal(new PixelPoint(-1860, 5), WindowFit.Middle(new PixelRect(-1920, 0, 1920, 1040), new PixelSize(1800, 1030)));
         Assert.Equal(new PixelPoint(0, 40), WindowFit.Middle(new PixelRect(0, 40, 1000, 700), new PixelSize(1200, 800)));   // never above or left of it
     }
+
+    [Theory]
+    [InlineData(900, 550, 210)]
+    [InlineData(623.5, 550, 73)]
+    [InlineData(480, 550, 60)]
+    public void ThePitchLaneTakesTheSpaceThatIsLeft(double room, double others, double height) =>
+        Assert.Equal(height, WindowFit.Lane(room, others));
 }

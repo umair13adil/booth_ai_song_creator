@@ -126,7 +126,6 @@
     </Style>
     <Style Selector="StackPanel.recordpage"><Setter Property="Margin" Value="40,36,40,0"/></Style>
     <Style Selector="Border.card.recordtop"><Setter Property="Margin" Value="0,28,0,0"/><Setter Property="Padding" Value="20,16"/></Style>
-    <Style Selector="Border.pitch"><Setter Property="Height" Value="210"/></Style>
     <Style Selector="Grid.recordrow"><Setter Property="Margin" Value="40,30,40,32"/></Style>
     <Style Selector="StackPanel.blocked"><Setter Property="Opacity" Value="0.6"/></Style>
     <Style Selector="Path.art">

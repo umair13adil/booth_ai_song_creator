@@ -4,11 +4,11 @@
              xmlns:v="using:Booth.App.Views"
              x:Class="Booth.App.Views.RecordView"
              x:DataType="app:MainViewModel">
-  <Grid ColumnDefinitions="*,460">
+  <Grid x:Name="Columns" ColumnDefinitions="*,460">
     <!-- Bar X of Y, sections, live pitch, the big record button -->
     <!-- The record row sits below the scrolling part, so it is in view however short the window is -->
     <DockPanel VerticalAlignment="Top">
-      <Grid DockPanel.Dock="Bottom" Classes="recordrow" ColumnDefinitions="Auto,*,Auto,Auto">
+      <Grid x:Name="RecordRow" DockPanel.Dock="Bottom" Classes="recordrow" ColumnDefinitions="Auto,*,Auto,Auto">
         <Button Classes="plain" Width="96" Height="96" CornerRadius="48" Background="{StaticResource Coral}" Command="{Binding ToggleRecordCommand}"
                 ToolTip.Tip="Record / stop">
           <Panel>
@@ -37,7 +37,7 @@
       </Grid>
 
     <ScrollViewer>
-      <StackPanel Classes="recordpage" Spacing="0">
+      <StackPanel x:Name="Page" Classes="recordpage" Spacing="0">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Ellipse Width="12" Height="12" Fill="{StaticResource Coral}" VerticalAlignment="Center" IsVisible="{Binding Recording}"/>
@@ -70,7 +70,7 @@
               <TextBlock Text="Your pitch" FontSize="16" FontWeight="Medium"/>
               <TextBlock Grid.Column="1" Classes="mist" FontSize="14" Text="{Binding PitchCaption}"/>
             </Grid>
-            <Border Classes="pitch"><app:PitchLane Buffer="{Binding Pitch}"/></Border>
+            <Border x:Name="Pitch" Height="210"><app:PitchLane Buffer="{Binding Pitch}"/></Border>
           </DockPanel>
         </Border>
 
@@ -83,10 +83,10 @@
         </Border>
 
         <Border Classes="stage" Margin="0,16,0,0" IsVisible="{Binding LastSummary, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <StackPanel Orientation="Horizontal" Spacing="10">
+          <Grid ColumnDefinitions="Auto,*">
             <PathIcon Data="{StaticResource IconSparkle}" Foreground="{StaticResource Lilac}"/>
-            <TextBlock Classes="mist" FontSize="14" Text="{Binding LastSummary}" TextWrapping="Wrap"/>
-          </StackPanel>
+            <TextBlock Grid.Column="1" Margin="10,0,0,0" Classes="mist" FontSize="14" Text="{Binding LastSummary}" TextWrapping="Wrap"/>
+          </Grid>
         </Border>
       </StackPanel>
     </ScrollViewer>
