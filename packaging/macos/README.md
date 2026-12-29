@@ -38,5 +38,5 @@ TEAM_ID=ABCDE12345 PROFILE=~/Downloads/Booth_Studio_Mac_App_Store.provisionprofi
 NOTARY_PROFILE=booth ./scripts/build-appstore.sh developer-id   # notarized zip for a website download
 ```
 
-To try the App Store build without signing it: `swift build -c release -Xswiftc -DAPPSTORE`, then run
-`.build/release/Booth`. The script builds for Apple silicon and Intel, signs and checks the signature. It uploads nothing.
+To try the App Store version without signing it: `APPSTORE=1 ./scripts/build-app.sh`, then `open build/Booth.app`
+(it needs the app bundle, which carries the microphone permission text). The script builds for Apple silicon and Intel, signs and checks the signature. It uploads nothing.
