@@ -1,4 +1,5 @@
 import AppKit
+import BoothSound
 import SwiftUI
 
 @main
@@ -7,6 +8,7 @@ struct BoothApp: App {
     @StateObject private var engine: Engine
     @StateObject private var studio: Studio
     @StateObject private var agent = BoothAgent()
+    @StateObject private var quick = QuickVocalModel()
 
     init() {
         BrandRenderer.runIfAsked()
@@ -22,26 +24,34 @@ struct BoothApp: App {
                 .environmentObject(engine)
                 .environmentObject(studio)
                 .environmentObject(agent)
+                .environmentObject(quick)
                 .frame(minWidth: 1180, minHeight: 760)
                 .preferredColorScheme(.dark)
                 .tint(BoothColor.lilac)
                 .task {
+                    #if !APPSTORE
                     await engine.refresh()
+                    #endif
                     DevHooks.install(studio: studio)
                 }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 800)
+        #if !APPSTORE
+        // The App Store version is Quick Vocal alone: it needs no music program and has no settings.
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Open in Ardour") { studio.openInArdour() }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
             }
         }
+        #endif
 
+        #if !APPSTORE
         Settings {
             SettingsView().environmentObject(engine).environmentObject(studio).preferredColorScheme(.dark)
         }
+        #endif
     }
 }
 
@@ -65,6 +75,10 @@ struct RootView: View {
     var body: some View {
         ZStack {
             BoothColor.black.ignoresSafeArea()
+            #if APPSTORE
+            // The App Store version is Quick Vocal: the studio needs an Ardour build, which an App Store app can't start.
+            QuickVocalView(onLeave: nil)
+            #else
             switch studio.screen {
             case .start: StartView()
             case .soundcheck: SoundCheckView()
@@ -72,7 +86,9 @@ struct RootView: View {
             case .studio: StudioView()
             case .guide: GuideView()
             case .jam: JamView()
+            case .quick: QuickVocalView(onLeave: { studio.screen = .start })
             }
+            #endif
         }
         .foregroundStyle(BoothColor.paper)
         .overlay(alignment: .bottom) {

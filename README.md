@@ -76,7 +76,7 @@ way a good session band does: they listen to you first, then play around you.
 
 On Windows, Booth asks which one you want the first time, and you can switch on the start screen any time.
 
-| | **Quick Vocal** 🪟 | **Studio** |
+| | **Quick Vocal** | **Studio** |
 |---|---|---|
 | **For** | Singing over a beat you have | A song built around your voice |
 | **You need** | A microphone and headphones | FL Studio or Ardour as well |
@@ -86,7 +86,7 @@ On Windows, Booth asks which one you want the first time, and you can switch on 
 
 <p align="center"><img src="docs/screenshots/windows-quick.png" alt="Quick Vocal: beat, take, vocal sound, mix check and saving on one screen" width="820"></p>
 
-**Quick Vocal** is one screen. Drop in an MP3, WAV or M4A, and Booth hears its tempo and key. Sing, pick one of six sounds (Clean Pop,
+**Quick Vocal** is one screen, on Windows and on the Mac (where it's on the start screen's sidebar). Drop in an MP3, WAV or M4A, and Booth hears its tempo and key. Sing, pick one of six sounds (Clean Pop,
 Melodic Trap, Smooth R&B, Lo-fi Bedroom, Intimate Acoustic, Big Ballad) and move its sliders, clean up room noise, and hear the mix as it
 would sound on a phone, in earbuds or in a car. Want more later? Open the same song in FL Studio or in Booth's studio
 ([details](windows/README.md#quick-vocal)).
@@ -207,7 +207,7 @@ budget, and Booth asks before anything expensive.
 
 | Feature | macOS | Windows |
 |---|---|---|
-| Quick Vocal: beat to finished song without a music program | not yet | ✅ |
+| Quick Vocal: beat to finished song without a music program | ✅ (saves WAV, M4A or stems) | ✅ |
 | Record, sing raw, sing over a song, use a vocal, song sheet, jam live | ✅ | ✅ |
 | Guided steps, Studio, versions, Ask Booth, mastering | ✅ | ✅ |
 | Three ideas for a vocal | not yet | ✅ |
@@ -290,7 +290,7 @@ changes it again.
 
 ## Build from source
 
-**Mac** (macOS 14+, Xcode 16+ / Swift 6). Needs an Ardour build with the MCP control surface, i.e.
+**Mac** (macOS 14+, Xcode 16+ / Swift 6). Quick Vocal needs nothing else. The studio needs an Ardour build with the MCP control surface, i.e.
 [umair13adil/ardour](https://github.com/umair13adil/ardour), at `~/Documents/Apps/ardour` by default (change it in
 **Booth → Settings**).
 
@@ -301,6 +301,11 @@ open build/Booth.app
 ```
 
 Songs live in `~/Music/Booth/<song>/`: a normal Ardour session plus a `booth.json` with the arrangement and versions.
+Quick Vocal songs sit beside them with a `quick.json`, the beat, every take as recorded and the exports.
+
+Booth's own sound engine (`Sources/BoothSound`: the vocal chain, noise clean-up, mixing, mastering to streaming loudness,
+WAV and ZIP files) uses only Foundation, so its tests run anywhere Swift does: `swift test --filter BoothSoundTests`.
+The Mac App Store version is Quick Vocal on its own; see [packaging/macos](packaging/macos/README.md).
 
 | Launch flag | What it does |
 |---|---|

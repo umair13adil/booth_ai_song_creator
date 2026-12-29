@@ -1,37 +1,36 @@
 # Booth Studio for the Mac App Store
 
+The App Store version of Booth is **Quick Vocal**: drop in a beat, sing over it, pick a vocal sound, check the mix and
+save a mastered song. It needs no music program, no internet and no AI. The studio (guided steps, Ask Booth, versions)
+drives an Ardour build that an App Store app can't start, so it stays in the build-from-source app and in the
+direct-download build.
+
 Files used by `scripts/build-appstore.sh`:
 
 | File | What it is |
 |---|---|
 | `Info.plist` | The app's Info.plist. The script fills in the bundle ID, version and build number. Display name: **Booth Studio**. |
-| `Booth-AppStore.entitlements` | App Sandbox, microphone, network client (Claude, and Ollama or LM Studio on 127.0.0.1), `~/Music` for songs, and files the singer picks. |
-| `Booth-DeveloperID.entitlements` | Direct download outside the App Store: hardened runtime with the microphone, no sandbox. |
-| `PrivacyInfo.xcprivacy` | Privacy manifest: no tracking; "Other user content" sent to Anthropic only when the singer turns on Ask Booth with Claude; UserDefaults and free disk space reasons. |
+| `Booth-AppStore.entitlements` | App Sandbox, the microphone, `~/Music` for songs, and files the singer picks or drops in. No network. |
+| `Booth-DeveloperID.entitlements` | Direct download outside the App Store: hardened runtime with the microphone, no sandbox, the whole app. |
+| `PrivacyInfo.xcprivacy` | Privacy manifest: no tracking and no data collected; UserDefaults and free disk space reasons. |
 
 ## What the App Store build changes
 
 Built with `-DAPPSTORE`:
 
-* Booth never starts or installs another program. It doesn't download llama.cpp or a model file of its own. Ask Booth
-  on this Mac uses Ollama or LM Studio when the singer already has one running, and can still ask Ollama to pull a model.
-  (App Review Guideline 2.5.2: apps may not download or run code.)
+* The window is Quick Vocal and nothing else. There's no Settings window and no Open in Ardour command.
+* Booth never starts or installs another program, and doesn't download llama.cpp or a model (Guideline 2.5.2).
 * Songs stay in `~/Music/Booth`, through the Music folder entitlement.
 
 Every build now asks before Ask Booth sends anything to Claude: **Send my asks to Claude** in Settings has to be on
-(Guideline 5.1.2(i) on sharing personal data with a third-party AI).
-
-## Still in the way of App Review
-
-Every way to start a song except **Jam live** needs the Ardour fork built from source, and Keep this jam does too.
-A sandboxed App Store app can't launch that build, and Guideline 2.4.5 doesn't let an App Store app depend on
-installing other software. The App Store build needs a way to make a song without Ardour before it can pass review.
+(Guideline 5.1.2(i)). The App Store build has no Ask Booth, so this only matters in the other builds.
 
 ## Build
 
 On a Mac with Xcode 16 or later, the certificates in your login keychain and the provisioning profile downloaded:
 
 ```bash
+swift build && swift test          # the app, Booth's own tests, and the sound engine's tests
 TEAM_ID=ABCDE12345 PROFILE=~/Downloads/Booth_Studio_Mac_App_Store.provisionprofile \
   VERSION=1.0.0 ./scripts/build-appstore.sh appstore
 # then drag build/BoothStudio.pkg into Transporter
@@ -39,4 +38,5 @@ TEAM_ID=ABCDE12345 PROFILE=~/Downloads/Booth_Studio_Mac_App_Store.provisionprofi
 NOTARY_PROFILE=booth ./scripts/build-appstore.sh developer-id   # notarized zip for a website download
 ```
 
-The script builds for Apple silicon and Intel, signs, and checks the signature. It uploads nothing.
+To try the App Store build without signing it: `swift build -c release -Xswiftc -DAPPSTORE`, then run
+`.build/release/Booth`. The script builds for Apple silicon and Intel, signs and checks the signature. It uploads nothing.

@@ -15,7 +15,7 @@ enum StudioSheet: Identifiable, Equatable {
 }
 
 enum Screen: Equatable {
-    case start, soundcheck, record, studio, guide, jam
+    case start, soundcheck, record, studio, guide, jam, quick
 }
 
 enum OneTap: String, CaseIterable, Identifiable {

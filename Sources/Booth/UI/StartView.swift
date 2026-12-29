@@ -41,6 +41,10 @@ struct StartView: View {
                 Label("New song", systemImage: "plus").frame(maxWidth: .infinity)
             }
             .buttonStyle(Pill(fill: BoothColor.raised, stroke: nil, height: 44))
+            Button { studio.screen = .quick } label: {
+                Label("Quick Vocal: sing over a beat", systemImage: "waveform").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(Pill(height: 40))
 
             Eyebrow(text: "Your songs")
             ScrollView {
