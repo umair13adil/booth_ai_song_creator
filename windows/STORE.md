@@ -95,7 +95,7 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 **What's new in this version** (1.1.0)
 
 > Eleven ways to start, each one click away, on a new start screen with pictures.
-> • Compose a song first: 20 templates, any length, key and tempo. Sing on it or export it for a producer.
+> • Compose a song first: 20 templates, 1 to 7 minutes long, in any key. Sing on it or export it for a producer.
 > • Break down a track: see how a song is built, and get a new instrumental with a similar shape and feel (the instrumental needs FL Studio or Ardour).
 > • Score a story or game: a script, a book or game levels become a soundtrack.
 > • 18 song styles, up from 9. New: pop, hip-hop, trap, reggaeton, desi pop, ghazal, bhangra, qawwali and sufi rock.
