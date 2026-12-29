@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Booth.App;
 
-public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown }
+public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown, Soundtrack }
 public enum Sheet { None, Sound, Vocal, Settings, Confirm, Lyrics, Memory }
 
 public static class BoothColors
@@ -343,6 +343,7 @@ public sealed partial class MainViewModel : ObservableObject
         StartModes.Add(new StartModeItem(new("sheet", "IconMusicList", "From a song sheet", "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record.")));
         StartModes.Add(new StartModeItem(new("compose", "IconSliders", "Compose a song first", "No vocal yet? Pick a style or a template, shape the song and hear it as you go. Then sing on it, take it to the studio, or export it for a producer.")));
         StartModes.Add(new StartModeItem(new("breakdown", "IconWave", "Break down a track", "Drop in a finished song. Booth takes it apart like a DJ (tempo, key, parts, drums, bass) and writes a new instrumental with the same shape and feel. Inspiration, not a copy.")));
+        StartModes.Add(new StartModeItem(new("score", "IconBook", "Score a story or game", "Drop in a script, book, story or game levels (PDF, EPUB, Word, Excel, JSON). Booth reads the feeling of every scene and writes the soundtrack, with themes for the main characters, ready to export as a production kit.")));
         StartModes.Add(new StartModeItem(new("jam", "IconSparkle", "Jam live", "Just start singing. Booth's band finds your key and follows you live: chords, groove and energy. Keep the best part as a song.")));
         StartModes[0].IsSelected = true;
         Audio.Level += peak => Dispatcher.UIThread.Post(() => OnMicLevel(peak));
@@ -357,6 +358,7 @@ public sealed partial class MainViewModel : ObservableObject
         Jam = new JamViewModel(this);
         InitIdeas();
         InitBreakdown();
+        InitSoundtrack();
         ConfigureEngine();
         RefreshSongs();
         FillStart();
@@ -399,7 +401,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsGuide => Screen == Screen.Guide;
     public bool IsJam => Screen == Screen.Jam;
     /// Record, Guide, Studio and Sound check share the song header.
-    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown;
+    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown && !IsSoundtrack;
     /// Live jamming (its own screen and audio).
     public JamViewModel Jam { get; }
     public bool HasSheet => Sheet is not (Sheet.None or Sheet.Confirm);
@@ -413,11 +415,11 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasSongs => Songs.Count > 0;
     public bool HasTakes => Song?.Takes.Count > 0;
     public bool BandMode => StartMode == "band";
-    public string StartLabel => StartMode switch { "jam" => "Start jamming", "compose" => "Start composing", "breakdown" => "Bring in a track", "file" or "ideas" => "Bring in my vocal", "overSong" => "Choose the song", "sheet" => HasVocalSheet ? "Set up the booth" : "Build the band", _ => "Start singing" };
+    public string StartLabel => StartMode switch { "jam" => "Start jamming", "compose" => "Start composing", "breakdown" => "Bring in a track", "score" => "Bring in my story", "file" or "ideas" => "Bring in my vocal", "overSong" => "Choose the song", "sheet" => HasVocalSheet ? "Set up the booth" : "Build the band", _ => "Start singing" };
     public string StringsLabel => NewStrings ? "Strings ✓" : "+ Strings";
     public string BpmText => $"{NewBpm} BPM";
     public string KeyText => $"Key: {NewKey.LongName}";
-    public bool CanStart => !IsBusy && (EngineReady || StartMode is "jam" or "compose" or "breakdown") && (StartMode != "sheet" || sheetPlan is not null || HasVocalSheet);
+    public bool CanStart => !IsBusy && (EngineReady || StartMode is "jam" or "compose" or "breakdown" or "score") && (StartMode != "sheet" || sheetPlan is not null || HasVocalSheet);
     public string EngineName => Producer.Engine.DisplayName;
     public string OpenInDawLabel => $"Open in {EngineName}";
     public IBrush EngineDot => new SolidColorBrush(EngineReady ? BoothColors.Mint : EngineOffline ? BoothColors.Haze : BoothColors.Coral);
@@ -791,6 +793,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (StartMode == "breakdown")
         {
             ShowBreakdown();
+            return;
+        }
+        if (StartMode == "score")
+        {
+            ShowSoundtrack();
             return;
         }
         if (StartMode == "jam")

@@ -78,6 +78,15 @@ ANGLE
 // POSSIBILITY OF SUCH DAMAGE.
 
 ====================================================================================================
+PdfPig (reads the text of PDF scripts and books for "Score a story or game")
+https://github.com/UglyToad/PdfPig, by UglyToad and contributors
+
+Licensed under the Apache License, Version 2.0, the same license as the Anthropic C# SDK below, where its full text is
+printed. You may not use this file except in compliance with the License. Unless required by applicable law or agreed
+to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied.
+
+====================================================================================================
 Anthropic C# SDK
 
 Apache License

@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <PackageReference Include="Anthropic" Version="13.23.0" />
+    <!-- Reads the text of PDF scripts and books for the soundtrack maker. Apache 2.0. -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
 </Project>
