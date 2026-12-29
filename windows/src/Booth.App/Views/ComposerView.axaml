@@ -172,7 +172,7 @@
                 <TextBlock FontSize="15" Text="Key"/>
                 <ComboBox ItemsSource="{Binding Keys}" SelectedItem="{Binding Key}" Height="36" MinWidth="160" AutomationProperties.Name="Key">
                   <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="app:KeyChoice"><TextBlock Text="{Binding Title}" FontFamily="{StaticResource Mono}" FontSize="13"/></DataTemplate>
+                    <DataTemplate x:DataType="app:ComposerKey"><TextBlock Text="{Binding Title}" FontFamily="{StaticResource Mono}" FontSize="13"/></DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
                 <TextBlock Classes="haze" FontSize="12" Text="Minor keys sound moodier." />

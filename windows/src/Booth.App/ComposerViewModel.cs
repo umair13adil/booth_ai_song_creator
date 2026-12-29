@@ -56,7 +56,7 @@ public sealed class FormChoice(ComposerForm f) : Choice<string>(f.Id, f.Title)
     public string About { get; } = f.About;
 }
 
-public sealed class KeyChoice(MusicalKey v, string t) : Choice<MusicalKey>(v, t);
+public sealed class ComposerKey(MusicalKey v, string t) : Choice<MusicalKey>(v, t);
 public sealed class KitChoice(DrumKit v, string t) : Choice<DrumKit>(v, t);
 public sealed class VoiceChoice((int Low, int High) v, string t) : Choice<(int Low, int High)>(v, t);
 public sealed class DraftChoice(Composition c) : Choice<Guid>(c.Id, c.Title.Length > 0 ? c.Title : c.TemplateTitle.Length > 0 ? c.TemplateTitle : "Untitled")
@@ -86,7 +86,7 @@ public sealed partial class ComposerViewModel : ObservableObject
     public ObservableCollection<GenreChoice> StyleChoices { get; } = [];
     public ObservableCollection<FormChoice> Forms { get; } = [];
     public ObservableCollection<ComposerSection> Sections { get; } = [];
-    public ObservableCollection<KeyChoice> Keys { get; } = [];
+    public ObservableCollection<ComposerKey> Keys { get; } = [];
     public ObservableCollection<StyleChoice> Grooves { get; } = [];
     public ObservableCollection<KitChoice> Kits { get; } = [];
     public ObservableCollection<TextChoice> ChordChoices { get; } = [];
@@ -107,7 +107,7 @@ public sealed partial class ComposerViewModel : ObservableObject
     [ObservableProperty] string songTitle = "";
     [ObservableProperty] double targetSeconds = 180;
     [ObservableProperty] double bpm = 100;
-    [ObservableProperty] KeyChoice? key;
+    [ObservableProperty] ComposerKey? key;
     [ObservableProperty] bool lift;
     [ObservableProperty] bool strings;
     [ObservableProperty] bool stringsThroughout;
@@ -128,7 +128,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         foreach (var (_, genres) in Styles.Families)
             foreach (var g in genres) StyleChoices.Add(new GenreChoice(g, g.Title()));
         foreach (var f in ComposerForms.All) Forms.Add(new FormChoice(f));
-        foreach (var k in MusicalKey.All.OrderBy(k => k.Minor).ThenBy(k => k.Root)) Keys.Add(new KeyChoice(k, k.LongName));
+        foreach (var k in MusicalKey.All.OrderBy(k => k.Minor).ThenBy(k => k.Root)) Keys.Add(new ComposerKey(k, k.LongName));
         for (var i = 0; i < Progressions.VariantCount; i++) ChordChoices.Add(new TextChoice(i.ToString(), $"Chords {(char)('A' + i)}"));
         foreach (var p in ComposerPartInfo.All) Faders.Add(new ComposerFader(this, p));
         foreach (var m in Mastering.Styles) Masters.Add(new TextChoice(m, Mastering.Title(m)));
@@ -383,7 +383,7 @@ public sealed partial class ComposerViewModel : ObservableObject
     // ---------- 3. key, tempo, band ----------
 
     partial void OnBpmChanged(double value) { if (filling) return; c.Bpm = Math.Clamp((int)Math.Round(value), 50, 180); Changed(); }
-    partial void OnKeyChanged(KeyChoice? value) { if (filling || value is null) return; c.Key = value.Value; Changed(); }
+    partial void OnKeyChanged(ComposerKey? value) { if (filling || value is null) return; c.Key = value.Value; Changed(); }
     [RelayCommand] void PickGroove(StyleChoice s) { if (!CanUse) return; if (c.Groove is not null && s.IsSelected) return; c.Groove = null; c.Drums = s.Value; Changed(refill: true); }
     [RelayCommand] void PickKit(KitChoice k) { if (!CanUse) return; c.Kit = k.Value; Changed(refill: true); }
     [RelayCommand] void PickChords(TextChoice t) { if (!CanUse) return; c.Chords = int.Parse(t.Value); foreach (var x in ChordChoices) x.IsSelected = x == t; Changed(); }
