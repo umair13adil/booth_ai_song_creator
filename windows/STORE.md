@@ -46,7 +46,7 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 
 - [ ] Screenshots: PNG, at least 1366 × 768, 1 required, 4 or more suggested, 10 at most. Drafts are in `store/`, made on a computer
       without a microphone or FL Studio, and they show it. Take the final ones on your PC: Quick Vocal with a take, the mix check and
-      saving, the first screen, a song in the Studio, and the same song open in FL Studio.
+      saving, the first screen, composing a song, a song in the Studio, and the same song open in FL Studio.
 - [ ] Tile icon 300 × 300: `store/tile-300.png`.
 - [ ] The icons inside the package are in `msix/Assets` (`msix/make-assets.sh` makes them again from `docs/brand`).
 
@@ -56,9 +56,9 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 
 **Description**
 
-> Sing over a beat and walk away with a finished song, or let Booth build a whole band around your voice. Free, with no account.
+> Sing over a beat and walk away with a finished song, compose the music first, or let Booth build a whole band around your voice. Free, with no account.
 >
-> Quick Vocal needs nothing else. The Studio mode needs FL Studio or Ardour, which are separate programs.
+> Pick a picture and start: eleven ways to make a song, each one click away. Six of them need FL Studio or Ardour, which are separate programs. The others need nothing else.
 >
 > QUICK VOCAL: from a beat to a finished song, on one screen
 > • Drop in a beat (MP3, WAV or M4A). Booth hears its tempo and key.
@@ -69,9 +69,16 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 > • Save a mastered WAV, an MP3 or the separate stems.
 > It works offline: no music program and no AI.
 >
-> STUDIO: a band around your voice
-> • Sing an idea, bring a vocal you already have, or jam live with a band that follows you.
+> MAKE THE MUSIC FIRST
+> • Jam live: just sing, and the band follows your key, your chords and your energy.
+> • Compose a song: start from one of 20 templates, set the length, key, tempo and band, and hear every change. Then sing on it, or export it for a producer.
+> • Break down a track: see the tempo, key and parts of a song you love, and learn how it is built. With FL Studio or Ardour, Booth can write a new instrumental with a similar shape and feel.
+> • Score a story or game: drop in a script, a book or a list of levels. Booth reads the mood of each scene and writes a soundtrack, with themes for the main characters.
+>
+> STUDIO: a band around your voice (needs FL Studio or Ardour)
+> • Sing an idea, sing over a song, or bring a vocal you already have.
 > • Booth finds your key and tempo and writes chords, bass, drums and keys around your melody.
+> • Choose from 18 styles, from pop, hip-hop, trap and house to desi pop, ghazal, bhangra and qawwali.
 > • Compare three different ideas for the same vocal, and keep the one you like.
 > • Move the song to a key that suits your voice.
 > • Tune your take and add harmonies made from your own voice.
@@ -85,6 +92,15 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 > YOUR VOICE STAYS YOURS
 > Your recordings stay on your PC. Booth is free and open source.
 
+**What's new in this version** (1.1.0)
+
+> Eleven ways to start, each one click away, on a new start screen with pictures.
+> • Compose a song first: 20 templates, any length, key and tempo. Sing on it or export it for a producer.
+> • Break down a track: see how a song is built, and get a new instrumental with a similar shape and feel (the instrumental needs FL Studio or Ardour).
+> • Score a story or game: a script, a book or game levels become a soundtrack.
+> • 18 song styles, up from 9. New: pop, hip-hop, trap, reggaeton, desi pop, ghazal, bhangra, qawwali and sufi rock.
+> • The window fits smaller screens, and Booth shows what it is doing while it gets a recording ready.
+
 **Product features**
 
 - Sing over any MP3, WAV or M4A beat
@@ -93,6 +109,10 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 - Mix check: phone, earbuds and car
 - Save a mastered WAV, an MP3 or stems
 - Quick Vocal works offline, with no account
+- Compose a song from 20 templates, and export it for a producer
+- Break down a track into its tempo, key and parts
+- Turn a script, a book or game levels into a soundtrack
+- 18 song styles, from pop and trap to ghazal and bhangra
 - A band written around your melody (needs FL Studio or Ardour)
 - Three ideas for one vocal (needs FL Studio or Ardour)
 - Vocal tuning and harmonies from your own voice (Studio mode)
