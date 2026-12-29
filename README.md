@@ -34,10 +34,33 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/studio.png" alt="Booth studio screen" width="900">
+  <img src="docs/screenshots/showcase/01-booth-builds-the-band.png" alt="Sing it. Booth builds the band. Chords, bass, drums and strings, written around your voice." width="900">
 </p>
 
 ---
+
+## Who it's for
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/showcase/02-got-a-beat.png" alt="Got a beat? Leave with a song. Drop it in, sing, pick a sound and save."><br><b>Singers and rappers with a beat.</b> <a href="#two-ways-to-work">Quick Vocal</a> takes you from the beat to a finished song on one screen.</td>
+    <td width="50%"><img src="docs/screenshots/showcase/03-three-songs.png" alt="One vocal. Three songs. Booth makes three versions around the same take."><br><b>Songwriters with a voice memo.</b> Three versions of the same take, to compare and keep one. *</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/showcase/04-words-on-screen.png" alt="Your words move with the beat. Big lyrics, breath marks and cues."><br><b>Anyone recording at home.</b> A <a href="#before-you-sing">lyric sheet</a> you can read from the mic, with breath marks and cues. *</td>
+    <td width="50%"><img src="docs/screenshots/showcase/05-harmonies.png" alt="Tuned, with harmonies. All you. Natural tuning, plus backing voices made from your take."><br><b>Singers who want backing vocals.</b> <a href="#the-studio">Tuning and harmonies</a> made from your own voice. *</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/showcase/06-your-key.png" alt="Find the key that fits you. Booth checks your range and moves the whole band to match."><br><b>High, low and in-between voices.</b> <a href="#before-you-sing">Fit to my voice</a> moves the band to a key you can sing. *</td>
+    <td width="50%"><img src="docs/screenshots/showcase/07-styles.png" alt="18 styles, from lo-fi to qawwali. Pick one, shape the song and hear every change."><br><b>Music makers without a studio.</b> Compose a song first in any of <a href="#song-styles">18 styles</a>, with nothing else to install.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/showcase/08-soundtracks.png" alt="Turn a story into a soundtrack. Drop in a script, book or level list."><br><b>Film, game and book creators.</b> Booth reads the story and <a href="windows/README.md#score-a-story-or-game">writes music for every scene</a>.</td>
+    <td width="50%"><img src="docs/screenshots/showcase/09-ways-to-start.png" alt="Eleven ways to start. One click each. Free, open source, and your recordings stay on your PC."><br><b>Your very first song, and the next one.</b> Eleven ways to start, one click each.</td>
+  </tr>
+</table>
+
+These pictures show Booth on Windows, with sample songs. \* Needs FL Studio or Ardour, which are separate apps.
 
 ## The idea
 
@@ -253,6 +276,8 @@ budget, and Booth asks before anything expensive.
     <td><img src="docs/screenshots/windows-setup.png" alt="Setup assistant"><br><b>Setup assistant.</b> 🪟 Mic and headphones checked before the first take.</td>
   </tr>
 </table>
+
+<p align="center"><img src="docs/screenshots/studio.png" alt="The Studio on the Mac" width="820"><br><b>The Studio, on the Mac.</b></p>
 
 The Mac screenshots show the app driving a real Ardour. The Windows ones show the real app with sample songs, without FL
 Studio attached. More in [windows/README.md](windows/README.md#screens).
