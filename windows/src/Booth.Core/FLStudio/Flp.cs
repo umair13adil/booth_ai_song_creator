@@ -77,7 +77,7 @@ public sealed class FlpProject
     public const byte Tempo = 156, PatternName = 193, Title = 194, Comment = 195, GenreEv = 206, Artists = 207;
     public const byte SamplePath = 196, Version = 199, PluginInternal = 201, ChannelName = 203;
     public const byte Notes = 224, Unknown226 = 226, Playlist = 233, TrackData = 238, TrackName = 239;
-    public const byte MixerInsert = 22, LayerChild = 94, MixerSlot = 98, RoutedTo = 143, InsertFlags = 236;
+    public const byte MixerInsert = 22, LayerChild = 94, MixerSlot = 98, Envelope = 218, RoutedTo = 143, InsertFlags = 236;
     public const int PatternBase = 20480;
 
     static readonly byte[] Fl24Tail = Convert.FromHexString("00000000000000000000f03f0000000000000000");
@@ -320,12 +320,25 @@ public sealed class FlpProject
     }
 
     /// New channel that plays one audio file (pitched by key like FL's Sampler: C5 = 60 plays it as recorded).
-    public int AddSampler(string name, string sample, FlpProject? donor = null, int route = 0)
+    /// The Sampler plays a file to its end however short the note is; `held` makes notes stop when the key is let go.
+    public int AddSampler(string name, string sample, FlpProject? donor = null, int route = 0, int? insert = null, bool held = false)
     {
         var blk = donor?.SamplerBlock() ?? SamplerBlock()
                   ?? throw new FlpException("no Sampler channel to copy; use a donor project such as FL's Basic template");
         if (!File.Exists(sample)) throw new FlpException($"sample not found: {sample}");
-        return AddChannelBlock(blk, name, Path.GetFullPath(sample), route);
+        if (held) HoldNotes(blk);
+        return AddChannelBlock(blk, name, Path.GetFullPath(sample), route, insert);
+    }
+
+    /// Turns on the channel's volume envelope: full level while the key is down, then a quick release. FL stores one
+    /// envelope each for panning, volume, mod X, mod Y and pitch, in that order, as 32-bit numbers (layout from PyFLP).
+    static void HoldNotes(List<FlpEvent> block)
+    {
+        if (block.Where(e => e.Id == Envelope).Skip(1).FirstOrDefault() is not { } volume || volume.Data.Length < 36) return;
+        volume.Data = (byte[])volume.Data.Clone();
+        // on, delay, attack, hold, decay, sustain (of 128), release, amount (of 128); times run from 100 (none) to 65536
+        int[] values = [1, 100, 100, 100, 100, 128, 9000, 128];
+        for (var i = 0; i < values.Length; i++) BinaryPrimitives.WriteInt32LittleEndian(volume.Data.AsSpan(4 + i * 4), values[i]);
     }
 
     /// Copies an instrument channel (plugin + its settings) from another project. It keeps the number of the mixer insert

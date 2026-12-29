@@ -135,7 +135,7 @@ previews render only a few bars, and the whole song is rendered once, when you f
 | Your vocal sound | Mix engineer | Six vocal sounds, or shape it yourself: tone, smoothness, echo and space. |
 | Find the tempo | Music producer | Listens to your phrasing, offers the likely tempos and slides your take onto the beat. Or keep it free-time. |
 | Chords for your melody | Music composer | Detects your key and picks chords bar by bar from the notes you sang: *follows your melody*, *simple and open*, *richer with 7ths*. |
-| Build the band | Music producer | Just keys, a band in one of 13 styles, or a full band with strings. |
+| Build the band | Music producer | Just keys, a band in one of 18 styles, or a full band with strings. |
 | Balance the mix | Mix engineer | Vocal up front, balanced, or tucked in. |
 | Master the track | Mastering engineer | Gentle polish, loud and punchy, or soft and warm, then WAV and M4A export. |
 
@@ -147,8 +147,11 @@ previews render only a few bars, and the whole song is rendered once, when you f
 | Pop and band | Acoustic, pop ballad, rock 🪟, pop 🪟 |
 | Hip-hop | Hip-hop 🪟, trap 🪟 |
 | Dance and groove | Afrobeats, funk 🪟, house 🪟, reggaeton 🪟 |
+| South Asian | Desi pop 🪟, ghazal 🪟, bhangra 🪟, qawwali 🪟, sufi rock 🪟 |
 
 🪟 Windows only for now.
+
+The tabla, dholak, dhol, harmonium and tumbi are Booth's own sounds, so there is nothing extra to download.
 
 ## The Studio
 
@@ -205,7 +208,7 @@ budget, and Booth asks before anything expensive.
 | Record, sing raw, sing over a song, use a vocal, song sheet, jam live | ✅ | ✅ |
 | Guided steps, Studio, versions, Ask Booth, mastering | ✅ | ✅ |
 | Three ideas for a vocal | not yet | ✅ |
-| Song styles | 5 | 13 |
+| Song styles | 5 | 18 |
 | Fit to my voice, tuning and harmonies | not yet | ✅ |
 | Help me write, your lyrics, vocal booth sheet | not yet | ✅ |
 | Setup assistant, mic button, walkthroughs, Booth remembers | not yet | ✅ |

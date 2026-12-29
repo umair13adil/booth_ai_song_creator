@@ -151,7 +151,9 @@ holds for all three.
 
 The genres are lo-fi, acoustic, R&B, pop ballad, Afrobeats, jazz (swung hats, walking bass), funk (sixteenths, ghost
 notes), rock (driving eighths), house (four on the floor), pop (three long pushes a bar), hip-hop (boom bap), trap (hat
-rolls, long 808) and reggaeton (dembow). The start screen, the guided steps and the jam offer the same 13; naming one in
+rolls, long 808), reggaeton (dembow), desi pop (dholak over a pop
+beat), ghazal (keherwa on tabla, harmonium), bhangra (swung dhol chaal, tumbi), qawwali (dholak, claps, harmonium) and sufi
+rock (rock drums and dholak). The start screen, the guided steps and the jam offer the same 18; naming one in
 the vibe box or in a song sheet picks it. Ardour has no rock or funk kit, so it plays those on the tight kit.
 
 A style's tempo, drums, kits and neighbours are one entry in `Music/Styles.cs`. Its notes are in `Arranger`, its chords in
@@ -159,8 +161,14 @@ A style's tempo, drums, kits and neighbours are one entry in `Music/Styles.cs`. 
 one set of chords; every other style has its own. Trap is written at about 140 BPM, and at half that count Booth plays two
 bars of it in one, so 70 BPM sounds the same.
 
+FL Studio's templates have no South Asian instruments, so Booth calculates its own (`Audio/BoothSounds.cs`): tabla, dholak,
+dhol, harmonium and tumbi. No recordings are used, so there is no license to follow. FL Studio plays them from WAV files in
+the song's `Booth sounds` folder, on Sampler channels; the jam plays the same sounds. Hand-drum strokes are written on MIDI
+notes 60, 61, 62 and 64, and the Tabla, Dholak and Dhol kits can play any drum pattern. The tabla is tuned to the song's key.
+On Ardour these parts fall back to the drum kit and Ardour's instruments.
+
 Pop, hip-hop, trap and reggaeton were rendered on FL Studio 2024 on 2026-12-26: every part plays. Nobody has judged them by
-ear yet.
+ear yet. The five South Asian styles have not been rendered on a real FL Studio yet.
 
 The same 20 or so seconds of each idea are rendered and matched in loudness, and switching between them (or pressing
 1, 2, 3) keeps your place. **Use this one** makes it your song as a new version, rendered in full. Until then nothing in

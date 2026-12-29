@@ -161,7 +161,7 @@ public sealed class ArdourEngine(McpClient mcp) : IStudioEngine
                 log.Step("plugin_add", $"{ml.Role.TrackName()} · {ml.Sound}");
             }
             var drum = ml.Role.IsDrum();
-            var midi = new JsonObject { ["is_drum_mode"] = drum, ["channel"] = drum ? 10 : 1, ["midi_events"] = Events(ml.Notes) };
+            var midi = new JsonObject { ["is_drum_mode"] = drum, ["channel"] = drum ? 10 : 1, ["midi_events"] = Events(drum ? Arranger.WithoutHandDrum(ml.Notes) : ml.Notes) };
             if (lane.RegionId is null)
             {
                 var r = await mcp.CallAsync("midi_note_import_json_to_new_region_bbt", Args(

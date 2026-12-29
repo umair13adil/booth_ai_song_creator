@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Booth.Core.Music;
 
 /// The groups the song styles are listed in.
-public enum StyleFamily { ChillAndSoul, PopAndBand, HipHop, DanceAndGroove }
+public enum StyleFamily { ChillAndSoul, PopAndBand, HipHop, DanceAndGroove, SouthAsian }
 
 /// Everything Booth knows about one song style, apart from the notes (`Arranger`), the chords (`Progressions`) and
 /// the instruments of each music program. A new style starts here.
@@ -108,13 +108,43 @@ public static class Styles
             KeysSound = "Bright synth", Vocal = "Pop shine", Grooves = [DrumStyle.Dembow, DrumStyle.Straight, DrumStyle.Halftime, DrumStyle.Lazy],
             Neighbours = [Genre.Afrobeats, Genre.Trap, Genre.Pop],
         },
+        new(Genre.DesiPop, "Desi pop", StyleFamily.SouthAsian)
+        {
+            Bpm = 98, Tempo = (85, 112), Energy = 0.65, Drums = DrumStyle.Dholak, Kit = DrumKit.Dholak, OtherKit = DrumKit.Tabla,
+            KeysSound = "Bright piano", Vocal = "Pop shine", Grooves = [DrumStyle.Dholak, DrumStyle.Straight, DrumStyle.Halftime, DrumStyle.Lazy],
+            Neighbours = [Genre.Pop, Genre.Bhangra, Genre.SufiRock],
+        },
+        new(Genre.Ghazal, "Ghazal", StyleFamily.SouthAsian)
+        {
+            Bpm = 76, Tempo = (62, 92), Energy = 0.3, Drums = DrumStyle.Keherwa, Kit = DrumKit.Tabla, OtherKit = DrumKit.Dholak,
+            KeysSound = "Harmonium", Vocal = "Warm", Grooves = [DrumStyle.Keherwa, DrumStyle.Straight, DrumStyle.Halftime, DrumStyle.Qawwali],
+            Neighbours = [Genre.Qawwali, Genre.Ballad, Genre.Lofi],
+        },
+        new(Genre.Bhangra, "Bhangra", StyleFamily.SouthAsian)
+        {
+            Bpm = 100, Tempo = (88, 112), Energy = 0.85, Drums = DrumStyle.Chaal, Kit = DrumKit.Dhol, OtherKit = DrumKit.Dholak,
+            KeysSound = "Tumbi", Vocal = "Pop shine", Grooves = [DrumStyle.Chaal, DrumStyle.Straight, DrumStyle.Halftime, DrumStyle.Lazy],
+            Neighbours = [Genre.DesiPop, Genre.Reggaeton, Genre.Afrobeats],
+        },
+        new(Genre.Qawwali, "Qawwali", StyleFamily.SouthAsian)
+        {
+            Bpm = 108, Tempo = (80, 132), Energy = 0.7, Drums = DrumStyle.Qawwali, Kit = DrumKit.Dholak, OtherKit = DrumKit.Tabla,
+            KeysSound = "Harmonium", Vocal = "Big Room", Grooves = [DrumStyle.Qawwali, DrumStyle.Straight, DrumStyle.Halftime, DrumStyle.Keherwa],
+            Neighbours = [Genre.Ghazal, Genre.SufiRock, Genre.DesiPop],
+        },
+        new(Genre.SufiRock, "Sufi rock", StyleFamily.SouthAsian)
+        {
+            Bpm = 92, Tempo = (75, 112), Energy = 0.75, Drums = DrumStyle.DholakRock, Kit = DrumKit.Rock, OtherKit = DrumKit.Dholak,
+            KeysSound = "Rock keys", Vocal = "Big Room", Grooves = [DrumStyle.DholakRock, DrumStyle.Busy, DrumStyle.Halftime, DrumStyle.Lazy],
+            Neighbours = [Genre.Rock, Genre.Qawwali, Genre.DesiPop],
+        },
     }.ToDictionary(r => r.Genre);
 
     public static StyleRecipe Recipe(this Genre g) => Recipes[g];
 
     public static string Title(this StyleFamily f) => f switch
     {
-        StyleFamily.ChillAndSoul => "Chill and soul", StyleFamily.PopAndBand => "Pop and band", StyleFamily.HipHop => "Hip-hop", _ => "Dance and groove",
+        StyleFamily.ChillAndSoul => "Chill and soul", StyleFamily.PopAndBand => "Pop and band", StyleFamily.HipHop => "Hip-hop", StyleFamily.SouthAsian => "South Asian", _ => "Dance and groove",
     };
 
     /// Every style in its group, in the order the screens list them.
@@ -136,10 +166,15 @@ public static class Styles
     // The first match wins, so the telling words come before the loose ones ("lo-fi hip-hop" is lo-fi, "pop rock" is rock).
     static readonly (Regex Words, Genre Genre)[] Names = new (string Words, Genre Genre)[]
     {
+        (@"\bghazals?\b", Genre.Ghazal),
+        (@"\bqaww?al+i", Genre.Qawwali),
+        (@"\bbhangra", Genre.Bhangra),
         (@"lo-?\s?fi", Genre.Lofi),
         (@"reggaeton|dembow", Genre.Reggaeton),
         (@"(?<!\b(a|the|your|my|this) )\btrap\b", Genre.Trap),
         (@"hip-?\s?hop|boom-?\s?bap|\brap\b", Genre.HipHop),
+        (@"\bsufi", Genre.SufiRock),
+        (@"\bdesi\b|bollywood", Genre.DesiPop),
         (@"(?<!\b(a|an|the|your|my|our|his|her|their|this|that|old|empty|coffee) )\bhouse\b", Genre.House),
         (@"afro", Genre.Afrobeats),
         (@"\br\s?&\s?b\b|\brnb\b|soul|\bneo\b", Genre.Rnb),

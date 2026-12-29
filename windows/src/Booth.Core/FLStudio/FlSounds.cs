@@ -1,3 +1,4 @@
+using Booth.Core.Audio;
 using Booth.Core.Ideas;
 using Booth.Core.Model;
 using Booth.Core.Music;
@@ -6,6 +7,7 @@ namespace Booth.Core.FLStudio;
 
 /// The stock FL Studio sounds the three ideas choose from. Without this list nearly every genre would play the same
 /// Chillout piano, because Booth looks for a channel called "Piano" first.
+/// The ones under "Booth" are not FL Studio's: Booth makes them itself.
 /// Channel names are from FL Studio 2024 (24.1.1); ones a machine lacks are left out. How each suits a genre and how
 /// bright it is are first guesses from the names, not from listening: tune them on a PC with FL Studio.
 /// Trims correct the loudness: `Booth.FlProbe sounds` measures them and writes fl-levels.json, which wins over these.
@@ -13,26 +15,28 @@ public static class FlSounds
 {
     public static readonly IdeaSound[] All =
     [
-        new("Chillout/Piano", "Piano", LaneRole.Keys, [Genre.Ballad, Genre.Lofi, Genre.Acoustic, Genre.House, Genre.Pop], 0.4),
+        new("Chillout/Piano", "Piano", LaneRole.Keys, [Genre.Ballad, Genre.Lofi, Genre.Acoustic, Genre.House, Genre.Pop, Genre.DesiPop, Genre.Ghazal], 0.4),
         new("Jazz/Keyboard 1", "Jazz keys", LaneRole.Keys, [Genre.Jazz, Genre.Lofi, Genre.Rnb, Genre.Acoustic, Genre.HipHop], 0.35),
         new("Funk/Keyboard 1", "Funk keys", LaneRole.Keys, [Genre.Funk, Genre.Rnb, Genre.Afrobeats, Genre.House, Genre.Pop, Genre.HipHop], 0.65),
-        new("Rock/Keyboard 1", "Rock keys", LaneRole.Keys, [Genre.Rock, Genre.Acoustic, Genre.Ballad], 0.6),
+        new("Rock/Keyboard 1", "Rock keys", LaneRole.Keys, [Genre.Rock, Genre.Acoustic, Genre.Ballad, Genre.SufiRock], 0.6),
         new("HipHop-Trap/Synth 1", "Trap synth", LaneRole.Keys, [Genre.Rnb, Genre.Afrobeats, Genre.House, Genre.Trap, Genre.Reggaeton], 0.7),
         new("Chillout/Pad 1", "Chillout pad keys", LaneRole.Keys, [Genre.Lofi], 0.25),
+        new($"{BoothSounds.Source}/{BoothSounds.Harmonium}", "Harmonium", LaneRole.Keys, [Genre.Ghazal, Genre.Qawwali], 0.45),
+        new($"{BoothSounds.Source}/{BoothSounds.Tumbi}", "Tumbi", LaneRole.Keys, [Genre.Bhangra], 0.75),
 
         // Booth's bass came out about 9 dB louder than its keys on a real render.
         new("Chillout/Sub 1", "Warm sub", LaneRole.Bass, [Genre.Lofi, Genre.Ballad, Genre.Pop], 0.15, -5),
-        new("HipHop-Trap/Sub 1", "Trap sub", LaneRole.Bass, [Genre.Rnb, Genre.Afrobeats, Genre.HipHop, Genre.Trap, Genre.Reggaeton], 0.2, -5),
+        new("HipHop-Trap/Sub 1", "Trap sub", LaneRole.Bass, [Genre.Rnb, Genre.Afrobeats, Genre.HipHop, Genre.Trap, Genre.Reggaeton, Genre.DesiPop, Genre.Ghazal, Genre.Bhangra, Genre.Qawwali], 0.2, -5),
         new("Jazz/Bass", "Jazz bass", LaneRole.Bass, [Genre.Jazz, Genre.Acoustic, Genre.Lofi], 0.4, -3),
         new("Funk/Bass", "Funk bass", LaneRole.Bass, [Genre.Funk, Genre.Afrobeats, Genre.Rnb], 0.55, -3),
-        new("Rock/Bass", "Rock bass", LaneRole.Bass, [Genre.Rock], 0.6, -3),
+        new("Rock/Bass", "Rock bass", LaneRole.Bass, [Genre.Rock, Genre.SufiRock], 0.6, -3),
         new("EDM-House/Sub 1", "House sub", LaneRole.Bass, [Genre.House], 0.3, -5),
 
-        new("Chillout/Strings", "Soft strings", LaneRole.Pad, [Genre.Ballad, Genre.Acoustic, Genre.Jazz, Genre.Funk, Genre.Pop, Genre.HipHop], 0.45),
+        new("Chillout/Strings", "Soft strings", LaneRole.Pad, [Genre.Ballad, Genre.Acoustic, Genre.Jazz, Genre.Funk, Genre.Pop, Genre.HipHop, Genre.DesiPop, Genre.Ghazal, Genre.Bhangra, Genre.Qawwali], 0.45),
         new("Chillout/Pad 2", "Chillout pad", LaneRole.Pad, [Genre.Lofi], 0.25),
         // EDM-House's own "Pad" is silent on a real render, so House plays this one.
         new("HipHop-Trap/Pad", "Trap pad", LaneRole.Pad, [Genre.Rnb, Genre.Afrobeats, Genre.House, Genre.Trap, Genre.Reggaeton], 0.35),
-        new("Rock/Strings", "Rock strings", LaneRole.Pad, [Genre.Rock], 0.5),
+        new("Rock/Strings", "Rock strings", LaneRole.Pad, [Genre.Rock, Genre.SufiRock], 0.5),
 
         .. Enum.GetValues<DrumKit>().Select(k => new IdeaSound(IdeaSound.KitId(k), k.Name(), LaneRole.Drums, [], 0.5)),
     ];
