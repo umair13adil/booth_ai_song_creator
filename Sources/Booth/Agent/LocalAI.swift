@@ -220,6 +220,10 @@ enum LocalAI {
 
     /// Find `name` ("ollama", "llama-server") on PATH, where its installer puts it, or in Booth's own llama.cpp folder.
     static func findProgram(_ name: String) -> String? {
+        #if APPSTORE
+        // The App Store version never starts or installs other programs: it uses AI apps the singer already runs.
+        return nil
+        #else
         var dirs = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
         // Apps opened from the Dock don't get the shell's PATH.
         dirs += ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/Applications/Ollama.app/Contents/Resources"]
@@ -228,6 +232,7 @@ enum LocalAI {
         guard name == "llama-server", let e = fm.enumerator(at: LocalCatalog.runtimeDir, includingPropertiesForKeys: nil) else { return nil }
         for case let u as URL in e where u.lastPathComponent == "llama-server" && fm.isExecutableFile(atPath: u.path) { return u.path }
         return nil
+        #endif
     }
 }
 
@@ -450,6 +455,9 @@ extension LocalCatalog {
 
     /// Fetch llama.cpp's llama-server from its GitHub releases into Booth's folder, when nothing else can run a model.
     static func ensureLlamaServer(progress: @escaping Progress) async throws -> String {
+        #if APPSTORE
+        throw MCPError(message: LocalCatalog.needsAIApp)
+        #else
         if let have = LocalAI.findProgram("llama-server") { return have }
         await progress("Finding llama.cpp, the engine that runs the model", -1)
         // llama.cpp publishes its builds (b1234) as prereleases, and "latest" can be a release with no builds in it,
@@ -487,7 +495,11 @@ extension LocalCatalog {
             throw MCPError(message: "The llama.cpp download had no llama-server in it.")
         }
         return exe
+        #endif
     }
+
+    /// Why the App Store version can't download a model without an AI app: it doesn't install programs.
+    static let needsAIApp = "Open Ollama or LM Studio first, then try again. Booth from the App Store uses the AI app you already have on this Mac and doesn't install one itself."
 }
 
 // MARK: - Starting what runs a model

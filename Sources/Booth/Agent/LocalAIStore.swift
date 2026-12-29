@@ -82,8 +82,12 @@ final class LocalAIStore: ObservableObject {
                     if try await runtime.startOllama(status: { [weak self] in self?.downloadText = $0 }) {
                         try await LocalCatalog.pullWithOllama(offer.model, progress: progress)
                     } else {
+                        #if APPSTORE
+                        throw MCPError(message: LocalCatalog.needsAIApp)
+                        #else
                         _ = try await LocalCatalog.downloadGguf(offer.model, progress: progress)
                         _ = try await LocalCatalog.ensureLlamaServer(progress: progress)
+                        #endif
                     }
                 }
                 await detect()

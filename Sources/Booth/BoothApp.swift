@@ -109,6 +109,7 @@ struct SettingsView: View {
     @AppStorage("askEffort") private var effort = "medium"
     @AppStorage("askDeepEdits") private var deepEdits = false
     @AppStorage("aiMode") private var aiMode = "cloud"
+    @AppStorage("cloudConsent") private var cloudConsent = false
     @State private var clearing = false
     @State private var key = Keychain.read() ?? ""
     @State private var root = ""
@@ -131,6 +132,9 @@ struct SettingsView: View {
                     Text("Stored in your login keychain. Booth also reads ANTHROPIC_API_KEY. Ask Booth uses \(BoothAgent.model).")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("Save key") { Keychain.write(key) }
+                    Toggle("Send my asks to Claude", isOn: $cloudConsent)
+                    Text("Each ask sends what you type plus this song's title, vibe, lyrics and arrangement to Anthropic, which runs Claude, so it can answer. Your recordings are never sent. Anthropic's privacy policy covers what it keeps.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             SwiftUI.Section("Ask Booth · token budget") {
