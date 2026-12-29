@@ -121,6 +121,7 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 
 FL Studio is Image-Line's trademark. Name it only to say what Booth works with, and don't use its logo.
 
+- [ ] Website (under **Properties**, not in the listing): https://www.seednseeds.com/booth/
 - [ ] Search terms: vocal recorder, sing over beat, vocal effects, mixing, mastering, songwriting, karaoke recorder.
 
 ## How the Store version differs
