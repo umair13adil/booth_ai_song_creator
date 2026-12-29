@@ -85,8 +85,8 @@ For a singer who wants the music before the vocal and has never used a DAW. Pick
 screen (or **Compose a song** under the beat drop in Quick Vocal). One screen, top to bottom, and every change plays on
 Booth's own band straight away, with no music program:
 
-1. **A starting point.** 16 templates in the style picker's four groups (rainy night lo-fi, late-night R&B, big piano
-   ballad, radio pop, Desi pop with a tabla groove, stadium rock, summer Afrobeats, club house, dark trap...), each a
+1. **A starting point.** 20 templates in the style picker's five groups (rainy night lo-fi, late-night R&B, big piano
+   ballad, radio pop, desi pop with a tabla, evening ghazal, wedding bhangra, stadium rock, summer Afrobeats, club house, dark trap...), each a
    style, key, tempo, song shape and the producer's choices. Or keep what you have and change only the style.
 2. **Shape and length.** Six song shapes (radio single, short and sweet, hook first, story song, long verses, club
    mix) and a length from one to seven minutes. Booth grows or shortens the verses and choruses to fit and adds a

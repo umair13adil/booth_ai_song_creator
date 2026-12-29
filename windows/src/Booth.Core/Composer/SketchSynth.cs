@@ -4,14 +4,14 @@ using Booth.Core.Music;
 namespace Booth.Core.Composer;
 
 /// The kind of keyboard a style's keys sound is played with in Booth's own synth.
-public enum KeysTone { Piano, ElectricPiano, Pluck, Organ, Synth }
+public enum KeysTone { Piano, ElectricPiano, Pluck, Organ, Synth, Harmonium, Tumbi }
 
 /// What the composer plays: every part of a composition, or a few bars of it, as audio.
 /// Stems are stereo, as loud as they are in the mix, and start at the same moment, so adding them up gives the mix.
 public sealed record SketchRender(AudioBuffer Mix, IReadOnlyDictionary<ComposerPart, AudioBuffer> Stems, double StartSeconds);
 
 /// Booth's own band for the composer: a small offline synth (piano, electric piano, pluck, organ, synth, bass, 808,
-/// strings, a hummed guide voice and six drum kits) so the singer can hear every choice at once, with no music program.
+/// strings, a hummed guide voice, six drum kits, and the hand drums, harmonium and tumbi of `BoothSounds`) so the singer can hear every choice at once, with no music program.
 /// It is a sketch: FL Studio or Ardour play the same notes with real instruments once the song goes to the studio.
 public static class SketchSynth
 {
@@ -20,6 +20,8 @@ public static class SketchSynth
 
     public static KeysTone ToneFor(string keysSound) => keysSound.ToLowerInvariant() switch
     {
+        "harmonium" => KeysTone.Harmonium,
+        "tumbi" => KeysTone.Tumbi,
         var s when s.Contains("pluck") => KeysTone.Pluck,
         var s when s.Contains("electric") || s.Contains("funk") || s.Contains("bright keys") => KeysTone.ElectricPiano,
         var s when s.Contains("rock") => KeysTone.Organ,
@@ -183,6 +185,8 @@ public static class SketchSynth
             var f = Hz(note);
             switch (keys)
             {
+                case KeysTone.Harmonium: Sample(at, BoothSounds.Get(BoothSounds.Harmonium), note - 60, vel * 0.5, -0.1, seconds); break;
+                case KeysTone.Tumbi: Sample(at, BoothSounds.Get(BoothSounds.Tumbi), note - 60, vel * 0.6, -0.15); break;
                 case KeysTone.ElectricPiano:
                 {
                     var y = Buffer(seconds + 0.25, out var count);
@@ -284,6 +288,24 @@ public static class SketchSynth
             }
         }
 
+        /// One of Booth's own sounds, moved by some semitones. With `held` seconds it stops when the key is let go.
+        void Sample(int at, float[] sound, int semitones, double level, double pan, double? held = null)
+        {
+            var step = (double)BoothSounds.Rate / Rate * Math.Pow(2, semitones / 12.0);
+            var whole = (sound.Length - 2) / step / Rate;
+            var y = Buffer(held is { } h ? Math.Min(h + 0.25, whole) : whole, out var count);
+            var off = held is { } s ? (int)(s * Rate) : int.MaxValue;
+            double rel = 1, kr = Math.Exp(-1.0 / (0.05 * Rate));
+            for (var i = 0; i < count; i++)
+            {
+                var p = i * step;
+                var j = (int)p;
+                y[i] = (float)((sound[j] + (sound[j + 1] - sound[j]) * (p - j)) * level * rel);
+                if (i > off) rel *= kr;
+            }
+            Add(at, y, count, pan);
+        }
+
         void Bass(int at, int note, double vel, double seconds)
         {
             var f = Hz(note);
@@ -367,6 +389,13 @@ public static class SketchSynth
 
         void Drum(int at, int note, double vel)
         {
+            if (Arranger.IsHandStroke(note))
+            {
+                var hand = kit.HandDrum();
+                // The bass side sits on the singer's left, the high side on the right.
+                Sample(at, BoothSounds.Get(hand, note), BoothSounds.Tune(hand, note, a.Key), vel * 0.8, note == Arranger.HandBass ? -0.12 : 0.12);
+                return;
+            }
             var rnd = new Rng(at * 7 + note);
             switch (note)
             {

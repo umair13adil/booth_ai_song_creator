@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Booth.Core.Audio;
+using Booth.Core.Composer;
 using Booth.Core.Engine;
 using Booth.Core.FLStudio;
 using Booth.Core.Jam;
@@ -188,6 +189,20 @@ public sealed class DesiStyleTests : IDisposable
         Assert.Equal([0, 1, 0, 0, 0], Volume(p.AddSampler("Held", file, held: true)));
         Assert.Equal([0, 0, 0, 0, 0], Volume(p.AddSampler("Struck", file)));
         Assert.Equal([0, 0, 0, 0, 0], Volume(0));   // the channel it was copied from is left alone
+    }
+
+    [Fact]
+    public void TheComposerPlaysThemOnTheirOwnInstruments()
+    {
+        Assert.Equal(KeysTone.Harmonium, SketchSynth.ToneFor(Genre.Ghazal.KeysSound()));
+        Assert.Equal(KeysTone.Tumbi, SketchSynth.ToneFor(Genre.Bhangra.KeysSound()));
+        foreach (var g in Desi)
+        {
+            var r = SketchSynth.Render(Composition.From(ComposerTemplates.ForStyle(g)), 5, 9);
+            Assert.InRange(r.Mix.Peak(), 0.1f, 0.9f);
+            foreach (var part in new[] { ComposerPart.Drums, ComposerPart.Keys }) Assert.InRange(r.Stems[part].Peak(), 0.03f, 1.5f);
+        }
+        Assert.Equal(DrumKit.Tabla, Composition.From(ComposerTemplates.Get("desi-pop")!).ToArrangement().Kit);
     }
 
     [Fact]
