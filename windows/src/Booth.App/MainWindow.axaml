@@ -23,6 +23,8 @@
 
     <!-- Quick Vocal: its own screen, no music program behind it -->
     <Panel IsVisible="{Binding IsQuick}"><v:QuickVocalView DataContext="{Binding Quick}"/></Panel>
+    <!-- Compose first: build the song before singing, on Booth's own band -->
+    <Panel IsVisible="{Binding IsCompose}"><v:ComposerView DataContext="{Binding Composer}"/></Panel>
 
     <DockPanel IsVisible="{Binding IsSongScreen}">
       <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">

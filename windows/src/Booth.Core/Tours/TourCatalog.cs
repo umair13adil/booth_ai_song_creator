@@ -56,6 +56,12 @@ public static class TourCatalog
             new(SongMap, "Keep the best part", "When you stop, choose 8, 16 or 32 bars. Booth turns them into a song.", "Warming up", "The good bit", "Ending"))
         { Clicks = ["PickMode/jam"], Views = ["JamView"] },
 
+        new("compose", "Compose a song first",
+            new(Cards, "Start from a template", "Pick a style or a ready-made idea: a key, a tempo, a song shape and the band, all chosen.", "Rainy night lo-fi", "Radio pop", "Desi pop with tabla"),
+            new(SongMap, "Shape it and listen", "Choose how long it is and how it's built. Press any part to hear it on Booth's own band.", "Intro", "Verse", "Chorus", "Bridge"),
+            new(HandOff, "Then take it further", "Sing on it, take it to the studio, or export stems and MIDI for a producer.", "Booth", "Your producer"))
+        { Clicks = ["PickMode/compose", "OpenComposer"], Views = ["ComposerView"] },
+
         // ---------- making the song ----------
         new("soundcheck", "Sound check",
             new(Mic, "Check your mic", "Sing a line at full voice. The bar tells you if you're too quiet, too loud or just right.", "A bit quiet", "Just right"),
