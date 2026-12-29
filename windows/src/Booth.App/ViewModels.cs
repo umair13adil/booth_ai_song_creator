@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Booth.App;
 
-public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick }
+public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Breakdown }
 public enum Sheet { None, Sound, Vocal, Settings, Confirm, Lyrics, Memory }
 
 public static class BoothColors
@@ -341,6 +341,7 @@ public sealed partial class MainViewModel : ObservableObject
         StartModes.Add(new StartModeItem(new("file", "IconWave", "Use a vocal I have", "Voice memo, WAV, M4A or MP3. Booth listens to it and walks you through the rest.")));
         StartModes.Add(new StartModeItem(new("ideas", "IconSparkles", "Three ideas for my vocal", "Booth studies your voice and makes three different songs around it, from the mood, style and genre you choose. Compare them and keep one.")));
         StartModes.Add(new StartModeItem(new("sheet", "IconMusicList", "From a song sheet", "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record.")));
+        StartModes.Add(new StartModeItem(new("breakdown", "IconWave", "Break down a track", "Drop in a finished song. Booth takes it apart like a DJ (tempo, key, parts, drums, bass) and writes a new instrumental with the same shape and feel. Inspiration, not a copy.")));
         StartModes.Add(new StartModeItem(new("jam", "IconSparkle", "Jam live", "Just start singing. Booth's band finds your key and follows you live: chords, groove and energy. Keep the best part as a song.")));
         StartModes[0].IsSelected = true;
         Audio.Level += peak => Dispatcher.UIThread.Post(() => OnMicLevel(peak));
@@ -354,6 +355,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         Jam = new JamViewModel(this);
         InitIdeas();
+        InitBreakdown();
         ConfigureEngine();
         RefreshSongs();
         FillStart();
@@ -396,7 +398,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsGuide => Screen == Screen.Guide;
     public bool IsJam => Screen == Screen.Jam;
     /// Record, Guide, Studio and Sound check share the song header.
-    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick;
+    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsBreakdown;
     /// Live jamming (its own screen and audio).
     public JamViewModel Jam { get; }
     public bool HasSheet => Sheet is not (Sheet.None or Sheet.Confirm);
@@ -410,11 +412,11 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasSongs => Songs.Count > 0;
     public bool HasTakes => Song?.Takes.Count > 0;
     public bool BandMode => StartMode == "band";
-    public string StartLabel => StartMode switch { "jam" => "Start jamming", "file" or "ideas" => "Bring in my vocal", "overSong" => "Choose the song", "sheet" => HasVocalSheet ? "Set up the booth" : "Build the band", _ => "Start singing" };
+    public string StartLabel => StartMode switch { "jam" => "Start jamming", "breakdown" => "Bring in a track", "file" or "ideas" => "Bring in my vocal", "overSong" => "Choose the song", "sheet" => HasVocalSheet ? "Set up the booth" : "Build the band", _ => "Start singing" };
     public string StringsLabel => NewStrings ? "Strings ✓" : "+ Strings";
     public string BpmText => $"{NewBpm} BPM";
     public string KeyText => $"Key: {NewKey.LongName}";
-    public bool CanStart => !IsBusy && (EngineReady || StartMode == "jam") && (StartMode != "sheet" || sheetPlan is not null || HasVocalSheet);
+    public bool CanStart => !IsBusy && (EngineReady || StartMode is "jam" or "breakdown") && (StartMode != "sheet" || sheetPlan is not null || HasVocalSheet);
     public string EngineName => Producer.Engine.DisplayName;
     public string OpenInDawLabel => $"Open in {EngineName}";
     public IBrush EngineDot => new SolidColorBrush(EngineReady ? BoothColors.Mint : EngineOffline ? BoothColors.Haze : BoothColors.Coral);
@@ -778,6 +780,11 @@ public sealed partial class MainViewModel : ObservableObject
         {
             StopAll();
             StartIdeas();
+            return;
+        }
+        if (StartMode == "breakdown")
+        {
+            ShowBreakdown();
             return;
         }
         if (StartMode == "jam")

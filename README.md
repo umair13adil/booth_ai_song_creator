@@ -106,6 +106,7 @@ The rest of this page is about the Studio.
 | **Three ideas for my vocal** 🪟 | Bring or sing a vocal, pick a mood, style and genre or let Booth decide, and compare three different productions of it: the closest match, a different feel and a surprise. Keep one and it becomes your song. |
 | **From a song sheet** | Paste a sheet with key, tempo, groove, sections and one chord per bar. Booth shows what it read, builds a band that follows every cue, runs a sound check and takes you straight into recording, with the lyric to sing now and the next one shown bar by bar. |
 | **Jam live** | Sing freely and Booth's band follows you in real time. Tap **Hold**, **Build** or **Drop** to steer it, then **Keep this jam** to turn your best bars into a song. |
+| **Break down a track** 🪟 | Drop in a finished WAV or MP3. Booth takes it apart like a DJ: tempo, key and Camelot code, every part and where it hits, the groove, and rough drums, bass and music layers to loop. Then its band writes a new instrumental with the same shape and feel, for inspiration, never a copy. ([details](windows/README.md#break-down-a-track)) |
 
 ## Before you sing
 
