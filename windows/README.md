@@ -17,7 +17,7 @@ mastering. These are on Windows only for now:
 
 | | |
 |---|---|
-| **Without a music program** | [Quick Vocal](#quick-vocal) · [Compose a song first](#compose-a-song-first) |
+| **Without a music program** | [Quick Vocal](#quick-vocal) · [Compose a song first](#compose-a-song-first) · [Score a story or game](#score-a-story-or-game) |
 | **Getting going** | [Setup assistant](#first-run) · [mic button](#switching-mics) · [walkthroughs](#walkthroughs) · [What Booth remembers](#what-booth-remembers) |
 | **Before you record** | [Fit to my voice](#fit-to-my-voice) · [Help me write](#help-me-write-words-for-a-hummed-tune) · [Your lyrics](#your-lyrics-a-list-of-their-own) · [Vocal booth sheet](#vocal-booth-sheet-words-that-move-with-the-beat) |
 | **Producing** | [Three ideas for my vocal](#three-ideas-for-my-vocal) · [Break down a track](#break-down-a-track) · [Tuning and harmonies](#tuning-and-harmonies) · redo any guided step · delete songs |
@@ -115,6 +115,65 @@ Booth's own band straight away, with no music program:
 Compositions save as you go (in `Booth\_Compositions`, which the song list skips), and the newest one opens next time.
 The sounds are a sketch: a small synth in `Booth.Core/Composer/SketchSynth.cs`. The arrangement itself is Booth's usual
 arranger (`Theory.cs`), so what the studio and the MIDI play is the same song.
+
+## Score a story or game
+
+Start screen > **Score a story or game**. Drop in the writing a soundtrack is for, and Booth reads it, scores it and hands
+over the whole score as a production kit. It reads on this PC with no AI, and plays on Booth's own band, so it needs no
+music program.
+
+**What it reads.** Screenplays (Fountain, Final Draft `.fdx`, PDF, Word), books (EPUB, PDF, Word, text, Markdown),
+stories, game design documents, and level lists as Excel (`.xlsx`), CSV or JSON. Text can also be pasted. Booth splits
+the writing at its scene headings (`INT. KITCHEN - NIGHT`), chapters, or levels (`Level 2: Ice Caves`, a row per level
+in a sheet, an object per level in JSON), and cuts writing with no headings into even parts. In a sheet or a level file,
+columns or keys called *mood*, *tempo*/*BPM*, *length*/*duration* and *style*/*genre* are followed as they are.
+
+**How it reads the feelings.** Each part gets one of twelve moods (calm, wonder, joyful, playful, romantic, sad,
+mystery, tense, action, dark, epic, triumphant) from the words in it, with *not* and *never* taking a word back, plus how
+intense it is (how strongly the words lean, how fast the sentences run) and where it happens (night, city, sea, desert,
+space, castle, village...). The main characters are the names in capitals above their lines in a script, or the names
+that come up most across a book or game. A story set in Pakistan or India (Lahore, haveli, mehndi, chai...) is noticed.
+The screen shows what Booth read, and every cue says why it sounds the way it does.
+
+**How it scores.** The choices a composer would make, written down as rules (`Booth.Core/Score/`):
+
+- **Themes.** A two-bar motif for the story and one for each of up to three main characters, the same every time for the
+  same name. The main title and credits play the story's theme. A scene led by a character plays their theme, and the
+  main theme answers it in the big moments.
+- **Keys.** D minor for a dark story, D major for a bright one. Each cue takes the home key or its relative major or
+  minor for its mood, and the big moments in the last third go up a step.
+- **Sound.** Each mood has a recipe per palette: *Cinematic* (piano, strings, big drums), *South Asian* (ghazal, Sufi
+  rock, bhangra, desi pop), *Electronic*, *Live band* or *Lo-fi and chill*. *Let Booth pick* is cinematic, or South
+  Asian when the story is set there. Intensity pushes the tempo, fills and mastering; sad and calm scenes lose the drums.
+- **Shapes.** A scene gets a *cue* (opens soft, states the theme, rises, resolves) or an *underscore* (low and steady
+  under dialogue, the theme only hinted at). A film gets a main title and end credits; a book a prologue and epilogue,
+  with a track per chapter.
+- **Games.** A main menu loop, a seamless loop for every level in an *explore* and an *intense* layer that share tempo,
+  key, chords and length (so the game fades between them on any bar), and *Victory* and *Game Over* stings. A boss
+  level is played harder.
+- **Grouping.** Up to 24 cues. Short scenes in a row with the same feeling share a cue, and then the shortest
+  neighbours are joined.
+
+Every cue can be heard on its own, given another mood if it's wrong for the scene (a level's two layers stay in step),
+or opened in the composer to change anything and take it to FL Studio or Ardour.
+
+**The kit.** *Export the soundtrack kit* writes one ZIP to `Booth\Soundtrack kits`:
+
+| | |
+|---|---|
+| `Score/` (film, book) or `Loops/` (game) | every cue mastered, 24-bit, at 48 kHz for film and games and 44.1 kHz for a book. Loops end exactly on their last bar with the ringing folded back into their start, and carry loop points in a `smpl` chunk (FMOD, Wwise and samplers read them) |
+| `Stems and MIDI/<cue>/` | a stem per part that adds up to the mix, MIDI for every part and all parts (the theme voiced for flute, violin, clarinet, cello, horn or glockenspiel by mood), a song sheet, and the cue's `Composition.json` |
+| `Themes/Themes.mid` | every theme on its own track, in the home key |
+| `Cue sheet.csv` | a row per cue for Excel: number, title, the scene it plays under, mood, intensity, key, tempo, bars, length, loop points, theme, style, loudness (LUFS), file and why |
+| `Read me first.txt` | the music brief: themes and where they play, every cue, and how to put the score in an edit, an audiobook or a game engine |
+| `Score.json` | the whole score, to open in Booth again |
+
+Scores save as you go in `Booth\_Soundtracks`, and *Your scores* opens them again.
+
+The audio plays on the composer's sketch instruments. For a final mix, put real instruments or sample libraries on the
+MIDI and stems, or open cues in the composer and take them to the studio. Booth writes every note itself from the
+text; no recordings of other music are used. Tests: `SoundtrackTests.cs`. It hasn't been tried on long real scripts or
+books yet, so expect the mood words to need tuning.
 
 ## First run
 

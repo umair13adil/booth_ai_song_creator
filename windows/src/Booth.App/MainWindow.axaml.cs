@@ -18,15 +18,18 @@ public partial class MainWindow : Window
         {
             var take = DataContext is MainViewModel { TakesDrops: true } && BeatIn(e) is not null;
             var track = DataContext is MainViewModel { TakesTrackDrops: true } && BeatIn(e) is not null;
-            e.DragEffects = take || track ? DragDropEffects.Copy : DragDropEffects.None;
-            if (DataContext is MainViewModel vm) { vm.Quick.Dragging = take; vm.Breakdown.Dragging = track; }
+            var story = DataContext is MainViewModel { TakesStoryDrops: true } && BeatIn(e) is not null;
+            e.DragEffects = take || track || story ? DragDropEffects.Copy : DragDropEffects.None;
+            if (DataContext is MainViewModel vm) { vm.Quick.Dragging = take; vm.Breakdown.Dragging = track; vm.Soundtrack.Dragging = story; }
         });
-        AddHandler(DragDrop.DragLeaveEvent, (_, _) => { if (DataContext is MainViewModel vm) { vm.Quick.Dragging = false; vm.Breakdown.Dragging = false; } });
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => { if (DataContext is MainViewModel vm) { vm.Quick.Dragging = false; vm.Breakdown.Dragging = false; vm.Soundtrack.Dragging = false; } });
         AddHandler(DragDrop.DropEvent, (_, e) =>
         {
             if (DataContext is not MainViewModel vm) return;
             vm.Quick.Dragging = false;
             vm.Breakdown.Dragging = false;
+            vm.Soundtrack.Dragging = false;
+            if (vm.TakesStoryDrops && BeatIn(e) is { } story) { _ = vm.Soundtrack.UseStory(story); return; }
             if (vm.TakesTrackDrops && BeatIn(e) is { } track) { _ = vm.Breakdown.UseTrack(track); return; }
             if (vm.TakesDrops && BeatIn(e) is { } path) _ = vm.DropBeat(path);
         });
@@ -112,6 +115,7 @@ public partial class MainWindow : Window
         vm.PickFileRequested += backing => _ = PickAsync(vm, backing);
         vm.Quick.PickBeatRequested += () => _ = PickBeatAsync(vm);
         vm.Breakdown.PickTrackRequested += () => _ = PickTrackAsync(vm);
+        vm.Soundtrack.PickStoryRequested += () => _ = PickStoryAsync(vm);
         vm.PickLyricsFileRequested += () => _ = PickLyricsAsync(vm);
         vm.PropertyChanged += (_, a) =>
         {
@@ -153,6 +157,21 @@ public partial class MainWindow : Window
             FileTypeFilter = [new FilePickerFileType("Audio") { Patterns = QuickVocalViewModel.AudioFiles.Select(x => "*" + x).ToList() }],
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.Breakdown.UseTrack(path);
+    }
+
+    async Task PickStoryAsync(MainViewModel vm)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose a script, book, story or level list",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Stories, scripts and level lists") { Patterns = Booth.Core.Score.StoryReader.Extensions.Select(x => "*" + x).ToList() },
+                new FilePickerFileType("All files") { Patterns = ["*.*"] },
+            ],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.Soundtrack.UseStory(path);
     }
 
     async Task PickAsync(MainViewModel vm, bool backing)

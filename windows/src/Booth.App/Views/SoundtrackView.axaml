@@ -1,0 +1,237 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Booth.App"
+             x:Class="Booth.App.Views.SoundtrackView"
+             x:DataType="app:SoundtrackViewModel"
+             Background="{StaticResource Ground}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.num">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{StaticResource Haze}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <Button Classes="plain" Width="40" Height="40" Command="{Binding HomeCommand}" ToolTip.Tip="Your songs">
+          <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
+        </Button>
+        <TextBlock Grid.Column="1" Classes="display" FontSize="26" Margin="16,0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsBusy}">
+          <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding Busy}" FontSize="14" VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
+          <Button Classes="sm" Content="Stop" Command="{Binding CancelWorkCommand}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel MaxWidth="1160" Margin="40,28,40,96" Spacing="16">
+        <TextBlock Classes="coral" FontSize="15" Text="{Binding Error}" TextWrapping="Wrap" IsVisible="{Binding HasError}"/>
+
+        <!-- Scores made before -->
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasDrafts}">
+          <TextBlock Classes="mist" FontSize="14" Text="Your scores" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <ItemsControl ItemsSource="{Binding Drafts}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:ScoreDraft">
+                <Button Classes="sm" Classes.on="{Binding IsSelected}" Margin="0,0,8,6" Content="{Binding Title}"
+                        Command="{Binding $parent[UserControl].((app:SoundtrackViewModel)DataContext).OpenDraftCommand}" CommandParameter="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="sm" Content="New score" Command="{Binding NewScoreCommand}" IsVisible="{Binding HasScore}" Margin="0,0,0,6"/>
+        </StackPanel>
+
+        <!-- No story yet: drop it, pick it or paste it -->
+        <StackPanel Spacing="16" IsVisible="{Binding NoScore}">
+          <Button Classes="plain" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding PickStoryCommand}" IsEnabled="{Binding CanUse}">
+            <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="32,64">
+              <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="700">
+                <PathIcon Data="{StaticResource IconBook}" Width="40" Height="40" Foreground="{StaticResource Coral}"/>
+                <TextBlock Classes="semi" FontSize="28" Text="Drop your story here" HorizontalAlignment="Center"/>
+                <TextBlock Classes="mist" FontSize="16" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           Text="or click to choose a script, book, story, game design document or level list"/>
+                <TextBlock Classes="mono haze" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           Text="PDF · EPUB · Word · Excel · CSV · JSON · Fountain · Final Draft · text · Markdown"/>
+                <TextBlock Classes="haze" FontSize="14" LineHeight="21" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0"
+                           Text="Booth reads the feeling of every scene, chapter or level, writes a theme for the story and one for each main character, and scores it all on its own band. You get the whole soundtrack as a production kit: mastered cues, game loops, stems, MIDI and a cue sheet. Everything happens on this computer."/>
+              </StackPanel>
+            </Border>
+          </Button>
+          <Border Classes="card" Padding="20">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="semi" FontSize="16" Text="Or paste the text"/>
+              <TextBox Text="{Binding Pasted}" AcceptsReturn="True" TextWrapping="Wrap" Height="160" FontSize="14"
+                       Watermark="Paste a scene, a chapter, a story or a list of levels. Headings like INT. KITCHEN - NIGHT, Chapter 3 or Level 2: Ice Caves split it into cues."/>
+              <Button Classes="md" HorizontalAlignment="Left" Content="Score this text" Command="{Binding UsePastedCommand}" IsEnabled="{Binding CanUse}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- 1 what Booth read -->
+        <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="24" IsVisible="{Binding HasScore}">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="1"/><TextBlock Classes="semi" FontSize="20" Text="What Booth read"/></StackPanel>
+              <Button Grid.Column="1" Classes="md" Content="Use another story" Command="{Binding PickStoryCommand}" IsEnabled="{Binding CanUse}"/>
+            </Grid>
+            <TextBlock Classes="mono" FontSize="14" Text="{Binding ReadLine}" TextWrapping="Wrap"/>
+            <TextBlock Classes="mist" FontSize="15" Text="{Binding FeelLine}" TextWrapping="Wrap"/>
+            <TextBlock Classes="mist" FontSize="15" Text="{Binding CastLine}" TextWrapping="Wrap"/>
+
+            <StackPanel Spacing="8">
+              <TextBlock Classes="eyebrow" Text="IT'S FOR"/>
+              <ItemsControl ItemsSource="{Binding Media}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:MediumChoice">
+                    <Button Classes="plain" Margin="0,0,12,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsEnabled="{Binding $parent[UserControl].((app:SoundtrackViewModel)DataContext).CanUse}"
+                            Command="{Binding $parent[UserControl].((app:SoundtrackViewModel)DataContext).PickMediumCommand}" CommandParameter="{Binding}">
+                      <Border Classes="card" Classes.sel="{Binding IsSelected}" Padding="16,12">
+                        <StackPanel Spacing="4">
+                          <TextBlock Classes="semi" FontSize="16" Text="{Binding Title}"/>
+                          <TextBlock Classes="haze" FontSize="13" Text="{Binding About}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+              <TextBlock Classes="eyebrow" Text="SOUND"/>
+              <ItemsControl ItemsSource="{Binding Palettes}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:PaletteChoice">
+                    <Button Classes="md" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" FontSize="14" Content="{Binding Title}" ToolTip.Tip="{Binding About}"
+                            Command="{Binding $parent[UserControl].((app:SoundtrackViewModel)DataContext).PickPaletteCommand}" CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*">
+              <StackPanel Spacing="8" Margin="0,0,16,0">
+                <TextBlock Classes="eyebrow" Text="CUE LENGTH"/>
+                <ItemsControl ItemsSource="{Binding Lengths}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="app:CueLengthChoice">
+                      <Button Classes="sm" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" Content="{Binding Title}"
+                              Command="{Binding $parent[UserControl].((app:SoundtrackViewModel)DataContext).PickLengthCommand}" CommandParameter="{Binding}"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <CheckBox IsChecked="{Binding Layers}" IsVisible="{Binding IsGame}" Content="An explore and an intense layer for every level"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="8">
+                <TextBlock Classes="eyebrow" Text="NAME"/>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="md" Margin="8,0,0,0" Content="Rename" Command="{Binding RenameCommand}"/>
+                  <TextBox Text="{Binding ScoreTitle}" Height="40" FontSize="15" Padding="12,0" VerticalContentAlignment="Center" Watermark="The story's own title"/>
+                </DockPanel>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- 2 the shape of the score -->
+        <Border Classes="card" Padding="24" IsVisible="{Binding HasScore}">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="2"/><TextBlock Classes="semi" FontSize="20" Text="The feeling, start to end"/></StackPanel>
+            <TextBlock Classes="haze" FontSize="13" Text="One block per cue, as wide as it is long. Green is calm, gold is joy, pink is love, blue is sadness, lilac is mystery, grey is tension and darkness, coral is action and epic." TextWrapping="Wrap"/>
+            <Viewbox Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Stretch">
+              <ItemsControl ItemsSource="{Binding Map}" Height="40">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:MoodBlock">
+                    <Border Width="{Binding Width}" Height="40" Background="{Binding Color}" CornerRadius="6" Padding="6,0" ToolTip.Tip="{Binding Tip}">
+                      <TextBlock Text="{Binding Number}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Ground}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Viewbox>
+            <ItemsControl ItemsSource="{Binding Themes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <DockPanel Margin="0,0,0,6">
+                    <TextBlock DockPanel.Dock="Left" Classes="haze" FontSize="15" Text="·" Margin="0,0,10,0"/>
+                    <TextBlock Classes="mist" FontSize="14" LineHeight="20" Text="{Binding}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- 3 every cue -->
+        <Border Classes="card" Padding="24" IsVisible="{Binding HasScore}">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="3"/><TextBlock Classes="semi" FontSize="20" Text="The cues"/></StackPanel>
+            <TextBlock Classes="haze" FontSize="13" Text="Listen to any cue on Booth's band. Change its feeling if it's wrong for the scene, or open it in the composer to change anything and take it to FL Studio or Ardour." TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding Cues}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:CueRow">
+                  <Border Classes="stage" Padding="14,12" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="8,72,*,Auto">
+                      <Border Background="{Binding Color}" CornerRadius="4" Margin="0,2,0,2"/>
+                      <TextBlock Grid.Column="1" Classes="mono" FontSize="14" Margin="12,0,0,0" Text="{Binding Number}" VerticalAlignment="Top"/>
+                      <StackPanel Grid.Column="2" Spacing="4" Margin="0,0,16,0">
+                        <TextBlock Classes="semi" FontSize="16" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="haze" FontSize="13" Text="{Binding Scene}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="mono haze" FontSize="12" Text="{Binding Facts}" TextWrapping="Wrap"/>
+                        <TextBlock Classes="mist" FontSize="13" LineHeight="19" Text="{Binding Why}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                        <ComboBox ItemsSource="{Binding Moods}" SelectedItem="{Binding Mood}" Height="34" MinWidth="130" AutomationProperties.Name="Feeling"
+                                  IsVisible="{Binding !IsLayer}" ToolTip.Tip="Change the feeling of this cue">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="app:MoodChoice"><TextBlock Text="{Binding Title}"/></DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Classes="sm" Command="{Binding PlayCommand}" ToolTip.Tip="Listen to this cue">
+                          <Panel>
+                            <PathIcon Data="{StaticResource IconPlay}" Width="12" Height="12" Foreground="{StaticResource Paper}" IsVisible="{Binding !Playing}"/>
+                            <PathIcon Data="{StaticResource IconStop}" Width="12" Height="12" Foreground="{StaticResource Paper}" IsVisible="{Binding Playing}"/>
+                          </Panel>
+                        </Button>
+                        <Button Classes="sm" Content="Open in composer" Command="{Binding ComposeCommand}"/>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- 4 the kit -->
+        <Border Classes="card" Padding="24" IsVisible="{Binding HasScore}">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="4"/><TextBlock Classes="semi" FontSize="20" Text="Export the soundtrack kit"/></StackPanel>
+            <TextBlock Classes="mist" FontSize="15" LineHeight="21" Text="{Binding ExportHint}" TextWrapping="Wrap"/>
+            <CheckBox IsChecked="{Binding WithStems}" Content="{Binding StemsLabel}"/>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <Button Classes="primary" Height="48" Padding="24,0" Content="Export the soundtrack kit" Command="{Binding ExportCommand}" IsEnabled="{Binding CanUse}"/>
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" Width="220" Height="6" IsVisible="{Binding IsBusy}" VerticalAlignment="Center"
+                           Foreground="{StaticResource Lilac}" Background="{StaticResource Line}"/>
+              <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasExport}" VerticalAlignment="Center">
+                <TextBlock Classes="mono" FontSize="14" Text="{Binding ExportName}" VerticalAlignment="Center"/>
+                <Button Classes="md" Content="Show the kit" Command="{Binding ShowExportCommand}"/>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Classes="haze" FontSize="13" LineHeight="19" TextWrapping="Wrap"
+                       Text="Booth writes every note from your text and uses no recordings of other music. The audio plays on Booth's built-in instruments; the MIDI and stems are there so you or a composer can put your own instruments or sample libraries on it for the final mix."/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

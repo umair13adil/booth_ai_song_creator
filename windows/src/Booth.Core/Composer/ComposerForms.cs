@@ -9,6 +9,8 @@ public sealed record FormPart(string Name, SectionKind Kind, int Bars, int MinBa
 /// A song shape the composer offers ("Radio single", "Hook first"...). The parts are in the order they play.
 public sealed record ComposerForm(string Id, string Title, string About, IReadOnlyList<FormPart> Parts)
 {
+    /// The shape keeps its own length whatever length is asked for (a sting is a few seconds, not a minute).
+    public bool Fixed { get; init; }
     public int Bars => Parts.Sum(p => p.Bars);
 }
 
@@ -38,7 +40,27 @@ public static class ComposerForms
             [Intro(8), Verse(), Chorus(), Verse(), Chorus(), Bridge(8) with { Name = "Breakdown" }, Chorus(16), Outro(8)]),
     ];
 
-    public static ComposerForm Get(string id) => All.FirstOrDefault(f => f.Id == id) ?? All[0];
+    /// Shapes for film, book and game music (see `Booth.Core.Score`). They aren't offered on the composer screen,
+    /// but a cue opened there keeps its shape.
+    public static IReadOnlyList<ComposerForm> Score { get; } =
+    [
+        new("score-cue", "Score cue", "Opens quietly, states the theme, rises, comes back to the theme and resolves.",
+            [new("Opening", SectionKind.Intro, 4, 2, 8), new("Theme", SectionKind.Verse, 8, 4, 16), new("Rise", SectionKind.Chorus, 8, 4, 16),
+             new("Theme", SectionKind.Verse, 8, 4, 16), new("Resolve", SectionKind.Outro, 4, 2, 8)]),
+        new("score-underscore", "Underscore", "Low and steady under dialogue: no big lift, the theme only hinted at.",
+            [new("Opening", SectionKind.Intro, 4, 2, 8), new("Bed", SectionKind.Verse, 8, 4, 16), new("Bed", SectionKind.Verse, 8, 4, 16),
+             new("Turn", SectionKind.Bridge, 8, 4, 8), new("Fade", SectionKind.Outro, 4, 2, 8)]),
+        new("score-suite", "Main title", "The story's theme in full: an opening, the theme twice, a big statement and a held ending.",
+            [new("Opening", SectionKind.Intro, 4, 2, 8), new("Theme", SectionKind.Verse, 8, 4, 16), new("Statement", SectionKind.Chorus, 8, 4, 16),
+             new("Interlude", SectionKind.Bridge, 8, 4, 8), new("Statement", SectionKind.Chorus, 8, 4, 16), new("Finale", SectionKind.Outro, 4, 2, 8)]),
+        new("score-loop", "Game loop", "Two halves that repeat with no start or end, so a game can play it for as long as the level lasts.",
+            [new("Loop A", SectionKind.Verse, 8, 4, 16), new("Loop B", SectionKind.Chorus, 8, 4, 16), new("Loop A", SectionKind.Verse, 8, 4, 16),
+             new("Loop B", SectionKind.Chorus, 8, 4, 16)]),
+        new("score-sting", "Sting", "A few seconds for a moment: a win, a loss, a door opening.",
+            [new("Hit", SectionKind.Chorus, 1, 1, 1), new("Ring", SectionKind.Outro, 1, 1, 1)]) { Fixed = true },
+    ];
+
+    public static ComposerForm Get(string id) => All.FirstOrDefault(f => f.Id == id) ?? Score.FirstOrDefault(f => f.Id == id) ?? All[0];
 
     public const double ShortestSeconds = 60, LongestSeconds = 420;
 
@@ -56,6 +78,7 @@ public static class ComposerForms
         var wanted = (int)Math.Round(target / BarSeconds(bpm));
         var parts = form.Parts.ToList();
         var bars = parts.Select(p => p.Bars).ToList();
+        if (form.Fixed) wanted = bars.Sum();
 
         static int Step(FormPart p) => p.Kind is SectionKind.Intro or SectionKind.Outro || p.PreChorus ? 2 : 4;
 

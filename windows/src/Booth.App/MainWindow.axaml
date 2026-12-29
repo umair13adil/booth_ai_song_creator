@@ -29,6 +29,9 @@
     <!-- Break down a track: its own screen; only its last step needs the studio program -->
     <Panel IsVisible="{Binding IsBreakdown}"><v:BreakdownView DataContext="{Binding Breakdown}"/></Panel>
 
+    <!-- Score a story or game: its own screen, on Booth's own band, no music program needed -->
+    <Panel IsVisible="{Binding IsSoundtrack}"><v:SoundtrackView DataContext="{Binding Soundtrack}"/></Panel>
+
     <DockPanel IsVisible="{Binding IsSongScreen}">
       <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
         <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">

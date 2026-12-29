@@ -64,6 +64,8 @@ public sealed class Composition
     /// The singer's range for the guide tune (MIDI notes). G to C an octave and a half up suits most voices.
     public int LowNote { get; set; } = 55;
     public int HighNote { get; set; } = 72;
+    /// A score cue's theme (a leitmotif) plays instead of the guide tune when set. See `Booth.Core.Score`.
+    public Score.CueTheme? Theme { get; set; }
     public Dictionary<ComposerPart, double> Levels { get; set; } = ComposerPartInfo.All.ToDictionary(p => p, p => p.DefaultLevel());
     public HashSet<ComposerPart> Muted { get; set; } = [];
     public string Master { get; set; } = "gentle";
@@ -171,7 +173,7 @@ public sealed class Composition
             [ComposerPart.Bass] = Arranger.Bass(a),
             [ComposerPart.Keys] = Arranger.Keys(a),
             [ComposerPart.Strings] = Arranger.Pad(a),
-            [ComposerPart.Melody] = GuideMelody.Write(a, LowNote, HighNote, TuneVariant),
+            [ComposerPart.Melody] = Theme is { } t ? Score.Leitmotif.Write(a, t, LowNote, HighNote) : GuideMelody.Write(a, LowNote, HighNote, TuneVariant),
         };
     }
 
