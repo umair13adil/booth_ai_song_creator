@@ -1,3 +1,4 @@
+using Booth.Core.Audio;
 using Booth.Core.Music;
 
 namespace Booth.Core.Jam;
@@ -25,8 +26,18 @@ public sealed class JamBand
     /// A bar was decided (called on the audio thread).
     public event Action<JamBar>? BarPlanned;
 
+    /// The keyboard sound Booth makes itself, for styles that use one.
+    readonly string? ownKeys;
+    readonly HandDrum hand;
+
     public JamBand(JamSetup setup, int sampleRate = 48000)
     {
+        // Made now, because the audio thread can't wait for it.
+        ownKeys = BoothSounds.Instruments.FirstOrDefault(i => i == setup.Genre.KeysSound());
+        if (ownKeys is not null) BoothSounds.Get(ownKeys);
+        hand = setup.Genre.DefaultKit().HandDrum();
+        if (setup.Genre.DefaultDrums().UsesHandDrum())
+            foreach (var n in new[] { Arranger.HandBass, Arranger.HandRing, Arranger.HandOpen, Arranger.HandSlap }) BoothSounds.Get(hand, n);
         Setup = setup;
         SampleRate = sampleRate;
         Brain = new JamBrain(setup);
@@ -65,7 +76,7 @@ public sealed class JamBand
                 {
                     var e = queue[0];
                     queue.RemoveAt(0);
-                    if (e.Velocity > 0) voices.Add(new Voice(e.Part, e.Note, e.Velocity / 127.0, SampleRate));
+                    if (e.Velocity > 0) voices.Add(Sound(e.Part, e.Note, e.Velocity / 127.0));
                     else foreach (var v in voices) if (v.Part == e.Part && v.Note == e.Note && !v.Released) v.Release();
                 }
                 double sum = 0;
@@ -79,6 +90,15 @@ public sealed class JamBand
             Interlocked.Add(ref pos, count);
         }
         foreach (var b in decided) BarPlanned?.Invoke(b);
+    }
+
+    Voice Sound(JamPart part, int note, double velocity)
+    {
+        if (part == JamPart.Keys && ownKeys is not null)
+            return new Voice(part, note, velocity * 0.6, SampleRate, BoothSounds.Get(ownKeys), note - 60, held: BoothSounds.Sustains(ownKeys));
+        if (part == JamPart.Drums && Arranger.IsHandStroke(note))
+            return new Voice(part, note, velocity, SampleRate, BoothSounds.Get(hand, note), Brain.Key is { } k ? BoothSounds.Tune(hand, note, k) : 0, held: false);
+        return new Voice(part, note, velocity, SampleRate);
     }
 
     /// Decides the next bar and queues its notes (caller holds the lock).
@@ -106,6 +126,10 @@ public sealed class JamBand
     /// One sounding note of the built-in synth.
     sealed class Voice
     {
+        readonly float[]? sample;
+        readonly double step;
+        readonly bool held;
+        double at;
         public JamPart Part { get; }
         public int Note { get; }
         readonly double vel, rate, freq;
@@ -118,6 +142,23 @@ public sealed class JamBand
         {
             Part = part; Note = note; vel = velocity; rate = sampleRate;
             freq = 440 * Math.Pow(2, (note - 69) / 12.0);
+        }
+
+        /// Plays one of Booth's own sounds, moved by this many semitones.
+        public Voice(JamPart part, int note, double velocity, int sampleRate, float[] sample, int semitones, bool held) : this(part, note, velocity, sampleRate)
+        {
+            this.sample = sample;
+            this.held = held;
+            step = (double)BoothSounds.Rate / sampleRate * Math.Pow(2, semitones / 12.0);
+        }
+
+        double Played()
+        {
+            var i = (int)at;
+            if (i + 1 >= sample!.Length) { Done = true; return 0; }
+            var y = sample[i] + (sample[i + 1] - sample[i]) * (at - i);
+            at += step;
+            return y * vel * (held ? ReleaseGain(0.12) : 1);
         }
 
         public void Release() { releaseAt = t; }
@@ -134,6 +175,7 @@ public sealed class JamBand
         {
             var dt = 1 / rate;
             double y;
+            if (sample is not null) { y = Played(); t += dt; return y; }
             switch (Part)
             {
                 case JamPart.Keys:

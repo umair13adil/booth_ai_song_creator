@@ -27,19 +27,20 @@ public static class IdeaRules
     public static double GrooveEnergy(DrumStyle? d) => d switch
     {
         null => 0.05, DrumStyle.Halftime => 0.35, DrumStyle.Lazy => 0.42, DrumStyle.Swing => 0.48, DrumStyle.Straight => 0.58, DrumStyle.Afro => 0.75,
-        DrumStyle.FourFloor => 0.82, DrumStyle.Funky => 0.85, DrumStyle.BoomBap => 0.52, DrumStyle.Trap => 0.62, DrumStyle.Dembow => 0.8, _ => 0.92,
+        DrumStyle.FourFloor => 0.82, DrumStyle.Funky => 0.85, DrumStyle.BoomBap => 0.52, DrumStyle.Trap => 0.62, DrumStyle.Dembow => 0.8, DrumStyle.Keherwa => 0.4, DrumStyle.Dholak => 0.72, DrumStyle.Chaal => 0.85, DrumStyle.Qawwali => 0.78, DrumStyle.DholakRock => 0.74, _ => 0.92,
     };
 
     public static Feel? FeelOf(DrumStyle? d) => d switch
     {
-        null => null, DrumStyle.Lazy or DrumStyle.Swing or DrumStyle.BoomBap => Feel.LaidBack, DrumStyle.Straight or DrumStyle.FourFloor => Feel.Straight, DrumStyle.Halftime or DrumStyle.Trap => Feel.HalfTime, _ => Feel.Groovy,
+        null => null, DrumStyle.Lazy or DrumStyle.Swing or DrumStyle.BoomBap or DrumStyle.Keherwa => Feel.LaidBack, DrumStyle.Straight or DrumStyle.FourFloor or DrumStyle.DholakRock => Feel.Straight, DrumStyle.Halftime or DrumStyle.Trap => Feel.HalfTime, _ => Feel.Groovy,
     };
 
     public static (double Swing, double Human) Timing(DrumStyle? d) => d switch
     {
         DrumStyle.Lazy => (0.75, 0.85), DrumStyle.Straight => (0.1, 0.5), DrumStyle.Halftime => (0.45, 0.6), DrumStyle.Afro => (0.3, 0.6), DrumStyle.Busy => (0.35, 0.5),
         DrumStyle.Swing => (1, 0.7), DrumStyle.Funky => (0.2, 0.45), DrumStyle.FourFloor => (0, 0.2),
-        DrumStyle.BoomBap => (0.7, 0.75), DrumStyle.Trap => (0, 0.25), DrumStyle.Dembow => (0, 0.35), _ => (0.3, 0.7),
+        DrumStyle.BoomBap => (0.7, 0.75), DrumStyle.Trap => (0, 0.25), DrumStyle.Dembow => (0, 0.35),
+        DrumStyle.Keherwa => (0.25, 0.7), DrumStyle.Dholak => (0, 0.5), DrumStyle.Chaal => (0.8, 0.5), DrumStyle.Qawwali => (0, 0.6), DrumStyle.DholakRock => (0, 0.5), _ => (0.3, 0.7),
     };
 
     public static DrumStyle[] Grooves(Genre g) => g.Recipe().Grooves;

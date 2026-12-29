@@ -24,8 +24,8 @@ public static class LocalPlanner
     static readonly string[] Harmonies = ["none", "double", "high", "low", "both"];
     static readonly string[] Places = ["choruses", "whole"];
     static readonly string[] Lanes = ["vocal", "keys", "bass", "drums", "pad"];
-    static readonly string[] Kits = ["dusty", "808", "tight", "brushed", "rock", "funk"];
-    static readonly string[] Styles = ["lazy", "straight", "busy", "halftime", "afro", "swing", "funky", "fourfloor", "boombap", "trap", "dembow"];
+    static readonly string[] Kits = ["dusty", "808", "tight", "brushed", "rock", "funk", "tabla", "dholak", "dhol"];
+    static readonly string[] Styles = ["lazy", "straight", "busy", "halftime", "afro", "swing", "funky", "fourfloor", "boombap", "trap", "dembow", "keherwa", "dholak", "chaal", "qawwali", "dholakrock"];
 
     public static JsonObject Schema()
     {
@@ -71,7 +71,7 @@ public static class LocalPlanner
         - {"do":"level","lane":L,"db":N}: set one lane's level in dB, -40 to +6. Lanes: vocal, keys, bass, drums, pad. "Louder" is about +3 from the current level, "a lot louder" +6, "quieter" -3.
         - {"do":"tuning","tune":N,"harmony":H,"where":W,"harmony_level":N}: pitch correction (tune 0 as sung..1 hard tuned, 0.6 natural) and backing harmonies in the singer's own voice (none, double, high, low or both; in the choruses or the whole song; harmony_level 0..1). Leave out what you don't change.
         - {"do":"vocal","tone":T,"smooth":S,"echo":E,"space":P}: vocal sound, each 0..1. tone dark..bright, smooth dynamic..even, echo off..dreamy, space dry..cathedral. Leave out the ones you don't change.
-        - {"do":"drums","kit":K,"style":S,"swing":N,"feel":N,"fills":N}: kit dusty, 808, tight, brushed, rock or funk; style lazy, straight, busy, halftime, afro, swing, funky, fourfloor, boombap, trap or dembow; swing, feel (robot..human) and fills 0..1. Leave out what you don't change.
+        - {"do":"drums","kit":K,"style":S,"swing":N,"feel":N,"fills":N}: kit dusty, 808, tight, brushed, rock, funk, tabla, dholak or dhol; style lazy, straight, busy, halftime, afro, swing, funky, fourfloor, boombap, trap, dembow, keherwa, dholak, chaal, qawwali or dholakrock; swing, feel (robot..human) and fills 0..1. Leave out what you don't change.
 
         Rules:
         - Use the song state to see current levels and settings. Only use lanes the song has.

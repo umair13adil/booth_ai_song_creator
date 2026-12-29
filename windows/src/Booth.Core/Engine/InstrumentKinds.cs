@@ -53,9 +53,9 @@ public static partial class InstrumentKinds
     [GeneratedRegex(@"bass|\bsub\b|808", RegexOptions.IgnoreCase)] private static partial Regex BassWords();
     [GeneratedRegex(@"\b(drum|kick|snare|clap|hat|hihat|perc|percussion|crash|ride|tom|shaker|cymbal|fx|sfx|riser|sweep|impact|noise)s?\b", RegexOptions.IgnoreCase)] private static partial Regex EffectWords();
     [GeneratedRegex(@"\b(string|pad|choir|violin|viola|cello|orchestra|atmosphere|ambience|vox)s?\b", RegexOptions.IgnoreCase)] private static partial Regex StringWords();
-    [GeneratedRegex(@"guitar|\b(pluck|harp|bell|mallet|marimba|vibraphone|vibes|sitar)s?\b", RegexOptions.IgnoreCase)] private static partial Regex GuitarWords();
+    [GeneratedRegex(@"guitar|\b(pluck|harp|bell|mallet|marimba|vibraphone|vibes|sitar|tumbi)s?\b", RegexOptions.IgnoreCase)] private static partial Regex GuitarWords();
     [GeneratedRegex(@"wind\b|\b(brass|trumpet|trombone|sax|saxophone|flute|clarinet|horn)(e?s)?\b", RegexOptions.IgnoreCase)] private static partial Regex BrassWords();
     [GeneratedRegex(@"slice|granulizer|vocoder|audio clip", RegexOptions.IgnoreCase)] private static partial Regex RecordingPlugins();
     [GeneratedRegex(@"synth|\b(lead|arp|saw)s?\b", RegexOptions.IgnoreCase)] private static partial Regex SynthWords();
-    [GeneratedRegex(@"piano|keyboard|\b(key|chord|organ|rhodes|wurli|wurlitzer|clav|clavinet)s?\b", RegexOptions.IgnoreCase)] private static partial Regex KeyWords();
+    [GeneratedRegex(@"piano|keyboard|\b(key|chord|organ|rhodes|wurli|wurlitzer|clav|clavinet|harmonium)s?\b", RegexOptions.IgnoreCase)] private static partial Regex KeyWords();
 }

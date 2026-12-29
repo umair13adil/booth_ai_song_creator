@@ -1395,7 +1395,7 @@ public sealed partial class MainViewModel : ObservableObject
         auditionUndo = a;
         Kits.Clear();
         foreach (var k in Enum.GetValues<DrumKit>())
-            Kits.Add(new KitCard(k, k == a.Kit, Producer.Engine is FlStudioEngine ? "FL Studio kit from its templates" : "Booth Drums (Lua, built in)") { IsSelected = k == a.Kit });
+            Kits.Add(new KitCard(k, k == a.Kit, Producer.Engine is not FlStudioEngine ? "Booth Drums (Lua, built in)" : k.IsHandDrum() ? "Hand drum, made by Booth" : "FL Studio kit from its templates") { IsSelected = k == a.Kit });
         foreach (var d in DrumStyles) d.IsSelected = d.Value == a.DrumStyle;
         Swing = a.Swing * 100; Feel = a.Feel * 100; Fills = a.Fills * 100;
         Instruments.Clear();

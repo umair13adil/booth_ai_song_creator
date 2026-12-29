@@ -213,8 +213,8 @@ public static class SongSheet
         var all = raw.ToLowerInvariant();
         if (all.Contains("vinyl") || all.Contains("room texture"))
             notes.Add("Booth doesn't add vinyl or room texture yet. Your keys and drums carry the intro.");
-        if (all.Contains("tabla"))
-            notes.Add("No tabla in Booth's kit yet: the tabla ghost notes are played on soft hats and rimshots.");
+        if (all.Contains("tabla") && !tempos[0].Genre.DefaultKit().IsHandDrum())
+            notes.Add("The tabla part is played on soft hats and rimshots. Pick the Tabla kit under Drums to hear it on a tabla.");
         if (keyGuessed) notes.Add($"The sheet doesn't name a key, so Booth took {songKey.LongName} from the first chord.");
 
         return new SheetPlan
@@ -415,7 +415,7 @@ public static class SongSheet
     {
         (string Word, string Sound)[] options =
         [
-            ("electric piano", "Electric keys"), ("rhodes", "Electric keys"), ("wurli", "Electric keys"), ("e-piano", "Electric keys"),
+            ("harmonium", "Harmonium"), ("electric piano", "Electric keys"), ("rhodes", "Electric keys"), ("wurli", "Electric keys"), ("e-piano", "Electric keys"),
             ("guitar", "Soft pluck"), ("pluck", "Soft pluck"), ("grand piano", "Grand keys"), ("piano", "Felt piano"), ("synth", "Bright keys"),
         ];
         var best = options.Select(o => (At: t.IndexOf(o.Word, StringComparison.Ordinal), o.Sound)).Where(x => x.At >= 0)

@@ -36,6 +36,11 @@ public sealed class FlKit
         [Genre.HipHop] = ["Chillout", "HipHop-Trap", "Basic"],
         [Genre.Trap] = ["HipHop-Trap", "Trap", "Chillout", "Basic"],
         [Genre.Reggaeton] = ["HipHop-Trap", "Trap", "Chillout", "Basic"],
+        [Genre.DesiPop] = ["Chillout", "Basic"],
+        [Genre.Ghazal] = ["Chillout", "Basic"],
+        [Genre.Bhangra] = ["Chillout", "Basic"],
+        [Genre.Qawwali] = ["Chillout", "Basic"],
+        [Genre.SufiRock] = ["Rock", "Chillout", "Basic"],
     };
 
     public Dictionary<LaneRole, string[]> ChannelNames { get; init; } = new()
@@ -59,6 +64,10 @@ public sealed class FlKit
         [DrumKit.Brushed] = ["Jazz", "Funk", "Chillout", "Basic"],
         [DrumKit.Rock] = ["Rock", "Funk", "Basic"],
         [DrumKit.Funk] = ["Funk", "Rock", "Basic"],
+        // Booth makes the hand drum itself; this is the kick, clap and crash beside it.
+        [DrumKit.Tabla] = ["Basic", "Club Basic", "Funk"],
+        [DrumKit.Dholak] = ["Basic", "Club Basic", "Funk"],
+        [DrumKit.Dhol] = ["Basic", "Club Basic", "Funk"],
     };
 
     /// Single-hit sampler names per General MIDI drum note, used when a kit has no FPC.
@@ -105,6 +114,17 @@ public sealed class FlKit
         [(Genre.Trap, LaneRole.Pad)] = "Chillout/Strings",
         [(Genre.Reggaeton, LaneRole.Keys)] = "HipHop-Trap/Synth 1",
         [(Genre.Reggaeton, LaneRole.Pad)] = "Chillout/Strings",
+        [(Genre.DesiPop, LaneRole.Bass)] = "HipHop-Trap/Sub 1",
+        [(Genre.DesiPop, LaneRole.Pad)] = "Chillout/Strings",
+        [(Genre.Ghazal, LaneRole.Keys)] = "Booth/Harmonium",
+        [(Genre.Ghazal, LaneRole.Bass)] = "HipHop-Trap/Sub 1",
+        [(Genre.Ghazal, LaneRole.Pad)] = "Chillout/Strings",
+        [(Genre.Bhangra, LaneRole.Keys)] = "Booth/Tumbi",
+        [(Genre.Bhangra, LaneRole.Bass)] = "HipHop-Trap/Sub 1",
+        [(Genre.Bhangra, LaneRole.Pad)] = "Chillout/Strings",
+        [(Genre.Qawwali, LaneRole.Keys)] = "Booth/Harmonium",
+        [(Genre.Qawwali, LaneRole.Bass)] = "HipHop-Trap/Sub 1",
+        [(Genre.Qawwali, LaneRole.Pad)] = "Chillout/Strings",
     };
 
     /// Kits FL ships much hotter than the others, in dB. The Funk kit alone went 2 dB over full scale.
@@ -179,7 +199,7 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
 
     public Task<string> SyncAsync(Song song, SongMix mix, IStepLog log, CancellationToken ct = default)
     {
-        var project = Build(mix, log, out _);
+        var project = Build(mix, log, out _, SoundFolder(song));
         Directory.CreateDirectory(ProjectFolder(song));
         var file = ProjectFile(song);
         project.Save(file);
@@ -218,7 +238,7 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
     {
         var dir = Path.Combine(song.Folder, "Booth previews", "clips");
         var (clipMix, start) = MixWindow.Cut(mix, startSeconds, lengthSeconds, dir);
-        var project = Build(clipMix, new StepLog(), out _);
+        var project = Build(clipMix, new StepLog(), out _, SoundFolder(song));
         project.KeepPlayedChannels();
         var id = MixWindow.Hash(project.ToBytes());
         var flp = Path.Combine(dir, $"clip-{id}.flp");
@@ -256,7 +276,7 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
         foreach (var job in jobs)
         {
             var (mix, start) = MixWindow.Cut(job.Mix, startSeconds, lengthSeconds, dir);
-            var project = Build(mix, new StepLog(), out var wiring);
+            var project = Build(mix, new StepLog(), out var wiring, SoundFolder(song));
             project.KeepPlayedChannels();
             log.Step("flp_write", $"{Path.GetFileNameWithoutExtension(job.OutputWav)} · {string.Join(" · ", wiring.Lanes.Where(l => l.Key != LaneRole.Vocal).Select(l => $"{l.Key}: {l.Value}"))}");
             clips.Add((job, Path.Combine(dir, $"clip-{MixWindow.Hash(project.ToBytes())}.wav"), project, start));
@@ -320,6 +340,7 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
             if (trims.GetValueOrDefault(s.Id) <= FlKit.SilentHere) continue;
             var sound = trims.TryGetValue(s.Id, out var db) ? s with { TrimDb = db } : s;
             if (s.Role == LaneRole.Drums) { o.Add(sound); continue; }
+            if (s.Id.StartsWith(BoothSounds.Source + "/")) { o.Add(sound); continue; }
             if (s.Id.Split('/', 2) is not [var template, var channel] || LoadTemplateExact(template) is not { } p) continue;
             if (p.Channels().FirstOrDefault(c => NameMatches(c, channel)) is not { } ch) continue;
             var key = $"{s.Role}|{SoundOf(p, ch)}";
@@ -384,6 +405,7 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
             .Select(f => new InstrumentChoice(Id(f),
                 known.GetValueOrDefault(Id(f)) ?? (shared.Contains(f.Channel.Label) ? $"{f.Channel.Label} ({f.Template})" : f.Channel.Label),
                 $"{f.Channel.Plugin} · from {f.Template}", InstrumentKinds.Of(f.Channel.Label, f.Channel.Plugin)))
+            .Concat(FlSounds.All.Where(s => s.Id.StartsWith(BoothSounds.Source + "/")).Select(s => new InstrumentChoice(s.Id, s.Name, "Made by Booth", InstrumentKinds.Of(s.Name))))
             .ToList();
         return Task.FromResult(sorted);
     }
@@ -415,9 +437,13 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
     /// Resolved lane → channel wiring, for logging and tests.
     public sealed record Wiring(string BaseTemplate, Dictionary<LaneRole, string> Lanes, Dictionary<int, (int Channel, int Key)> Drums, int? DrumFpc);
 
+    /// Where Booth's own sounds go for a song. FL Studio has to be able to read them, and it can't see a Store app's own data folder.
+    public static string SoundFolder(Song song) => Path.Combine(song.Folder, "Booth sounds");
+
     /// Builds the whole project from scratch from the genre's template.
-    public FlpProject Build(SongMix mix, IStepLog log, out Wiring wiring)
+    public FlpProject Build(SongMix mix, IStepLog log, out Wiring wiring, string? sounds = null)
     {
+        sounds ??= Path.Combine(Path.GetTempPath(), "Booth sounds");
         var a = mix.Arrangement;
         var (baseName, proj) = PickBase(a.Genre);
         proj = FlpProject.Parse(proj.ToBytes());   // work on a copy
@@ -436,6 +462,7 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
         var lanesWired = new Dictionary<LaneRole, string>();
         var drumMap = new Dictionary<int, (int Channel, int Key)>();
         int? fpc = null;
+        var hand = new Dictionary<int, (int Channel, int Key)>();   // hand-drum stroke -> Booth's sound for it
         var clips = new List<FlpClip>();
         var track = 1;
 
@@ -486,11 +513,19 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
             var notes = new List<FlpNote>();
             if (lane.Role.IsDrum())
             {
-                if (drumMap.Count == 0 && fpc is null) (fpc, drumMap) = WireDrums(proj, a.Kit, log, lanesWired);
-                foreach (var e in lane.Notes)
+                var hits = lane.Notes;
+                if (hits.Any(e => Arranger.IsHandStroke(e.Note)))
+                {
+                    if (hand.Count == 0) hand = WireHandDrum(proj, a, sounds, log);
+                    if (hand.Count == 0) hits = Arranger.WithoutHandDrum(hits);
+                }
+                if (drumMap.Count == 0 && fpc is null && hits.Any(e => !hand.ContainsKey(e.Note))) (fpc, drumMap) = WireDrums(proj, a.Kit, log, lanesWired);
+                if (hand.Count > 0) lanesWired[LaneRole.Drums] = string.Join(" + ", new[] { $"Booth / {a.Kit.HandDrum()}", lanesWired.GetValueOrDefault(LaneRole.Drums) }.OfType<string>().Distinct());
+                foreach (var e in hits)
                 {
                     int ch, key;
-                    if (fpc is int f) { ch = f; key = e.Note; }
+                    if (hand.TryGetValue(e.Note, out var stroke)) (ch, key) = stroke;
+                    else if (fpc is int f) { ch = f; key = e.Note; }
                     else if (ResolvePiece(drumMap, e.Note) is { } piece) { ch = piece.Channel; key = piece.Key; }
                     else continue;
                     notes.Add(new FlpNote(Ticks(e.StartBeats), key, Math.Max(1, Ticks(e.Length)), ch, Scale(e.Velocity, gain)));
@@ -498,7 +533,7 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
             }
             else
             {
-                var ch = WireInstrument(proj, a.Genre, lane.Role, lane.Source, log, lanesWired);
+                var ch = WireInstrument(proj, a.Genre, lane.Role, lane.Source, sounds, log, lanesWired);
                 if (ch is null) continue;
                 var up = lane.Role == LaneRole.Bass && PlaysAnOctaveDown(proj.Channels().First(c => c.Id == ch.Value), lanesWired[lane.Role]) ? 12 : 0;
                 notes.AddRange(lane.Notes.Select(e =>
@@ -564,11 +599,18 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
     /// depend on the song's genre.
     static int FreeInsert(LaneRole role) => role switch { LaneRole.Keys => 41, LaneRole.Bass => 42, _ => 43 };
 
-    int? WireInstrument(FlpProject proj, Genre genre, LaneRole role, string? source, IStepLog log, Dictionary<LaneRole, string> wired)
+    int? WireInstrument(FlpProject proj, Genre genre, LaneRole role, string? source, string sounds, IStepLog log, Dictionary<LaneRole, string> wired)
     {
         var names = kit.ChannelNames.GetValueOrDefault(role) ?? [role.TrackName()];
         var chosen = source?.Split('/', 2) is [var st, var sc] ? new FlSource(st, sc) : null;
         var usual = kit.GenreSounds.GetValueOrDefault((genre, role))?.Split('/', 2) is [var gt, var gc] ? new FlSource(gt, gc) : null;
+        if ((chosen ?? Pin(role) ?? usual) is { Template: BoothSounds.Source } ours && BoothSounds.Instruments.Contains(ours.Channel) && SamplerDonor(proj) is { } sampler)
+        {
+            var id = proj.AddSampler("Booth " + role.TrackName(), BoothSounds.WriteFile(sounds, ours.Channel), sampler, insert: FreeInsert(role), held: BoothSounds.Sustains(ours.Channel));
+            wired[role] = $"{ours.Template} / {ours.Channel}";
+            log.Step("flp_channel", $"{role.TrackName()} · {ours.Channel}, made by Booth");
+            return id;
+        }
         if ((chosen ?? Pin(role) ?? usual) is { } pin && LoadTemplate(pin.Template) is { } pinT && FindByNames(pinT, [pin.Channel]) is { } pinC)
         {
             var id = proj.CopyChannelFrom(pinT, pinC, "Booth " + role.TrackName(), insert: FreeInsert(role));
@@ -592,6 +634,27 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
         }
         log.Step("flp_channel", $"{role.TrackName()} · no instrument found, skipped");
         return null;
+    }
+
+    /// A project with a plain Sampler to copy: FL's Basic template, or this one.
+    FlpProject? SamplerDonor(FlpProject proj) =>
+        new[] { LoadTemplate("Basic"), proj }.FirstOrDefault(p => p?.SamplerBlock() is not null);
+
+    /// One Sampler per stroke, on a mixer insert the templates leave empty.
+    Dictionary<int, (int, int)> WireHandDrum(FlpProject proj, Arrangement a, string sounds, IStepLog log)
+    {
+        if (SamplerDonor(proj) is not { } donor)
+        {
+            log.Step("flp_channel", "Drums · no Sampler to play the hand drum with, so the drum kit plays its part");
+            return [];
+        }
+        var drum = a.Kit.HandDrum();
+        log.Step("flp_channel", $"Drums · {drum}, made by Booth");
+        return new[] { Arranger.HandBass, Arranger.HandRing, Arranger.HandOpen, Arranger.HandSlap }.ToDictionary(note => note, note =>
+        {
+            var name = BoothSounds.Name(drum, note);
+            return (proj.AddSampler("Booth " + name, BoothSounds.WriteFile(sounds, name), donor, insert: 44), 60 + BoothSounds.Tune(drum, note, a.Key));
+        });
     }
 
     /// The template's main drum kit as an FPC: "Drums" first, then another FPC named for drums ("Add. Drums").
