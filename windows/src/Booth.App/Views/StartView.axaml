@@ -151,6 +151,16 @@
               </StackPanel>
             </Border>
           </Button>
+          <!-- No beat yet: compose one -->
+          <Border Classes="card" Padding="18,14">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="3" Margin="0,0,16,0" VerticalAlignment="Center">
+                <TextBlock Classes="semi" FontSize="16" Text="No beat yet? Compose one"/>
+                <TextBlock Classes="mist" FontSize="14" TextWrapping="Wrap" Text="Pick a style or a template, shape the song and hear it as you go. Then sing on it here."/>
+              </StackPanel>
+              <Button Grid.Column="1" Classes="md lilacfill" Padding="16,0" FontSize="14" Content="Compose a song" Command="{Binding OpenComposerCommand}"/>
+            </Grid>
+          </Border>
         </StackPanel>
 
         <StackPanel IsVisible="{Binding StudioMode}">

@@ -1,0 +1,332 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Booth.App"
+             x:Class="Booth.App.Views.ComposerView"
+             x:DataType="app:ComposerViewModel"
+             Background="{StaticResource Ground}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.num">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{StaticResource Haze}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="CheckBox"><Setter Property="Margin" Value="0,0,24,6"/></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <Button Classes="plain" Width="40" Height="40" Command="{Binding HomeCommand}" ToolTip.Tip="Your songs">
+          <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
+        </Button>
+        <TextBlock Grid.Column="1" Classes="display" FontSize="26" Margin="16,0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsBusy}">
+            <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Busy}" FontSize="14" VerticalAlignment="Center"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsPreparing}">
+            <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Mint}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+            <TextBlock Classes="mist" Text="{Binding Preparing}" FontSize="14" VerticalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- The play bar stays in reach while the singer scrolls -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="28,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Classes="primary" Height="46" Padding="22,0" Command="{Binding PlayCommand}" ToolTip.Tip="Play the song on Booth's band">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <PathIcon Data="{StaticResource IconPlay}" Foreground="{StaticResource Ground}" Width="14" Height="14" IsVisible="{Binding !Playing}"/>
+            <PathIcon Data="{StaticResource IconStop}" Foreground="{StaticResource Ground}" Width="14" Height="14" IsVisible="{Binding Playing}"/>
+            <TextBlock Text="{Binding PlayLabel}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Ground}"/>
+          </StackPanel>
+        </Button>
+        <StackPanel Grid.Column="1" Margin="20,0" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Classes="mono" FontSize="14" Text="{Binding NowPlaying}" IsVisible="{Binding Playing}"/>
+          <TextBlock Classes="haze" FontSize="13" Text="{Binding LengthText}"/>
+        </StackPanel>
+        <CheckBox Grid.Column="2" IsChecked="{Binding WithTune}" Content="Hear the guide tune" Margin="0" IsEnabled="{Binding GuideTune}"/>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel MaxWidth="1160" Margin="40,28,40,64" Spacing="16">
+        <TextBlock Classes="haze" FontSize="18" TextWrapping="Wrap"
+                   Text="Build the music before you sing. Every change plays on Booth's own band, so you hear it straight away. Nothing to install."/>
+
+        <!-- Unfinished compositions -->
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasDrafts}">
+          <TextBlock Classes="mist" FontSize="14" Text="Your compositions" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <ItemsControl ItemsSource="{Binding Drafts}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:DraftChoice">
+                <Button Classes="sm" Classes.on="{Binding IsSelected}" Margin="0,0,8,6" Content="{Binding Title}"
+                        Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).OpenDraftCommand}" CommandParameter="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- 1 a starting point -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="1"/><TextBlock Classes="semi" FontSize="20" Text="Pick a starting point"/></StackPanel>
+              <Button Grid.Column="1" Classes="sm" Content="New composition" Command="{Binding NewCompositionCommand}" IsEnabled="{Binding CanUse}"/>
+            </Grid>
+            <TextBox Text="{Binding SongTitle}" Watermark="Name your song (or leave it, Booth names it later)" FontSize="15" Height="40" MaxWidth="520" HorizontalAlignment="Left"/>
+            <TextBlock Classes="mist" FontSize="14" Text="Templates are finished ideas: a style, a key, a tempo, a song shape and the producer's choices. Pick one and change anything."
+                       TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding Templates}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:TemplateGroup">
+                  <StackPanel Spacing="8" Margin="0,0,0,10">
+                    <TextBlock Classes="eyebrow" Text="{Binding Title}"/>
+                    <ItemsControl ItemsSource="{Binding Cards}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="app:TemplateCard">
+                          <Button Classes="plain" Margin="0,0,12,12" Width="256" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                  Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickTemplateCommand}" CommandParameter="{Binding}">
+                            <Border Classes="card" Classes.sel="{Binding IsSelected}" Padding="16" MinHeight="132">
+                              <StackPanel Spacing="6">
+                                <TextBlock Classes="semi" FontSize="16" Text="{Binding Title}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="haze" FontSize="13" Text="{Binding About}" TextWrapping="Wrap" LineHeight="18"/>
+                                <TextBlock Classes="mono haze" FontSize="12" Text="{Binding Facts}"/>
+                                <TextBlock Classes="lilac" FontSize="12" Text="{Binding Mood}"/>
+                              </StackPanel>
+                            </Border>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="mist" FontSize="14" Text="Or just change the style. Your key, length and tune stay."/>
+            <ItemsControl ItemsSource="{Binding StyleChoices}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:GenreChoice">
+                  <Button Classes="md" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" FontSize="14" Content="{Binding Title}"
+                          Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickStyleCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- 2 shape and length -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="2"/><TextBlock Classes="semi" FontSize="20" Text="Shape and length"/></StackPanel>
+            <ItemsControl ItemsSource="{Binding Forms}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:FormChoice">
+                  <Button Classes="md" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" FontSize="14" Content="{Binding Title}" ToolTip.Tip="{Binding About}"
+                          Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickFormCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="mist" FontSize="14" Text="{Binding FormAbout}" TextWrapping="Wrap"/>
+            <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+              <Grid ColumnDefinitions="*,Auto"><TextBlock FontSize="15" Text="How long"/><TextBlock Grid.Column="1" Classes="mono haze" FontSize="12" Text="{Binding TargetText}" VerticalAlignment="Center"/></Grid>
+              <Slider Classes="lilac" Width="640" Minimum="60" Maximum="420" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding TargetSeconds}" AutomationProperties.Name="Song length"/>
+              <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="haze" FontSize="12" Text="1 minute"/><TextBlock Grid.Column="1" Classes="haze" FontSize="12" Text="7 minutes"/></Grid>
+            </StackPanel>
+            <TextBlock Classes="mist" FontSize="14" Text="Booth makes the verses and choruses longer or shorter to fit, and adds a chorus when it needs one. Press a section to hear just that part."
+                       TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding Sections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:ComposerSection">
+                  <Grid ColumnDefinitions="Auto,170,70,60,*" Margin="0,0,0,6">
+                    <Button Classes="sm" Classes.on="{Binding IsPlaying}" Width="36" Padding="0" ToolTip.Tip="Play this section"
+                            Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PlaySectionCommand}" CommandParameter="{Binding}">
+                      <Panel>
+                        <PathIcon Data="{StaticResource IconPlay}" Width="11" Height="11" IsVisible="{Binding !IsPlaying}"/>
+                        <PathIcon Data="{StaticResource IconStop}" Width="11" Height="11" IsVisible="{Binding IsPlaying}"/>
+                      </Panel>
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="2" Classes="mono haze" FontSize="13" Text="{Binding Bars}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="3" Classes="mono haze" FontSize="13" Text="{Binding Start}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Classes="mono" FontSize="13" Text="{Binding Chords}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- 3 key, tempo and band -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="3"/><TextBlock Classes="semi" FontSize="20" Text="Key, tempo and band"/></StackPanel>
+            <Grid ColumnDefinitions="Auto,*">
+              <StackPanel Spacing="6" Margin="0,0,32,0">
+                <TextBlock FontSize="15" Text="Key"/>
+                <ComboBox ItemsSource="{Binding Keys}" SelectedItem="{Binding Key}" Height="36" MinWidth="160" AutomationProperties.Name="Key">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="app:ComposerKey"><TextBlock Text="{Binding Title}" FontFamily="{StaticResource Mono}" FontSize="13"/></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="haze" FontSize="12" Text="Minor keys sound moodier." />
+              </StackPanel>
+              <StackPanel Grid.Column="1" MaxWidth="560" HorizontalAlignment="Left">
+                <TextBlock FontSize="15" Text="Tempo"/>
+                <Slider Classes="lilac" Width="520" Minimum="50" Maximum="180" TickFrequency="1" IsSnapToTickEnabled="True"
+                        Value="{Binding Bpm}" AutomationProperties.Name="Tempo"/>
+                <TextBlock Classes="mono haze" FontSize="12" Text="{Binding TempoText}"/>
+              </StackPanel>
+            </Grid>
+
+            <TextBlock FontSize="15" Text="Groove"/>
+            <ItemsControl ItemsSource="{Binding Grooves}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:StyleChoice">
+                  <Button Classes="md" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" FontSize="14" Content="{Binding Title}"
+                          Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickGrooveCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock FontSize="15" Text="Drum kit"/>
+            <ItemsControl ItemsSource="{Binding Kits}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:KitChoice">
+                  <Button Classes="md" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" FontSize="14" Content="{Binding Title}"
+                          Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickKitCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock FontSize="15" Text="Chords"/>
+            <ItemsControl ItemsSource="{Binding ChordChoices}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:TextChoice">
+                  <Button Classes="md" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" FontSize="14" Content="{Binding Title}"
+                          Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickChordsCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="mono haze" FontSize="13" Text="{Binding ChordLine}" TextWrapping="Wrap"/>
+
+            <TextBlock FontSize="15" Text="Producer's touches" Margin="0,6,0,0"/>
+            <WrapPanel>
+              <CheckBox IsChecked="{Binding Lift}" Content="Lift the chorus" ToolTip.Tip="Brighter chords in the chorus, so it opens up."/>
+              <CheckBox IsChecked="{Binding Strings}" Content="Strings in the big parts"/>
+              <CheckBox IsChecked="{Binding StringsThroughout}" IsEnabled="{Binding StringsOn}" Content="Strings all the way through"/>
+              <CheckBox IsChecked="{Binding HeldKeys}" Content="Calm held chords" ToolTip.Tip="One long chord a bar instead of the style's rhythm."/>
+              <CheckBox IsChecked="{Binding IntroBuild}" Content="Drums wait in the intro" ToolTip.Tip="The song opens on chords; drums and bass come in on bar 3."/>
+              <CheckBox IsChecked="{Binding DropBeforeChorus}" Content="Drop before the chorus" ToolTip.Tip="The band stops on the last beat before each chorus, so it hits harder."/>
+              <CheckBox IsChecked="{Binding HoldEnding}" Content="End on a held chord" ToolTip.Tip="Off: the groove plays to the end."/>
+            </WrapPanel>
+            <StackPanel MaxWidth="420" HorizontalAlignment="Left">
+              <TextBlock FontSize="15" Text="Drum fills"/>
+              <Slider Classes="lilac" Width="400" Minimum="0" Maximum="100" Value="{Binding Fills}" AutomationProperties.Name="Drum fills"/>
+              <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="haze" FontSize="12" Text="Steady"/><TextBlock Grid.Column="1" Classes="haze" FontSize="12" Text="Lots of fills"/></Grid>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- 4 the guide tune -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="4"/><TextBlock Classes="semi" FontSize="20" Text="A tune to sing"/></StackPanel>
+            <TextBlock Classes="mist" FontSize="14" Text="{Binding TuneHint}" TextWrapping="Wrap" LineHeight="20"/>
+            <WrapPanel>
+              <CheckBox IsChecked="{Binding GuideTune}" Content="Write a guide tune" VerticalAlignment="Center"/>
+              <Button Classes="md" Content="Try another tune" Command="{Binding AnotherTuneCommand}" IsEnabled="{Binding CanUse}" Margin="0,0,24,6"/>
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="mist" FontSize="14" Text="My voice" VerticalAlignment="Center" Width="72"/>
+              <ItemsControl ItemsSource="{Binding Voices}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:VoiceChoice">
+                    <Button Classes="sm" Classes.on="{Binding IsSelected}" Content="{Binding Title}"
+                            Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickVoiceCommand}" CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- 5 mix and polish -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="5"/><TextBlock Classes="semi" FontSize="20" Text="Mix and polish"/></StackPanel>
+              <Button Grid.Column="1" Classes="sm" Content="Reset the mix" Command="{Binding ResetMixCommand}" IsEnabled="{Binding CanUse}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Faders}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:ComposerFader">
+                  <StackPanel Margin="0,0,20,0" IsEnabled="{Binding IsAvailable}">
+                    <CheckBox IsChecked="{Binding On}" Content="{Binding Title}" Margin="0"/>
+                    <Slider Classes="lilac" Minimum="-30" Maximum="3" Value="{Binding Level}" IsEnabled="{Binding On}" AutomationProperties.Name="{Binding Title}"/>
+                    <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="haze" FontSize="12" Text="Quieter"/><TextBlock Grid.Column="1" Classes="haze" FontSize="12" Text="Louder"/></Grid>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="mist" FontSize="14" Text="Mastering" VerticalAlignment="Center" Width="80"/>
+              <ItemsControl ItemsSource="{Binding Masters}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:TextChoice">
+                    <Button Classes="sm" Classes.on="{Binding IsSelected}" Content="{Binding Title}"
+                            Command="{Binding $parent[UserControl].((app:ComposerViewModel)DataContext).PickMasterCommand}" CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap"
+                       Text="Change anything while the song plays: Booth plays it again from where you are. These are Booth's sketch instruments; in the studio FL Studio or Ardour play the same parts."/>
+          </StackPanel>
+        </Border>
+
+        <!-- 6 where it goes next -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="6"/><TextBlock Classes="semi" FontSize="20" Text="When it sounds right"/></StackPanel>
+            <UniformGrid Columns="3">
+              <StackPanel Spacing="8" Margin="0,0,20,0">
+                <Button Classes="primary" Height="48" HorizontalAlignment="Stretch" Command="{Binding SingOnItCommand}" IsEnabled="{Binding CanUse}">
+                  <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                    <PathIcon Data="{StaticResource IconMic}" Foreground="{StaticResource Ground}" Width="15" Height="15"/>
+                    <TextBlock Text="Sing on it now" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Ground}"/>
+                  </StackPanel>
+                </Button>
+                <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap" Text="Your song becomes the beat in Quick Vocal: record, pick a vocal sound, check the mix and save a WAV or MP3."/>
+              </StackPanel>
+              <StackPanel Spacing="8" Margin="0,0,20,0">
+                <Button Classes="lg" Height="48" HorizontalAlignment="Stretch" Content="Take it to the studio" Command="{Binding ToStudioCommand}" IsEnabled="{Binding CanStudio}"/>
+                <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap" Text="{Binding StudioHint}"/>
+              </StackPanel>
+              <StackPanel Spacing="8">
+                <Button Classes="lg" Height="48" HorizontalAlignment="Stretch" Content="Export for a producer" Command="{Binding ExportPackCommand}" IsEnabled="{Binding CanUse}"/>
+                <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap" Text="One ZIP: mastered mixes, a stem for every part, MIDI for every DAW, the chord sheet and a read-me."/>
+                <Button Classes="sm" HorizontalAlignment="Left" Command="{Binding ShowExportCommand}" IsVisible="{Binding HasExport}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconFolder}" Width="13" Height="13"/>
+                    <TextBlock Text="{Binding ExportName}" FontSize="13" TextTrimming="CharacterEllipsis" MaxWidth="260"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

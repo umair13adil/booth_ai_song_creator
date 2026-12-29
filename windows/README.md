@@ -17,7 +17,7 @@ mastering. These are on Windows only for now:
 
 | | |
 |---|---|
-| **Without a music program** | [Quick Vocal](#quick-vocal) |
+| **Without a music program** | [Quick Vocal](#quick-vocal) · [Compose a song first](#compose-a-song-first) |
 | **Getting going** | [Setup assistant](#first-run) · [mic button](#switching-mics) · [walkthroughs](#walkthroughs) · [What Booth remembers](#what-booth-remembers) |
 | **Before you record** | [Fit to my voice](#fit-to-my-voice) · [Help me write](#help-me-write-words-for-a-hummed-tune) · [Your lyrics](#your-lyrics-a-list-of-their-own) · [Vocal booth sheet](#vocal-booth-sheet-words-that-move-with-the-beat) |
 | **Producing** | [Three ideas for my vocal](#three-ideas-for-my-vocal) · [Break down a track](#break-down-a-track) · [Tuning and harmonies](#tuning-and-harmonies) · redo any guided step · delete songs |
@@ -78,6 +78,43 @@ One screen, top to bottom:
 The quick song stays as it is. Nothing here uses the internet or an AI.
 
 ![Quick Vocal](../docs/screenshots/windows-quick.png)
+
+## Compose a song first
+
+For a singer who wants the music before the vocal and has never used a DAW. Pick **Compose a song first** on the start
+screen (or **Compose a song** under the beat drop in Quick Vocal). One screen, top to bottom, and every change plays on
+Booth's own band straight away, with no music program:
+
+1. **A starting point.** 16 templates in the style picker's four groups (rainy night lo-fi, late-night R&B, big piano
+   ballad, radio pop, Desi pop with a tabla groove, stadium rock, summer Afrobeats, club house, dark trap...), each a
+   style, key, tempo, song shape and the producer's choices. Or keep what you have and change only the style.
+2. **Shape and length.** Six song shapes (radio single, short and sweet, hook first, story song, long verses, club
+   mix) and a length from one to seven minutes. Booth grows or shortens the verses and choruses to fit and adds a
+   chorus when it needs one. Every section has its own play button and shows its chords.
+3. **Key, tempo and band.** Any key, the tempo, the style's grooves and kits, three chord sets, and producer's
+   touches: lift the chorus, strings, calm held chords, drums waiting in the intro, a drop before the chorus, and how
+   the song ends.
+4. **A tune to sing.** Booth writes a guide tune over the chords in a low, middle or high voice: chord notes on the
+   strong beats, a breath every two bars in the verses, a higher chorus with the same hook every time. *Try another
+   tune* writes a new one. It is a starting point to hum along to and change; it isn't in the beat you sing over.
+5. **Mix and polish.** A level and a mute for drums, bass, keys, strings and the guide tune, and Booth's three
+   mastering styles. Change anything while it plays and Booth carries on from the same bar with the change in.
+6. **When it sounds right.** *Sing on it now* makes the instrumental the beat in [Quick Vocal](#quick-vocal), at the
+   composed tempo. *Take it to the studio* makes an ordinary Booth song with the band already built in FL Studio or
+   Ardour, so the real instruments play the same parts (it keeps `composition.json` and `Guide tune.mid` in the song's
+   folder). *Export for a producer* writes one ZIP to `Booth\Producer packs`:
+
+   | | |
+   |---|---|
+   | `Instrumental (mastered).wav`, `With guide tune (mastered).wav` | 44.1 kHz, 24-bit |
+   | `Stems/` | one WAV per part at its mix level, all from 0:00, adding up to the mix |
+   | `MIDI/All parts.mid`, `MIDI/<part>.mid` | type 1, tempo, key and a marker per section; General MIDI drums on channel 10 |
+   | `Song sheet.txt` | key, tempo and chords per bar, in the form *From a song sheet* reads back |
+   | `Read me first.txt` | key, tempo, length, every section with its bars, start time and chords |
+
+Compositions save as you go (in `Booth\_Compositions`, which the song list skips), and the newest one opens next time.
+The sounds are a sketch: a small synth in `Booth.Core/Composer/SketchSynth.cs`. The arrangement itself is Booth's usual
+arranger (`Theory.cs`), so what the studio and the MIDI play is the same song.
 
 ## First run
 
