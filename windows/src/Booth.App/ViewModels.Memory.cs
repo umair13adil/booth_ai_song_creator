@@ -29,7 +29,6 @@ public sealed partial class MainViewModel
     public ObservableCollection<MemoryRow> MemoryRows { get; } = [];
     bool hearingVoices;
     bool fillingMemory;
-    string? learnedMode;
 
     Taste Usual => Memory.TasteFor();
 
@@ -84,15 +83,7 @@ public sealed partial class MainViewModel
         fillingMemory = true;
         try
         {
-            // The example description would fight with what Booth knows. Anything the singer typed stays.
-            if (NewVibe == ExampleVibe && (t.Genre is not null || t.Key is not null)) NewVibe = "";
-            if (t.Mode is { } m && StartModes.Any(x => x.Mode.Id == m.Value)) StartMode = learnedMode = m.Value;
-            else
-            {
-                // Only takes back a way of starting that came from memory, not one the singer picked.
-                if (learnedMode == StartMode) StartMode = "band";
-                learnedMode = null;
-            }
+            foreach (var x in StartModes) x.IsUsual = x.Mode.Id == t.Mode?.Value;
             var genre = t.Genre is { } g ? g.Value : StartFresh ? Genre.Lofi : NewGenre;
             NewGenre = genre;
             NewKey = t.Key?.Value ?? (StartFresh ? new MusicalKey(9, true) : NewKey);

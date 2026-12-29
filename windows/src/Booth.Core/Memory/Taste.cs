@@ -242,7 +242,7 @@ public sealed class Taste
     public static string ModeTitle(string mode) => mode switch
     {
         "band" => "Record my voice", "raw" => "Sing it raw", "overSong" => "Sing over a song", "file" => "Use a vocal I have",
-        "ideas" => "Three ideas for my vocal", "sheet" => "From a song sheet", _ => "Jam live",
+        "ideas" => "Three ideas for my vocal", "sheet" => "From a song sheet", "quick" => "Quick Vocal", _ => "Jam live",
     };
 
     static string Lower(string s) => s.ToLowerInvariant();

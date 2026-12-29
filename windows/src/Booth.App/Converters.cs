@@ -17,8 +17,6 @@ public static class Converters
     public static readonly IValueConverter JamKeptFill = new FuncValueConverter<bool, IBrush>(b => b ? Lilac : Line);
 
     public static readonly IValueConverter OneTapTitle = new FuncValueConverter<OneTap, string>(t => t.Title());
-    /// Coral when the card is picked, haze when not.
-    public static readonly IValueConverter SelectedIcon = new FuncValueConverter<bool, IBrush>(b => b ? Coral : Haze);
     /// The FX card's on/off dot.
     public static readonly IValueConverter OnDot = new FuncValueConverter<bool, IBrush>(b => b ? Coral : Line);
     public static readonly IValueConverter FitsOpacity = new FuncValueConverter<bool, double>(b => b ? 1.0 : 0.5);

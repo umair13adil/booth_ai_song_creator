@@ -8,8 +8,8 @@ and why, start with the [main README](../README.md).
 how it works and how to build it.
 
 Booth on Windows works in two ways. **[Quick Vocal](#quick-vocal)** takes you from a beat to a finished song on one screen, offline, with no
-music program. **Studio** is the full Booth below, with FL Studio or Ardour. The first start asks which one you want; switch at the top
-of the start screen or in Settings.
+music program. **Studio** is the full Booth below, with FL Studio or Ardour. Both are on the
+[start screen](#start-screen), one click each.
 
 Everything from the Mac app is here: recording to Booth's chords, singing raw, singing over a song, bringing a vocal, song
 sheets and live jamming; the guided flow with Booth's five roles; the Studio with versions, one-tap changes, Ask Booth and
@@ -61,6 +61,19 @@ The version for all of them is `<Version>` in `src/Booth.App/Booth.App.csproj`. 
 says how the Store version differs. [LAUNCH.md](LAUNCH.md) is the checklist for a release. GitHub builds, installs and starts both packages
 on Windows for every pull request that changes them, and never publishes anything.
 
+## Start screen
+
+A tile for every way to start, with a picture of what it does: coral is your voice, lilac is what Booth makes, white is what
+you bring. One click opens it; rest the mouse on a tile for the full explanation. You can also drop a beat anywhere on the
+screen to sing on it.
+
+* **What the next song starts with** (style, key, tempo, and a name, words or description if you add them) is the line at the top right.
+  Click it to change any of it, or ignore it.
+* **Without FL Studio or Ardour,** the tiles that need one are dimmed. Clicking one offers to set it up, or to use Quick Vocal.
+* **Just looking?** If you open a tile that makes a guided song and go back without adding anything, Booth doesn't keep the empty song.
+
+![Start screen](../docs/screenshots/windows-start.png)
+
 ## Quick Vocal
 
 One screen, top to bottom:
@@ -82,7 +95,7 @@ The quick song stays as it is. Nothing here uses the internet or an AI.
 ## Compose a song first
 
 For a singer who wants the music before the vocal and has never used a DAW. Pick **Compose a song first** on the start
-screen (or **Compose a song** under the beat drop in Quick Vocal). One screen, top to bottom, and every change plays on
+screen. One screen, top to bottom, and every change plays on
 Booth's own band straight away, with no music program:
 
 1. **A starting point.** 16 templates in the style picker's four groups (rainy night lo-fi, late-night R&B, big piano
@@ -215,8 +228,8 @@ Booth learns how you work from the songs you've already made, so a new one start
 It counts what your songs have in common; no AI is involved. A habit needs at least two songs that agree, and newer
 and finished songs count more.
 
-* **New song:** genre, tempo, key, strings, drums, vocal sound, tuning and way of starting are filled in. Change any of
-  them, or press **Start fresh this time**.
+* **New song:** genre, tempo, key, strings, drums, vocal sound, tuning and way of starting are filled in, and the way you usually start is
+  marked **Usual**. Click the line at the top right to change any of them, or press **Start fresh this time**.
 * **Recommendations:** the guided steps suggest what you kept before, marked **Your usual**, and **Do N steps my usual
   way** does them in one go and stops before mastering. *Three ideas for my vocal* fills in your usual mood, ambience
   and style, and ranks the closest idea by your habits as well as your voice. The third idea ignores them, so it can
@@ -563,8 +576,8 @@ provider, model and (DPAPI-encrypted) keys.
 
 <table>
   <tr>
-    <td width="50%"><img src="../docs/screenshots/windows-start.png" alt="Start"><br><b>Start.</b> Name, vibe, genre, key and tempo.</td>
-    <td width="50%"><img src="../docs/screenshots/windows-start-modes.png" alt="Ways to start"><br><b>Ways to start.</b></td>
+    <td width="50%"><img src="../docs/screenshots/windows-start.png" alt="Start"><br><b>Start.</b> One click opens each way to start.</td>
+    <td width="50%"><img src="../docs/screenshots/windows-start-modes.png" alt="Ways to start"><br><b>What the next song starts with.</b> Name, vibe, genre, key and tempo, all optional.</td>
   </tr>
   <tr>
     <td><img src="../docs/screenshots/windows-record.png" alt="Record"><br><b>Record.</b> Bar counter, sections, live pitch, lyrics and takes.</td>

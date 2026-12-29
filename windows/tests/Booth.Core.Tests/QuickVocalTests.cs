@@ -267,10 +267,9 @@ public sealed class QuickVocalTests : IDisposable
     }
 
     [Fact]
-    public void SettingsFromBeforeQuickVocalStayInTheStudio()
+    public void SettingsWithTheOldQuickOrStudioSwitchStillLoad()
     {
-        var old = JsonSerializer.Deserialize<Settings>("""{"Engine":"ardour","SetupDone":true}""")!;
-        Assert.Null(old.AppMode);
+        var old = JsonSerializer.Deserialize<Settings>("""{"Engine":"ardour","AppMode":"quick","SetupDone":true}""")!;
         Assert.Equal("ardour", old.Engine);
     }
 
