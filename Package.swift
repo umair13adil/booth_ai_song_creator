@@ -26,5 +26,7 @@ targets += [
 let package = Package(
     name: "Booth",
     platforms: [.macOS(.v14), .iOS(.v17)],
+    // Other apps (the iPhone app) use Booth's sound engine as a package.
+    products: [.library(name: "BoothSound", targets: ["BoothSound"])],
     targets: targets
 )
