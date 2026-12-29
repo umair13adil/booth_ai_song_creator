@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <a href="#get-booth">Get Booth</a> · <a href="#two-ways-to-work">Quick Vocal or Studio</a> · <a href="#seven-ways-to-start">Ways to start</a> · <a href="#before-you-sing">Before you sing</a> ·
+  <a href="#get-booth">Get Booth</a> · <a href="#two-ways-to-work">Quick Vocal or Studio</a> · <a href="#eight-ways-to-start">Ways to start</a> · <a href="#before-you-sing">Before you sing</a> ·
   <a href="#your-production-team">Production team</a> · <a href="#the-studio">Studio</a> ·
   <a href="#ask-booth-on-your-computer-or-in-the-cloud">Ask Booth</a> · <a href="#where-booth-runs-and-where-its-going">Mac and Windows</a> ·
   <a href="#screens">Screens</a> · <a href="#build-from-source">Build</a>
@@ -60,7 +60,7 @@ way a good session band does: they listen to you first, then play around you.
 | 🎛️ **A real DAW underneath, nothing locked in** | Every song is an ordinary [Ardour](https://ardour.org) session or **FL Studio** `.flp` project. **Open in Ardour** or **Open in FL Studio** shows the exact same project, every track and part editable, ready for you or a producer to take further. |
 | 🧑‍🎤 **A production team, in singer words** | Five roles guide you one step at a time and talk like musicians, not manuals: "a bit warmer", "lift the chorus", "vocal up front". Every option has a **Preview** rendered with *your own take*, so you choose with your ears. |
 | 🔒 **Private by design** | **Ask Booth** can run on a free AI model on your own computer. Booth reads your machine, recommends a model that fits, downloads and starts it for you, and shows a 🔒 line proving every ask stays on `127.0.0.1`. Prefer the cloud? Switch to Claude (and on Windows, OpenAI, Gemini and more) any time. |
-| 📝 **From idea to song, any way it arrives** | Hum it, sing it raw, sing over a backing track, bring a vocal you already have, paste a song sheet from Gemini, ChatGPT or Claude, or jam it live. Seven ways in, one finished track out. |
+| 📝 **From idea to song, any way it arrives** | Hum it, sing it raw, sing over a backing track, bring a vocal you already have, paste a song sheet from Gemini, ChatGPT or Claude, jam it live, or compose the music first. Eight ways in, one finished track out. |
 | 🎯 **Shaped around you** 🪟 | Booth finds a key that suits your range, writes words that fit the tune you hummed, stacks harmonies made from your own voice, and remembers how you like to work. |
 | 🕰️ **Fearless experimenting** | Every change is a new version with real audio. Compare v3 with v1, undo anything, and never lose the take you loved. |
 
@@ -93,7 +93,7 @@ would sound on a phone, in earbuds or in a car. Want more later? Open the same s
 
 The rest of this page is about the Studio.
 
-## Seven ways to start
+## Eight ways to start
 
 <p align="center"><img src="docs/screenshots/start-modes.png" alt="Ways to start a song in Booth" width="820"></p>
 
@@ -105,6 +105,7 @@ The rest of this page is about the Studio.
 | **Use a vocal I have** | Drop in a vocal you recorded anywhere, even on your phone. Booth cleans it up and produces it. |
 | **Three ideas for my vocal** 🪟 | Bring or sing a vocal, pick a mood, style and genre or let Booth decide, and compare three different productions of it: the closest match, a different feel and a surprise. Keep one and it becomes your song. |
 | **From a song sheet** | Paste a sheet with key, tempo, groove, sections and one chord per bar. Booth shows what it read, builds a band that follows every cue, runs a sound check and takes you straight into recording, with the lyric to sing now and the next one shown bar by bar. |
+| **Compose a song first** 🪟 | No vocal yet? Start from one of 16 templates or any of the 13 styles, pick a song shape and length, key, tempo, groove, chords and producer touches, and hear every change at once on Booth's own band. Booth writes a guide tune in your range to learn and change. Then sing on it in Quick Vocal, take it to the studio with the band already built, or export a producer pack: mastered mixes, stems, MIDI and a chord sheet. |
 | **Jam live** | Sing freely and Booth's band follows you in real time. Tap **Hold**, **Build** or **Drop** to steer it, then **Keep this jam** to turn your best bars into a song. |
 
 ## Before you sing
