@@ -10,7 +10,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SizeChanged += (_, e) => Classes.Set("narrow", e.NewSize.Width < 1400);
+        SizeChanged += (_, e) => { Classes.Set("narrow", e.NewSize.Width < 1400); Classes.Set("short", e.NewSize.Height < 880); };
+        Opened += (_, _) => WindowFit.Apply(this);
         // Tunnel so the player keys work wherever focus is, except while typing.
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         DragDrop.SetAllowDrop(this, true);

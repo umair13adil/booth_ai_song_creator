@@ -162,6 +162,31 @@ public sealed partial class MainViewModel
         StartOptionsOpen = false;
     }
 
+    // ---------- the wait ----------
+
+    /// Starting a song that needs the studio program to make something first, which can take most of a minute.
+    [ObservableProperty] bool starting;
+    partial void OnStartingChanged(bool value) => OnPropertyChanged(nameof(ShowsBusyToast));
+    public bool ShowsBusyToast => IsBusy && !Starting;
+    [ObservableProperty] string startWaitTitle = "";
+    [ObservableProperty] string startWaitText = "";
+    /// "0:12", so it's plain that Booth is still working.
+    [ObservableProperty] string startWaitTime = "0:00";
+
+    /// Run, with the wait shown over the whole start screen: nothing else there can be used until it's done.
+    async Task RunStart(string label, string title, string text, Func<CancellationToken, Task> work)
+    {
+        if (IsBusy) return;
+        (StartWaitTitle, StartWaitText, StartWaitTime) = (title, text, "0:00");
+        var since = System.Diagnostics.Stopwatch.StartNew();
+        var second = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromSeconds(1), Avalonia.Threading.DispatcherPriority.Normal,
+            (_, _) => StartWaitTime = BoothColors.Time(since.Elapsed.TotalSeconds));
+        Starting = true;
+        second.Start();
+        try { await Run(label, work); }
+        finally { second.Stop(); Starting = false; }
+    }
+
     // ---------- just looking ----------
 
     /// The song the last tile made. One click opens a feature, so looking around must not fill the song list.

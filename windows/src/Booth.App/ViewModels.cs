@@ -534,7 +534,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
     partial void OnBusyChanged(string? value)
     {
-        foreach (var n in new[] { nameof(IsBusy), nameof(BusyNote), nameof(HasBusyNote), nameof(ShowToast), nameof(CanStart), nameof(CanUndo), nameof(CanKeep), nameof(CanDoUsual), nameof(CanUsePlayer), nameof(CanMakeSheet), nameof(CanEnterBooth), nameof(SoundWait), nameof(SoundWaits), nameof(CanUseSound) })
+        foreach (var n in new[] { nameof(IsBusy), nameof(ShowsBusyToast), nameof(BusyNote), nameof(HasBusyNote), nameof(ShowToast), nameof(CanStart), nameof(CanUndo), nameof(CanKeep), nameof(CanDoUsual), nameof(CanUsePlayer), nameof(CanMakeSheet), nameof(CanEnterBooth), nameof(SoundWait), nameof(SoundWaits), nameof(CanUseSound) })
             OnPropertyChanged(n);
         Jam.EngineChanged();
     }
@@ -810,7 +810,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var vibe = NewStrings && !NewVibe.Contains("string", StringComparison.OrdinalIgnoreCase) ? NewVibe + " Add strings." : NewVibe;
             Song? made = null;
-            await Run("Setting up the studio", async ct => made = await Producer.StartSongAsync(title, vibe, NewGenre, NewKey, NewBpm, ct, fresh: StartFresh));
+            await RunStart("Setting up the studio", "Getting your song ready to sing",
+                $"{EngineName} is making the click and guide chords you'll sing to. This can take about a minute.",
+                async ct => made = await Producer.StartSongAsync(title, vibe, NewGenre, NewKey, NewBpm, ct, fresh: StartFresh));
             RefreshSongs();
             if (made is null) return;
             Steps.Clear();

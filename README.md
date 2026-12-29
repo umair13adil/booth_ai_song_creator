@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <a href="#get-booth">Get Booth</a> · <a href="#two-ways-to-work">Quick Vocal or Studio</a> · <a href="#eight-ways-to-start">Ways to start</a> · <a href="#before-you-sing">Before you sing</a> ·
+  <a href="#get-booth">Get Booth</a> · <a href="#two-ways-to-work">Quick Vocal or Studio</a> · <a href="#ways-to-start">Ways to start</a> · <a href="#before-you-sing">Before you sing</a> ·
   <a href="#your-production-team">Production team</a> · <a href="#the-studio">Studio</a> ·
   <a href="#ask-booth-on-your-computer-or-in-the-cloud">Ask Booth</a> · <a href="#where-booth-runs-and-where-its-going">Mac and Windows</a> ·
   <a href="#screens">Screens</a> · <a href="#build-from-source">Build</a>
@@ -93,9 +93,11 @@ would sound on a phone, in earbuds or in a car. Want more later? Open the same s
 
 The rest of this page is about the Studio.
 
-## Eight ways to start
+## Ways to start
 
-<p align="center"><img src="docs/screenshots/start-modes.png" alt="Ways to start a song in Booth" width="820"></p>
+<p align="center"><img src="docs/screenshots/windows-start.png" alt="The start screen on Windows: a picture tile for each of the 11 ways to start" width="820"></p>
+
+On Windows, one click on a tile opens it. The Mac app still has its first start screen, [shown below](#screens).
 
 | Start with | What happens |
 |---|---|
@@ -229,7 +231,7 @@ budget, and Booth asks before anything expensive.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/start.png" alt="Start screen"><br><b>Start.</b> Describe the vibe, pick genre, key and tempo, or leave the name empty and Booth names the song for you.</td>
+    <td width="50%"><img src="docs/screenshots/start-modes.png" alt="Start screen on the Mac"><br><b>Start, on the Mac.</b> Describe the vibe, pick genre, key and tempo, or leave the name empty and Booth names the song for you.</td>
     <td width="50%"><img src="docs/screenshots/record.png" alt="Record screen"><br><b>Record.</b> Bar counter, song sections, live pitch lane, lyrics and scored takes.</td>
   </tr>
   <tr>
