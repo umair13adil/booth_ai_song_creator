@@ -13,7 +13,7 @@ public static class ProducerPack
     /// The General MIDI instrument closest to each of Booth's keys sounds.
     public static int MidiProgram(KeysTone t) => t switch
     {
-        KeysTone.ElectricPiano => 4, KeysTone.Pluck => 25, KeysTone.Organ => 17, KeysTone.Synth => 81, _ => 0,
+        KeysTone.ElectricPiano => 4, KeysTone.Pluck => 25, KeysTone.Organ => 17, KeysTone.Synth => 81, KeysTone.Harmonium => 20, KeysTone.Tumbi => 105, _ => 0,
     };
 
     /// The MIDI tracks of a composition, in the order a producer expects them.

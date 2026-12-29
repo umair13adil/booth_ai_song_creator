@@ -32,9 +32,6 @@ public static class ComposerTemplates
     static MusicalKey Minor(int root) => new(root, true);
     static MusicalKey Major(int root) => new(root, false);
 
-    /// Kick on 1 and the "and" of 3, rim on 2 and 4, tabla-style ghost notes: the feel of a lot of Pakistani and Indian pop.
-    static readonly Groove Tabla = new() { Kicks = [1, 3.5], Backbeats = [2, 4], Backbeat = Backbeat.RimInVerses, Ghost16 = true, Percussion = "tabla" };
-
     public static IReadOnlyList<ComposerTemplate> All { get; } =
     [
         new("rainy-lofi", "Rainy night lo-fi", "Felt piano, dusty drums and a lazy swing.", Genre.Lofi)
@@ -51,8 +48,8 @@ public static class ComposerTemplates
             { Key = Minor(2), Bpm = 64, Form = "story", Seconds = 200, Strings = true, StringsThroughout = true, HeldKeys = true, Drums = DrumStyle.Halftime, Master = "warm", Mood = "Dramatic, film" },
         new("radio-pop", "Radio pop", "Bright piano, a big lifted chorus and a drop before it.", Genre.Pop)
             { Key = Major(2), Bpm = 112, Lift = true, DropBeforeChorus = true, Master = "loud", Mood = "Happy, catchy" },
-        new("desi-pop", "Desi pop with tabla", "Pop chords over a tabla-style groove, ready for Urdu or Hindi lyrics.", Genre.Pop)
-            { Key = Minor(2), Bpm = 92, Groove = Tabla, Strings = true, Mood = "Filmi, heartfelt" },
+        new("desi-pop", "Desi pop with tabla", "Pop chords and a pop beat with a tabla rolling through it, ready for Urdu or Hindi lyrics.", Genre.DesiPop)
+            { Key = Minor(2), Bpm = 92, Kit = DrumKit.Tabla, Strings = true, Mood = "Filmi, heartfelt" },
         new("bedroom-pop", "Bedroom pop", "Soft and a bit lazy, with dusty drums under bright chords.", Genre.Pop)
             { Key = Major(10), Bpm = 100, Form = "short", Drums = DrumStyle.Lazy, Kit = DrumKit.Dusty, Mood = "Dreamy, indie" },
         new("stadium-rock", "Stadium rock", "Driving drums, power chords and a chorus that lifts.", Genre.Rock)
@@ -69,6 +66,14 @@ public static class ComposerTemplates
             { Key = Minor(2), Bpm = 90, Form = "loop", Mood = "Nostalgic, real" },
         new("dark-trap", "Dark trap", "808 bass, rolling hats and a dark synth.", Genre.Trap)
             { Key = Minor(1), Bpm = 140, Form = "hook", Master = "loud", Mood = "Dark, hard" },
+        new("evening-ghazal", "Evening ghazal", "Harmonium and a slow keherwa on tabla, with long verses for the poetry.", Genre.Ghazal)
+            { Key = Minor(2), Bpm = 74, Form = "story", Seconds = 240, Master = "warm", Mood = "Poetic, longing" },
+        new("wedding-bhangra", "Wedding bhangra", "A swung dhol and a tumbi hook that comes in first.", Genre.Bhangra)
+            { Key = Minor(9), Bpm = 102, Form = "hook", Master = "loud", Mood = "Party, dance" },
+        new("shrine-qawwali", "Qawwali night", "Dholak, harmonium and clapping that gets fuller as it goes.", Genre.Qawwali)
+            { Key = Minor(0), Bpm = 104, Form = "loop", Seconds = 300, Mood = "Devotional, rising" },
+        new("sufi-rock", "Sufi rock anthem", "Rock drums and a dholak under a chorus that opens up.", Genre.SufiRock)
+            { Key = Minor(4), Bpm = 92, Seconds = 210, Lift = true, Strings = true, DropBeforeChorus = true, Master = "loud", Mood = "Soaring, spiritual" },
     ];
 
     public static ComposerTemplate? Get(string id) => All.FirstOrDefault(t => t.Id == id);
