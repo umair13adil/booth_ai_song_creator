@@ -40,7 +40,9 @@ public sealed class FlKit
         [Genre.Ghazal] = ["Chillout", "Basic"],
         [Genre.Bhangra] = ["Chillout", "Basic"],
         [Genre.Qawwali] = ["Chillout", "Basic"],
-        [Genre.SufiRock] = ["Rock", "Chillout", "Basic"],
+        // Rock's own mix left the keys and strings far below the drums, 5 dB quieter than the other South Asian styles
+        // (measured on FL Studio 2024). So this one uses Chillout's mix, with Rock's keys, bass and drums in it.
+        [Genre.SufiRock] = ["Chillout", "Basic"],
     };
 
     public Dictionary<LaneRole, string[]> ChannelNames { get; init; } = new()
@@ -125,6 +127,17 @@ public sealed class FlKit
         [(Genre.Qawwali, LaneRole.Keys)] = "Booth/Harmonium",
         [(Genre.Qawwali, LaneRole.Bass)] = "HipHop-Trap/Sub 1",
         [(Genre.Qawwali, LaneRole.Pad)] = "Chillout/Strings",
+        [(Genre.SufiRock, LaneRole.Keys)] = "Rock/Keyboard 1",
+        [(Genre.SufiRock, LaneRole.Bass)] = "Rock/Bass",
+        [(Genre.SufiRock, LaneRole.Pad)] = "Chillout/Strings",
+    };
+
+    /// Loudness corrections in dB for a genre's usual sound. A sound the singer or an idea chose has its own.
+    /// Measured on FL Studio 2024: Rock's keyboard is quiet in Chillout's mix. More than this and its loudest notes hit the limit.
+    public Dictionary<(Genre, LaneRole), double> GenreTrims { get; init; } = new()
+    {
+        [(Genre.SufiRock, LaneRole.Keys)] = 2.8,
+        [(Genre.SufiRock, LaneRole.Bass)] = -1,
     };
 
     /// Kits FL ships much hotter than the others, in dB. The Funk kit alone went 2 dB over full scale.
@@ -508,7 +521,8 @@ public sealed class FlStudioEngine(FlStudioInstall install, FlKit kit, IFlRender
         foreach (var lane in mix.Lanes)
         {
             if (lane.Role == LaneRole.Vocal) continue;
-            var trim = lane.Role.IsDrum() ? kit.KitTrims.GetValueOrDefault(a.Kit) : 0;
+            var trim = lane.Role.IsDrum() ? kit.KitTrims.GetValueOrDefault(a.Kit)
+                : lane.Source is null ? kit.GenreTrims.GetValueOrDefault((a.Genre, lane.Role)) : 0;
             var gain = Math.Pow(10, (lane.LevelDb + trim - DefaultLevel(lane.Role)) / 20.0);
             var notes = new List<FlpNote>();
             if (lane.Role.IsDrum())
