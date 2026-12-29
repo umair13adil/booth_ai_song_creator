@@ -221,6 +221,27 @@ public class FlStudioEngineTests : IDisposable
     }
 
     [Fact]
+    public void SufiRockPlaysRocksInstrumentsInChilloutsMix()
+    {
+        Template("Rock", ("Drums", "FPC", ""), ("Bass", "DirectWave", ""), ("Keyboard 1", "DirectWave", ""), ("Strings", "DirectWave", ""));
+        Template("Chillout", ("Drums", "FPC", ""), ("Piano", "FL Keys", ""), ("Strings", "DirectWave", ""));
+        var a = Arrangement.For(Genre.SufiRock, new MusicalKey(9, true), 92) with { Strings = true };
+        var mix = Mix(a);
+        mix = mix with { Lanes = [.. mix.Lanes, new MixLane(LaneRole.Pad, "Soft strings", Arranger.Pad(a), -12, false)] };
+        int Loudest(FlpProject p) => p.Patterns()[p.PatternNames().First(kv => kv.Value == "Keys").Key].Max(n => n.Velocity);
+        var usual = Loudest(Engine().Build(mix, new StepLog(), out var w));
+        Assert.Equal("Chillout", w.BaseTemplate);
+        Assert.Equal("Rock / Keyboard 1", w.Lanes[LaneRole.Keys]);
+        Assert.Equal("Rock / Bass", w.Lanes[LaneRole.Bass]);
+        Assert.Equal("Chillout / Strings", w.Lanes[LaneRole.Pad]);
+        Assert.Contains("Rock / Drums (FPC)", w.Lanes[LaneRole.Drums]);
+
+        // The keys are turned up, but not a sound somebody chose.
+        var chosen = Loudest(Engine().Build(mix with { Lanes = mix.Lanes.Select(l => l.Role == LaneRole.Keys ? l with { Source = "Rock/Keyboard 1" } : l).ToList() }, new StepLog(), out _));
+        Assert.InRange(usual, chosen + 1, 126);
+    }
+
+    [Fact]
     public void SampledBassesAreWrittenAnOctaveUp()
     {
         Template("Rock", ("Drums", "FPC", ""), ("Bass", "DirectWave", ""), ("Keyboard 1", "DirectWave", ""));

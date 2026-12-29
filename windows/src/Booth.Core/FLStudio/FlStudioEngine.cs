@@ -133,7 +133,12 @@ public sealed class FlKit
     };
 
     /// Loudness corrections in dB for a genre's usual sound. A sound the singer or an idea chose has its own.
-    public Dictionary<(Genre, LaneRole), double> GenreTrims { get; init; } = [];
+    /// Measured on FL Studio 2024: Rock's keyboard is quiet in Chillout's mix. More than this and its loudest notes hit the limit.
+    public Dictionary<(Genre, LaneRole), double> GenreTrims { get; init; } = new()
+    {
+        [(Genre.SufiRock, LaneRole.Keys)] = 2.8,
+        [(Genre.SufiRock, LaneRole.Bass)] = -1,
+    };
 
     /// Kits FL ships much hotter than the others, in dB. The Funk kit alone went 2 dB over full scale.
     public Dictionary<DrumKit, double> KitTrims { get; init; } = new() { [DrumKit.Funk] = -5 };
