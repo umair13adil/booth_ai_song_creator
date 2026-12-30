@@ -26,8 +26,6 @@ jobs:
           dotnet-version: 8.0.x
       - name: Tests
         run: dotnet test windows/tests/Booth.Core.Tests
-      - name: A vocal comes out of an MP3
-        run: dotnet run -c Release --project windows/tools/Booth.AcapellaProbe -- windows/publish/acapella windows/tools/Booth.AcapellaProbe/demo-song.mp3
       - name: Store package
         shell: powershell   # Windows PowerShell 5.1, what a fresh PC has
         run: |
@@ -53,6 +51,8 @@ jobs:
           # -1978335192 means valid with warnings. It warns about the schema comment on line 1, which is only a hint for editors.
           if ($LASTEXITCODE -notin 0, -1978335192) { throw "winget validate failed ($LASTEXITCODE)" }
           exit 0
+      - name: A vocal comes out of an MP3   # after the checks above, which need a machine Booth never ran on
+        run: dotnet run -c Release --project windows/tools/Booth.AcapellaProbe -- windows/publish/acapella windows/tools/Booth.AcapellaProbe/demo-song.mp3
       - uses: actions/upload-artifact@v4
         if: always()
         with:

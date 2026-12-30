@@ -80,9 +80,11 @@ public sealed class VoiceNet : IVoiceNet
         float[] fromCard = new float[trial.Length], fromCpu = new float[trial.Length];
         TimeSpan cardTime = default;
         string? wrong = null;
+        var opened = false;
         try
         {
             card = new VoiceNet(model, true);
+            opened = true;
             card.Run(trial, fromCard, ct);   // the first run also sets the card up, so it isn't timed
             cardTime = Time(() => card.Run(trial, fromCard, ct));
         }
@@ -105,7 +107,8 @@ public sealed class VoiceNet : IVoiceNet
                     return card;
                 }
             }
-            Keep(false, wrong ?? "");
+            // Without a card that opens there is nothing to remember: a new one, or a mended driver, is found next time.
+            if (opened) Keep(false, wrong!);
             card?.Dispose();
             return cpu;
         }
