@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Booth.App;
 
-public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown, Soundtrack }
+public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown, Soundtrack, Tune }
 public enum Sheet { None, Sound, Vocal, Settings, Confirm, Lyrics, Memory }
 
 public static class BoothColors
@@ -357,6 +357,7 @@ public sealed partial class MainViewModel : ObservableObject
         InitIdeas();
         InitBreakdown();
         InitSoundtrack();
+        InitTune();
         ConfigureEngine();
         RefreshSongs();
         FillStart();
@@ -399,7 +400,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsGuide => Screen == Screen.Guide;
     public bool IsJam => Screen == Screen.Jam;
     /// Record, Guide, Studio and Sound check share the song header.
-    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown && !IsSoundtrack;
+    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown && !IsSoundtrack && !IsTune;
     /// Live jamming (its own screen and audio).
     public JamViewModel Jam { get; }
     public bool HasSheet => Sheet is not (Sheet.None or Sheet.Confirm);
@@ -791,6 +792,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (StartMode == "breakdown")
         {
             ShowBreakdown();
+            return;
+        }
+        if (StartMode == "tune")
+        {
+            ShowTune();
             return;
         }
         if (StartMode == "score")

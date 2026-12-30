@@ -1,0 +1,234 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Booth.App"
+             x:Class="Booth.App.Views.TuneView"
+             x:DataType="app:TuneViewModel"
+             Background="{StaticResource Ground}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.num">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{StaticResource Haze}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource Mist}"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+        <Button Classes="plain" Width="40" Height="40" Command="{Binding HomeCommand}" ToolTip.Tip="Your songs">
+          <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
+        </Button>
+        <TextBlock Grid.Column="1" Classes="display" FontSize="26" Margin="16,0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" Margin="0,0,16,0" IsVisible="{Binding IsBusy}">
+          <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding Busy}" FontSize="14" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Button Grid.Column="3" Classes="md" Content="Tune another vocal" Command="{Binding PickVocalCommand}" IsEnabled="{Binding CanUse}" IsVisible="{Binding HasTake}"/>
+      </Grid>
+    </Border>
+
+    <!-- Listening and saving stay in view, whatever is being changed -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="40,14" IsVisible="{Binding HasTake}">
+      <Grid ColumnDefinitions="Auto,*,Auto" MaxWidth="1160">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="lg" Height="48" Padding="20,0" Command="{Binding PlayCommand}" IsEnabled="{Binding CanWork}" ToolTip.Tip="Space">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconPlay}" Foreground="{StaticResource Paper}" IsVisible="{Binding !Playing}"/>
+              <PathIcon Data="{StaticResource IconStop}" Foreground="{StaticResource Paper}" IsVisible="{Binding Playing}"/>
+              <TextBlock Text="{Binding PlayLabel}" FontSize="15"/>
+            </StackPanel>
+          </Button>
+          <Border Background="{StaticResource Stage}" CornerRadius="999" Padding="4" BorderBrush="{StaticResource Line}" BorderThickness="1" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="plain md" Classes.on="{Binding Plain}" Padding="16,0" Height="36" CornerRadius="999" Content="As sung" Command="{Binding HearSungCommand}"/>
+              <Button Classes="plain md" Classes.on="{Binding WithTuning}" Padding="16,0" Height="36" CornerRadius="999" Content="Tuned" Command="{Binding HearTunedCommand}"/>
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="mono haze" FontSize="13" Text="{Binding TimeText}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Button Grid.Column="1" Classes="plain" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0" Command="{Binding ShowSavedCommand}" IsVisible="{Binding HasSaved}" ToolTip.Tip="Show it in its folder">
+          <Grid ColumnDefinitions="Auto,*">
+            <PathIcon Data="{StaticResource IconCheck}" Foreground="{StaticResource Mint}"/>
+            <TextBlock Grid.Column="1" Margin="8,0,0,0" Classes="mint" FontSize="14" Text="{Binding SavedText}" TextTrimming="CharacterEllipsis" MaxWidth="260"/>
+          </Grid>
+        </Button>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+          <Button Classes="lg" Height="48" Content="Build a song around it" Command="{Binding BuildCommand}" IsEnabled="{Binding CanBuild}" ToolTip.Tip="{Binding BuildHint}" ToolTip.ShowOnDisabled="True"/>
+          <Button Classes="lg" Height="48" Content="Save MP3" Command="{Binding SaveMp3Command}" IsEnabled="{Binding CanWork}"/>
+          <Button Classes="primary" Height="48" Padding="24,0" Content="Save WAV" Command="{Binding SaveCommand}" IsEnabled="{Binding CanWork}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel MaxWidth="1160" Margin="40,24,40,40" Spacing="16">
+        <TextBlock Classes="coral" FontSize="15" Text="{Binding Error}" TextWrapping="Wrap" IsVisible="{Binding HasError}"/>
+
+        <!-- No vocal yet: the whole screen is the place to drop it -->
+        <Button Classes="plain" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding PickVocalCommand}" IsVisible="{Binding NoTake}" IsEnabled="{Binding CanUse}">
+          <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="32,80">
+            <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="640">
+              <PathIcon Data="{StaticResource IconWaveMic}" Width="40" Height="40" Foreground="{StaticResource Coral}"/>
+              <TextBlock Classes="semi" FontSize="28" Text="Drop a raw vocal here" HorizontalAlignment="Center"/>
+              <TextBlock Classes="mist" FontSize="16" Text="or click to choose an MP3, WAV or M4A" HorizontalAlignment="Center"/>
+              <TextBlock Classes="haze" FontSize="14" LineHeight="21" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0"
+                         Text="One voice on its own works best, without a beat or other singers behind it. Booth finds the key and puts the notes in tune, as gently or as hard as you like. Your file isn't changed, and everything happens on this computer."/>
+            </StackPanel>
+          </Border>
+        </Button>
+
+        <StackPanel Spacing="16" IsVisible="{Binding HasTake}">
+          <Border Classes="card" BorderBrush="{StaticResource Coral}" Padding="20,14" IsVisible="{Binding NotAlone}">
+            <TextBlock FontSize="14" LineHeight="20" TextWrapping="Wrap"
+                       Text="Booth hears more than one voice here: music, other singers or a lot of noise. Tuning may grab the wrong notes. Use the vocal on its own if you have it."/>
+          </Border>
+
+          <!-- the notes -->
+          <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="20">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="mono" FontSize="15" Text="{Binding Facts}"/>
+                  <TextBlock Classes="mist" FontSize="14" Text="{Binding InTune}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
+                  <StackPanel Orientation="Horizontal" Spacing="8"><Border Width="16" Height="3" CornerRadius="2" Background="{StaticResource Coral}"/><TextBlock Classes="haze" FontSize="13" Text="As sung" VerticalAlignment="Center"/></StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="8"><Border Width="16" Height="3" CornerRadius="2" Background="{StaticResource Lilac}"/><TextBlock Classes="haze" FontSize="13" Text="Tuned" VerticalAlignment="Center"/></StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="sm" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Show more of the vocal" AutomationProperties.Name="Zoom out"><PathIcon Data="{StaticResource IconMinus}" Width="12" Height="12"/></Button>
+                    <Button Classes="sm" Command="{Binding ZoomInCommand}" ToolTip.Tip="Look closer" AutomationProperties.Name="Zoom in"><PathIcon Data="{StaticResource IconPlus}" Width="12" Height="12"/></Button>
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+              <app:PitchMap Height="280" Picture="{Binding Picture}" From="{Binding ViewFrom}" Span="{Binding ViewSpan}" Position="{Binding Position}" Selected="{Binding Selected}"
+                            SelectCommand="{Binding SelectNoteCommand}" MoveCommand="{Binding MoveNoteCommand}" SeekCommand="{Binding SeekCommand}" AutomationProperties.Name="The notes of your vocal"/>
+              <ScrollBar Orientation="Horizontal" Minimum="0" Maximum="{Binding ViewMax}" Value="{Binding ViewFrom}" ViewportSize="{Binding ViewSpan}" LargeChange="{Binding ViewSpan}"
+                         Visibility="Auto" AllowAutoHide="False" Margin="44,0,0,0"/>
+              <Grid ColumnDefinitions="*,Auto" MinHeight="36">
+                <TextBlock Classes="haze" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding NoNote}"
+                           Text="Every block is a note. Drag one up or down to change it, or click it for more. Click between them to listen from there."/>
+                <TextBlock FontSize="14" VerticalAlignment="Center" Text="{Binding NoteText}" IsVisible="{Binding HasNote}"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasNote}">
+                    <Button Classes="sm" Content="Up" Command="{Binding NoteUpCommand}"/>
+                    <Button Classes="sm" Content="Down" Command="{Binding NoteDownCommand}"/>
+                    <Button Classes="sm" Content="Leave as sung" Command="{Binding NoteAsSungCommand}"/>
+                    <Button Classes="sm" Content="Booth's choice" Command="{Binding NoteResetCommand}" IsEnabled="{Binding HasFix}"/>
+                  </StackPanel>
+                  <Button Classes="sm" Content="Undo all note changes" Command="{Binding ResetNotesCommand}" IsVisible="{Binding HasFixes}"/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- 1 how it sounds -->
+          <Border Classes="card" Padding="24">
+            <StackPanel Spacing="16">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="1"/><TextBlock Classes="semi" FontSize="20" Text="How it should sound"/></StackPanel>
+              <ItemsControl ItemsSource="{Binding Looks}" Margin="0,0,-12,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:LookChoice">
+                    <Button Classes="plain" Margin="0,0,12,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            Command="{Binding $parent[UserControl].((app:TuneViewModel)DataContext).PickLookCommand}" CommandParameter="{Binding}">
+                      <Border Classes="card" Classes.sel="{Binding IsSelected}" Padding="16,12">
+                        <StackPanel Spacing="4">
+                          <TextBlock Classes="semi" FontSize="16" Text="{Binding Title}"/>
+                          <TextBlock Classes="haze" FontSize="13" Text="{Binding About}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Grid ColumnDefinitions="*,32,*,32,*">
+                <StackPanel>
+                  <Grid ColumnDefinitions="*,Auto"><TextBlock FontSize="15" Text="Speed"/><TextBlock Grid.Column="1" Classes="value" Text="{Binding SpeedText}"/></Grid>
+                  <Slider Classes="lilac" Minimum="0" Maximum="200" Value="{Binding Speed}" AutomationProperties.Name="Speed"/>
+                  <TextBlock Classes="haze" FontSize="13" Text="How fast the voice is pulled to the note. Instant is the robot." TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Grid ColumnDefinitions="*,Auto"><TextBlock FontSize="15" Text="Strength"/><TextBlock Grid.Column="1" Classes="value" Text="{Binding AmountText}"/></Grid>
+                  <Slider Classes="lilac" Minimum="0" Maximum="100" Value="{Binding Amount}" AutomationProperties.Name="Strength"/>
+                  <TextBlock Classes="haze" FontSize="13" Text="How much of the way it goes. At 0% nothing changes." TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                  <Grid ColumnDefinitions="*,Auto"><TextBlock FontSize="15" Text="Keep vibrato"/><TextBlock Grid.Column="1" Classes="value" Text="{Binding VibratoText}"/></Grid>
+                  <Slider Classes="lilac" Minimum="0" Maximum="100" Value="{Binding Vibrato}" AutomationProperties.Name="Keep vibrato"/>
+                  <TextBlock Classes="haze" FontSize="13" Text="How much of the natural wobble stays when the speed is fast." TextWrapping="Wrap"/>
+                </StackPanel>
+              </Grid>
+              <CheckBox IsChecked="{Binding Clean}" Content="Turn down room noise (hiss, fans, hum)"/>
+            </StackPanel>
+          </Border>
+
+          <!-- 2 which notes -->
+          <Border Classes="card" Padding="24">
+            <StackPanel Spacing="16">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="2"/><TextBlock Classes="semi" FontSize="20" Text="The key"/></StackPanel>
+              <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap" Text="Booth guessed it from your notes. If you know the song's key, set it here: with the wrong key, right notes get moved."/>
+              <Grid ColumnDefinitions="110,12,240,24,*">
+                <ComboBox Classes="form" ItemsSource="{Binding Roots}" SelectedItem="{Binding Root}" AutomationProperties.Name="Home note"/>
+                <ComboBox Grid.Column="2" Classes="form" ItemsSource="{Binding Scales}" SelectedItem="{Binding Scale}" AutomationProperties.Name="Scale"/>
+                <ItemsControl Grid.Column="4" ItemsSource="{Binding NoteKeys}" VerticalAlignment="Center">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="app:NoteKey">
+                      <Button Classes="sm" Classes.on="{Binding IsOn}" Margin="0,0,5,0" Padding="0" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              Content="{Binding Name}" Command="{Binding ToggleCommand}" ToolTip.Tip="Lit notes are the ones your voice may land on"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <CheckBox IsChecked="{Binding Strict}" Content="Always use these notes, even when a held note was clearly sung outside them"/>
+                <TextBlock Grid.Column="1" Classes="mist" FontSize="14" Text="A is" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip.Tip="Leave this at 440 unless your backing track is tuned differently"/>
+                <NumericUpDown Grid.Column="2" Value="{Binding A4}" Minimum="415" Maximum="466" Increment="1" FormatString="0.# Hz" Width="140" AutomationProperties.Name="Reference pitch"/>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- 3 extras -->
+          <Border Classes="card" Padding="24">
+            <StackPanel Spacing="14">
+              <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="num" Text="3"/><TextBlock Classes="semi" FontSize="20" Text="Extras"/><TextBlock Classes="haze" FontSize="14" Text="if you want them" VerticalAlignment="Center"/></StackPanel>
+              <TextBlock Classes="eyebrow" Text="HARMONIES FROM YOUR OWN VOICE"/>
+              <Grid ColumnDefinitions="Auto,24,*">
+                <ItemsControl ItemsSource="{Binding Harmonies}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="app:HarmonyPick">
+                      <Button Classes="sm" Classes.on="{Binding IsSelected}" Content="{Binding Title}"
+                              Command="{Binding $parent[UserControl].((app:TuneViewModel)DataContext).PickHarmonyCommand}" CommandParameter="{Binding}"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid Grid.Column="2" ColumnDefinitions="Auto,12,*" MaxWidth="320" HorizontalAlignment="Left" IsVisible="{Binding HasHarmony}">
+                  <TextBlock Classes="mist" FontSize="14" Text="How loud" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="2" Classes="lilac" Width="220" Minimum="0" Maximum="100" Value="{Binding HarmonyLevel}" AutomationProperties.Name="Harmony level"/>
+                </Grid>
+              </Grid>
+              <TextBlock Classes="eyebrow" Text="VOCAL SOUND" Margin="0,6,0,0"/>
+              <ItemsControl ItemsSource="{Binding Finishes}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:FinishPick">
+                    <Button Classes="sm" Classes.on="{Binding IsSelected}" Margin="0,0,8,8" Content="{Binding Title}"
+                            Command="{Binding $parent[UserControl].((app:TuneViewModel)DataContext).PickFinishCommand}" CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap" Text="Adds tone, compression, echo and reverb. Leave it at none if you'll mix the vocal somewhere else."/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

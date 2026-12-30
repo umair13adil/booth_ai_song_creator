@@ -17,7 +17,7 @@ mastering. These are on Windows only for now:
 
 | | |
 |---|---|
-| **Without a music program** | [Quick Vocal](#quick-vocal) · [Compose a song first](#compose-a-song-first) · [Score a story or game](#score-a-story-or-game) |
+| **Without a music program** | [Quick Vocal](#quick-vocal) · [Tune a vocal](#tune-a-vocal) · [Compose a song first](#compose-a-song-first) · [Score a story or game](#score-a-story-or-game) |
 | **Getting going** | [Setup assistant](#first-run) · [mic button](#switching-mics) · [walkthroughs](#walkthroughs) · [What Booth remembers](#what-booth-remembers) |
 | **Before you record** | [Fit to my voice](#fit-to-my-voice) · [Help me write](#help-me-write-words-for-a-hummed-tune) · [Your lyrics](#your-lyrics-a-list-of-their-own) · [Vocal booth sheet](#vocal-booth-sheet-words-that-move-with-the-beat) |
 | **Producing** | [Three ideas for my vocal](#three-ideas-for-my-vocal) · [Break down a track](#break-down-a-track) · [Tuning and harmonies](#tuning-and-harmonies) · redo any guided step · delete songs |
@@ -91,6 +91,46 @@ One screen, top to bottom:
 The quick song stays as it is. Nothing here uses the internet or an AI.
 
 ![Quick Vocal](../docs/screenshots/windows-quick.png)
+
+## Tune a vocal
+
+For a vocal recorded anywhere. Drop in an MP3, WAV or M4A of one voice, up to 15 minutes, and Booth finds the notes and the key.
+It all runs on this PC, with no music program, plugin or AI.
+
+![Tune a vocal](../docs/screenshots/windows-tune.png)
+
+*The voice is a clip from [VocalSet](https://zenodo.org/records/1193957) (CC BY 4.0).*
+
+1. **See it and fix it.** Orange is what you sang, lilac is the tuned voice, and every block is a note. Drag a note, or use the arrow keys,
+   to move it, or leave one exactly as sung.
+2. **How it should sound.** *Natural*, *Modern pop* or *Robot*, then **Speed**, **Strength** and **Keep vibrato** by hand. Booth can turn
+   down steady room noise too.
+3. **The key.** Booth guesses it; set it if you know it. 12 scales, five of them for South Asian music (Kafi, Khamaj, Bhairavi, Kalyan,
+   Bhairav), or your own set of notes, and what A is tuned to.
+4. **Extras.** Doubles and harmonies from your own voice, and Quick Vocal's six sounds.
+5. **Listen** switches between *As sung* and *Tuned* while it plays. **Save WAV** (24-bit) or **MP3**, or **Build a song around it**.
+
+Files go in `Tuned vocals\<name>\` beside your songs. The recording you dropped in is never changed.
+
+**How close it gets.** Measured on 62 clips by four male singers from VocalSet, with Praat as the judge:
+
+| | As sung | Natural | Modern pop | Robot |
+|---|---|---|---|---|
+| Held notes, average distance from the note Booth aimed for | 26 to 27 cents | 5.7 | 3.6 | 1.4 |
+
+(100 cents is a semitone. The worst clip, with a wide vibrato, stayed about 23 cents off.) MP3 at 96 kbps and steady noise made
+almost no difference to the notes Booth heard in the three vocals tried. A strong room echo gave 2 to 8% wrong notes.
+
+**Limits**
+
+- One voice at a time. In a finished song, a third or more of the notes come out wrong. Booth warns when it hears a busy mix, but
+  a voice over one clean, held chord can slip past the warning.
+- The key is a guess, and was right for 31 of 37 test clips (the weights were chosen on the same clips). With the wrong key, right notes get moved.
+- It works on a recording, not live while you sing. You can move a whole note, but not redraw the pitch inside it or change its timing.
+- Not yet judged by ear, tried on women's voices, or compared with a studio plugin. MP3 and M4A files, playback and dropping files in
+  haven't been tried on a real PC.
+
+The code is `VocalTake` and `VoiceTuner.Free` in `Booth.Core/Audio`, with tests in `TuneVocalTests.cs`.
 
 ## Compose a song first
 

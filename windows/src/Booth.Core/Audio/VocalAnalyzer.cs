@@ -255,7 +255,7 @@ public static class VocalAnalyzer
     static readonly double[] MajorProfile = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
     static readonly double[] MinorProfile = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
-    public static List<KeyGuess> KeyGuesses(double[] hist)
+    public static List<KeyGuess> KeyGuesses(double[] hist, int most = 4)
     {
         if (hist.Sum() <= 0) return [];
         static double Corr(double[] a, double[] b)
@@ -272,7 +272,7 @@ public static class VocalAnalyzer
                 var rotated = Enumerable.Range(0, 12).Select(i => prof[Pc(i - root)]).ToArray();
                 o.Add(new KeyGuess(new MusicalKey(root, minor), Corr(hist, rotated)));
             }
-        return o.OrderByDescending(k => k.Score).Take(4).ToList();
+        return o.OrderByDescending(k => k.Score).Take(most).ToList();
     }
 }
 

@@ -118,7 +118,7 @@ The rest of this page is about the Studio.
 
 ## Ways to start
 
-<p align="center"><img src="docs/screenshots/windows-start.png" alt="The start screen on Windows: a picture tile for each of the 11 ways to start" width="820"></p>
+<p align="center"><img src="docs/screenshots/windows-start.png" alt="The start screen on Windows: a picture tile for each of the 12 ways to start" width="820"></p>
 
 On Windows, one click on a tile opens it. The Mac app still has its first start screen, [shown below](#screens).
 
@@ -129,6 +129,7 @@ On Windows, one click on a tile opens it. The Mac app still has its first start 
 | **Sing over a song** | Bring a backing track and test your vocals against it. Booth lines everything up and mixes you in. |
 | **Use a vocal I have** | Drop in a vocal you recorded anywhere, even on your phone. Booth cleans it up and produces it. |
 | **Three ideas for my vocal** 🪟 | Bring or sing a vocal, pick a mood, style and genre or let Booth decide, and compare three different productions of it: the closest match, a different feel and a surprise. Keep one and it becomes your song. |
+| **Tune a vocal** 🪟 | Drop in any raw vocal (MP3, WAV or M4A) and hear it in tune, from gentle to robotic. Drag single notes, set the key, add harmonies, compare with what you sang and save it. No music program needed. ([details](windows/README.md#tune-a-vocal)) |
 | **From a song sheet** | Paste a sheet with key, tempo, groove, sections and one chord per bar. Booth shows what it read, builds a band that follows every cue, runs a sound check and takes you straight into recording, with the lyric to sing now and the next one shown bar by bar. |
 | **Compose a song first** 🪟 | No vocal yet? Start from one of 20 templates or any of the 18 styles, pick a song shape and length, key, tempo, groove, chords and producer touches, and hear every change at once on Booth's own band. Booth writes a guide tune in your range to learn and change. Then sing on it in Quick Vocal, take it to the studio with the band already built, or export a producer pack: mastered mixes, stems, MIDI and a chord sheet. |
 | **Jam live** | Sing freely and Booth's band follows you in real time. Tap **Hold**, **Build** or **Drop** to steer it, then **Keep this jam** to turn your best bars into a song. |
@@ -341,11 +342,12 @@ self-contained `Booth.exe`. There are scripts for the [Store package and the ins
 
 ## Current limits
 
-* The newest Windows features (Quick Vocal, three ideas, fit to my voice, tuning and harmonies, lyrics tools, setup, walkthroughs, Booth
+* The newest Windows features (Quick Vocal, tune a vocal, three ideas, fit to my voice, tuning and harmonies, lyrics tools, setup, walkthroughs, Booth
   remembers, live playback from FL Studio) pass automated tests but are still being tried out with real singers, microphones
   and FL Studio. Expect rough edges.
 * On the Mac, Booth shows your pitch but doesn't correct it yet; pitch correction there will need the free x42 Autotune plugin.
-* Tuning and harmonies need one voice at a time, and aren't in the guided steps yet; add them in the Studio afterwards.
+* Tuning and harmonies need one voice at a time, and aren't in the guided steps yet; add them in the Studio afterwards, or tune the
+  recording first with **Tune a vocal**.
 * The tempo finder assumes a steady tempo in 4/4. Rubato takes get the closest steady tempo, or stay free-time.
 * Chords stay in the detected key (no borrowed or secondary chords yet).
 * On FL Studio, Booth sets levels through note velocity; mixer and effect control are on the way.

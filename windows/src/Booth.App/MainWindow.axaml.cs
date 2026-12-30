@@ -20,16 +20,19 @@ public partial class MainWindow : Window
             var take = DataContext is MainViewModel { TakesDrops: true } && BeatIn(e) is not null;
             var track = DataContext is MainViewModel { TakesTrackDrops: true } && BeatIn(e) is not null;
             var story = DataContext is MainViewModel { TakesStoryDrops: true } && BeatIn(e) is not null;
-            e.DragEffects = take || track || story ? DragDropEffects.Copy : DragDropEffects.None;
-            if (DataContext is MainViewModel vm) { vm.Quick.Dragging = take; vm.Breakdown.Dragging = track; vm.Soundtrack.Dragging = story; }
+            var vocal = DataContext is MainViewModel { TakesVocalDrops: true } && BeatIn(e) is not null;
+            e.DragEffects = take || track || story || vocal ? DragDropEffects.Copy : DragDropEffects.None;
+            if (DataContext is MainViewModel vm) { vm.Quick.Dragging = take; vm.Breakdown.Dragging = track; vm.Soundtrack.Dragging = story; vm.Tuner.Dragging = vocal; }
         });
-        AddHandler(DragDrop.DragLeaveEvent, (_, _) => { if (DataContext is MainViewModel vm) { vm.Quick.Dragging = false; vm.Breakdown.Dragging = false; vm.Soundtrack.Dragging = false; } });
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => { if (DataContext is MainViewModel vm) { vm.Quick.Dragging = false; vm.Breakdown.Dragging = false; vm.Soundtrack.Dragging = false; vm.Tuner.Dragging = false; } });
         AddHandler(DragDrop.DropEvent, (_, e) =>
         {
             if (DataContext is not MainViewModel vm) return;
             vm.Quick.Dragging = false;
             vm.Breakdown.Dragging = false;
             vm.Soundtrack.Dragging = false;
+            vm.Tuner.Dragging = false;
+            if (vm.TakesVocalDrops && BeatIn(e) is { } vocal) { _ = vm.Tuner.UseVocal(vocal); return; }
             if (vm.TakesStoryDrops && BeatIn(e) is { } story) { _ = vm.Soundtrack.UseStory(story); return; }
             if (vm.TakesTrackDrops && BeatIn(e) is { } track) { _ = vm.Breakdown.UseTrack(track); return; }
             if (vm.TakesDrops && BeatIn(e) is { } path) _ = vm.DropBeat(path);
@@ -71,6 +74,15 @@ public partial class MainWindow : Window
         if (vm.IsIdeas && !vm.HasSheet && !vm.IsConfirmSheet && e.KeyModifiers == KeyModifiers.None && e.Key is (>= Key.D1 and <= Key.D3) or (>= Key.NumPad1 and <= Key.NumPad3))
         {
             vm.PlayIdeaNumber(e.Key >= Key.NumPad1 ? e.Key - Key.NumPad0 : e.Key - Key.D0);
+            e.Handled = true;
+            return;
+        }
+        // Tune a vocal: Space listens and stops, the arrows change the picked note.
+        if (vm.IsTune && !vm.HasSheet && !vm.IsConfirmSheet && !vm.Setup.IsOpen && e.KeyModifiers == KeyModifiers.None && vm.Tuner.CanWork)
+        {
+            if (e.Key == Key.Space) vm.Tuner.PlayCommand.Execute(null);
+            else if (e.Key is Key.Up or Key.Down && vm.Tuner.HasNote && FocusManager?.GetFocusedElement() is PitchMap) (e.Key == Key.Up ? vm.Tuner.NoteUpCommand : vm.Tuner.NoteDownCommand).Execute(null);
+            else return;
             e.Handled = true;
             return;
         }
@@ -116,6 +128,7 @@ public partial class MainWindow : Window
         vm.PickFileRequested += backing => _ = PickAsync(vm, backing);
         vm.Quick.PickBeatRequested += () => _ = PickBeatAsync(vm);
         vm.Breakdown.PickTrackRequested += () => _ = PickTrackAsync(vm);
+        vm.Tuner.PickVocalRequested += () => _ = PickVocalAsync(vm);
         vm.Soundtrack.PickStoryRequested += () => _ = PickStoryAsync(vm);
         vm.PickLyricsFileRequested += () => _ = PickLyricsAsync(vm);
         vm.PropertyChanged += (_, a) =>
@@ -158,6 +171,17 @@ public partial class MainWindow : Window
             FileTypeFilter = [new FilePickerFileType("Audio") { Patterns = QuickVocalViewModel.AudioFiles.Select(x => "*" + x).ToList() }],
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.Breakdown.UseTrack(path);
+    }
+
+    async Task PickVocalAsync(MainViewModel vm)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose a vocal to tune",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Audio") { Patterns = QuickVocalViewModel.AudioFiles.Select(x => "*" + x).ToList() }],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.Tuner.UseVocal(path);
     }
 
     async Task PickStoryAsync(MainViewModel vm)

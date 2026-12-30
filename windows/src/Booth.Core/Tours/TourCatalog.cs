@@ -145,6 +145,12 @@ public static class TourCatalog
             new(TourArt.Range, "Move the song to fit", "Booth looks for notes that are too high or too low and suggests a better key. You decide.", "The tune", "Your range"))
         { Views = ["FitSheet"] },
 
+        new("tune", "Tune a vocal",
+            new(TourArt.File, "Drop in a raw vocal", "An MP3, WAV or M4A of one voice. Your original file isn't changed.", "raw vocal.mp3", "Key found"),
+            new(Sliders, "From natural to robot", "Pick a look, then set how fast and how far notes are pulled into place.", "Speed", "Strength", "Vibrato"),
+            new(Cards, "Compare, fix, save", "Switch between tuned and as sung. Drag any single note to where it belongs, then save.", "As sung", "Tuned"))
+        { Clicks = ["PickMode/tune"], Views = ["TuneView"] },
+
         new("tuning", "Harmonies and tuning",
             new(Voices, "More of your own voice", "Booth makes backing voices from your take: a double, or harmonies above and below.", "You", "Above", "Below"),
             new(Sliders, "Tune as much as you like", "A little catches the notes that drifted. All the way up gives the modern pop sound.", "Tuning", "Harmony level"))
