@@ -10,6 +10,8 @@ on:
       - "windows/*.ps1"
       - "windows/src/Booth.App/Booth.App.csproj"
       - "windows/src/Booth.Core/AppFolder.cs"
+      - "windows/src/Booth.Core/Acapella/**"
+      - "windows/tools/Booth.AcapellaProbe/**"
       - ".github/workflows/windows-packages.yml"
 permissions:
   contents: read
@@ -24,6 +26,8 @@ jobs:
           dotnet-version: 8.0.x
       - name: Tests
         run: dotnet test windows/tests/Booth.Core.Tests
+      - name: A vocal comes out of an MP3
+        run: dotnet run -c Release --project windows/tools/Booth.AcapellaProbe -- windows/publish/acapella windows/tools/Booth.AcapellaProbe/demo-song.mp3
       - name: Store package
         shell: powershell   # Windows PowerShell 5.1, what a fresh PC has
         run: |

@@ -151,6 +151,12 @@ public static class TourCatalog
             new(Cards, "Compare, fix, save", "Switch between tuned and as sung. Drag any single note to where it belongs, then save.", "As sung", "Tuned"))
         { Clicks = ["PickMode/tune"], Views = ["TuneView"] },
 
+        new("acapella", "Extract a vocal",
+            new(TourArt.File, "Drop in a finished song", "An MP3, WAV or M4A with singing in it. Your original file isn't changed.", "song.mp3", "Vocal found"),
+            new(Voices, "The voice comes out of the mix", "It takes a few minutes. Booth keeps the result, so the same song opens at once next time.", "Vocal", "Music"),
+            new(Cards, "Compare and save", "Switch between the vocal, the music and the whole song. Save what you need, or carry on and tune it.", "Vocal", "Music", "Whole song"))
+        { Clicks = ["PickMode/acapella"], Views = ["AcapellaView"] },
+
         new("tuning", "Harmonies and tuning",
             new(Voices, "More of your own voice", "Booth makes backing voices from your take: a double, or harmonies above and below.", "You", "Above", "Below"),
             new(Sliders, "Tune as much as you like", "A little catches the notes that drifted. All the way up gives the modern pop sound.", "Tuning", "Harmony level"))

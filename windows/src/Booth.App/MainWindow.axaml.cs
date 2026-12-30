@@ -21,10 +21,11 @@ public partial class MainWindow : Window
             var track = DataContext is MainViewModel { TakesTrackDrops: true } && BeatIn(e) is not null;
             var story = DataContext is MainViewModel { TakesStoryDrops: true } && BeatIn(e) is not null;
             var vocal = DataContext is MainViewModel { TakesVocalDrops: true } && BeatIn(e) is not null;
-            e.DragEffects = take || track || story || vocal ? DragDropEffects.Copy : DragDropEffects.None;
-            if (DataContext is MainViewModel vm) { vm.Quick.Dragging = take; vm.Breakdown.Dragging = track; vm.Soundtrack.Dragging = story; vm.Tuner.Dragging = vocal; }
+            var whole = DataContext is MainViewModel { TakesSongDrops: true } && BeatIn(e) is not null;
+            e.DragEffects = take || track || story || vocal || whole ? DragDropEffects.Copy : DragDropEffects.None;
+            if (DataContext is MainViewModel vm) { vm.Quick.Dragging = take; vm.Breakdown.Dragging = track; vm.Soundtrack.Dragging = story; vm.Tuner.Dragging = vocal; vm.Acapella.Dragging = whole; }
         });
-        AddHandler(DragDrop.DragLeaveEvent, (_, _) => { if (DataContext is MainViewModel vm) { vm.Quick.Dragging = false; vm.Breakdown.Dragging = false; vm.Soundtrack.Dragging = false; vm.Tuner.Dragging = false; } });
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => { if (DataContext is MainViewModel vm) { vm.Quick.Dragging = false; vm.Breakdown.Dragging = false; vm.Soundtrack.Dragging = false; vm.Tuner.Dragging = false; vm.Acapella.Dragging = false; } });
         AddHandler(DragDrop.DropEvent, (_, e) =>
         {
             if (DataContext is not MainViewModel vm) return;
@@ -32,6 +33,8 @@ public partial class MainWindow : Window
             vm.Breakdown.Dragging = false;
             vm.Soundtrack.Dragging = false;
             vm.Tuner.Dragging = false;
+            vm.Acapella.Dragging = false;
+            if (vm.TakesSongDrops && BeatIn(e) is { } whole) { _ = vm.Acapella.UseSong(whole); return; }
             if (vm.TakesVocalDrops && BeatIn(e) is { } vocal) { _ = vm.Tuner.UseVocal(vocal); return; }
             if (vm.TakesStoryDrops && BeatIn(e) is { } story) { _ = vm.Soundtrack.UseStory(story); return; }
             if (vm.TakesTrackDrops && BeatIn(e) is { } track) { _ = vm.Breakdown.UseTrack(track); return; }
@@ -86,6 +89,12 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (vm.IsAcapella && !vm.HasSheet && !vm.IsConfirmSheet && !vm.Setup.IsOpen && e.KeyModifiers == KeyModifiers.None && e.Key == Key.Space && vm.Acapella.CanWork)
+        {
+            vm.Acapella.PlayCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         // Quick Vocal: R records and stops, Space plays the mix. Space never stops a recording.
         if (vm.IsQuick && !vm.HasSheet && !vm.IsConfirmSheet && !vm.Setup.IsOpen && e.KeyModifiers == KeyModifiers.None && e.Key is Key.R or Key.Space)
         {
@@ -129,6 +138,7 @@ public partial class MainWindow : Window
         vm.Quick.PickBeatRequested += () => _ = PickBeatAsync(vm);
         vm.Breakdown.PickTrackRequested += () => _ = PickTrackAsync(vm);
         vm.Tuner.PickVocalRequested += () => _ = PickVocalAsync(vm);
+        vm.Acapella.PickSongRequested += () => _ = PickSongAsync(vm);
         vm.Soundtrack.PickStoryRequested += () => _ = PickStoryAsync(vm);
         vm.PickLyricsFileRequested += () => _ = PickLyricsAsync(vm);
         vm.PropertyChanged += (_, a) =>
@@ -182,6 +192,17 @@ public partial class MainWindow : Window
             FileTypeFilter = [new FilePickerFileType("Audio") { Patterns = QuickVocalViewModel.AudioFiles.Select(x => "*" + x).ToList() }],
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.Tuner.UseVocal(path);
+    }
+
+    async Task PickSongAsync(MainViewModel vm)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose a song to take the vocal from",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Audio") { Patterns = QuickVocalViewModel.AudioFiles.Select(x => "*" + x).ToList() }],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.Acapella.UseSong(path);
     }
 
     async Task PickStoryAsync(MainViewModel vm)

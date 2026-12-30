@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Booth.App"
+             x:Class="Booth.App.Views.AcapellaView"
+             x:DataType="app:AcapellaViewModel"
+             Background="{StaticResource Ground}">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <Button Classes="plain" Width="40" Height="40" Command="{Binding HomeCommand}" ToolTip.Tip="Your songs">
+          <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
+        </Button>
+        <TextBlock Grid.Column="1" Classes="display" FontSize="26" Margin="16,0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        <Button Grid.Column="2" Classes="md" Content="Another song" Command="{Binding PickSongCommand}" IsVisible="{Binding HasSplit}"/>
+      </Grid>
+    </Border>
+
+    <!-- Listening and saving stay in view -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="40,14" IsVisible="{Binding HasSplit}">
+      <Grid ColumnDefinitions="Auto,*,Auto" MaxWidth="1160">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Classes="lg" Height="48" Padding="20,0" Command="{Binding PlayCommand}" ToolTip.Tip="Space">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconPlay}" Foreground="{StaticResource Paper}" IsVisible="{Binding !Playing}"/>
+              <PathIcon Data="{StaticResource IconStop}" Foreground="{StaticResource Paper}" IsVisible="{Binding Playing}"/>
+              <TextBlock Text="{Binding PlayLabel}" FontSize="15"/>
+            </StackPanel>
+          </Button>
+          <TextBlock Classes="mono haze" FontSize="13" Text="{Binding TimeText}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Button Grid.Column="1" Classes="plain" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0" Command="{Binding ShowSavedCommand}" IsVisible="{Binding HasSaved}" ToolTip.Tip="Show it in its folder">
+          <Grid ColumnDefinitions="Auto,*">
+            <PathIcon Data="{StaticResource IconCheck}" Foreground="{StaticResource Mint}"/>
+            <TextBlock Grid.Column="1" Margin="8,0,0,0" Classes="mint" FontSize="14" Text="{Binding SavedText}" TextTrimming="CharacterEllipsis" MaxWidth="300"/>
+          </Grid>
+        </Button>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+          <Button Classes="lg" Height="48" Content="Save the music" Command="{Binding SaveMusicCommand}" ToolTip.Tip="The song without the vocal, as a WAV"/>
+          <Button Classes="lg" Height="48" Content="Save MP3" Command="{Binding SaveMp3Command}" ToolTip.Tip="The vocal as an MP3"/>
+          <Button Classes="primary" Height="48" Padding="24,0" Content="Save acapella" Command="{Binding SaveCommand}" ToolTip.Tip="The vocal as a 24-bit WAV"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel MaxWidth="1160" Margin="40,24,40,40" Spacing="16">
+        <TextBlock Classes="coral" FontSize="15" Text="{Binding Error}" TextWrapping="Wrap" IsVisible="{Binding HasError}"/>
+
+        <!-- No song yet: the whole screen is the place to drop it -->
+        <Button Classes="plain" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding PickSongCommand}" IsVisible="{Binding AsksSong}">
+          <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="32,80">
+            <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="640">
+              <PathIcon Data="{StaticResource IconWaveMic}" Width="40" Height="40" Foreground="{StaticResource Coral}"/>
+              <TextBlock Classes="semi" FontSize="28" Text="Drop a finished song here" HorizontalAlignment="Center"/>
+              <TextBlock Classes="mist" FontSize="16" Text="or click to choose an MP3, WAV or M4A" HorizontalAlignment="Center"/>
+              <TextBlock Classes="haze" FontSize="14" LineHeight="21" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0"
+                         Text="Booth takes the singing out and gives you the vocal and the music as separate files. Backing singers and the echo on the voice come along with it. Your file isn't changed. Use songs that are yours, or that you may use."/>
+            </StackPanel>
+          </Border>
+        </Button>
+
+        <!-- The first time: ask before a big download -->
+        <Border Classes="card" Padding="32,56" IsVisible="{Binding AsksDownload}">
+          <StackPanel Spacing="16" HorizontalAlignment="Center" MaxWidth="560">
+            <TextBlock Classes="semi" FontSize="24" Text="One download first" HorizontalAlignment="Center"/>
+            <TextBlock Classes="mist" FontSize="15" LineHeight="23" Text="{Binding DownloadText}" TextWrapping="Wrap" TextAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,8,0,0">
+              <Button Classes="lg" Height="48" Content="Not now" Command="{Binding NotNowCommand}"/>
+              <Button Classes="primary" Height="48" Padding="24,0" Content="Download and start" Command="{Binding DownloadCommand}"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Working -->
+        <Border Classes="card" Padding="32,56" IsVisible="{Binding IsBusy}">
+          <StackPanel Spacing="14" HorizontalAlignment="Center" Width="520">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="semi" FontSize="22" Text="{Binding Busy}"/>
+              <TextBlock Grid.Column="1" Classes="mono" FontSize="18" Text="{Binding PercentText}" VerticalAlignment="Center"/>
+            </Grid>
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" IsIndeterminate="{Binding NotCounting}" Height="6" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}"/>
+            <TextBlock Classes="mist" FontSize="14" Text="{Binding BusyDetail}"/>
+            <TextBlock Classes="haze" FontSize="13" LineHeight="20" TextWrapping="Wrap" Text="A fast graphics card makes this much quicker. You can go back to your songs meanwhile: Booth carries on."/>
+            <Button Classes="md" Content="Cancel" Command="{Binding CancelCommand}" HorizontalAlignment="Left"/>
+          </StackPanel>
+        </Border>
+
+        <StackPanel Spacing="16" IsVisible="{Binding HasSplit}">
+          <Border Classes="card" BorderBrush="{StaticResource Coral}" Padding="20,14" IsVisible="{Binding NoVoice}">
+            <TextBlock FontSize="14" LineHeight="20" TextWrapping="Wrap" Text="Booth heard no singing in this song, so there's hardly anything in the vocal."/>
+          </Border>
+
+          <Border Classes="card" Classes.sel="{Binding Dragging}" Padding="20">
+            <StackPanel Spacing="14">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="mono" FontSize="15" Text="{Binding Facts}" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
+                  <StackPanel Orientation="Horizontal" Spacing="8"><Border Width="16" Height="3" CornerRadius="2" Background="{StaticResource Coral}"/><TextBlock Classes="haze" FontSize="13" Text="Vocal" VerticalAlignment="Center"/></StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="8"><Border Width="16" Height="3" CornerRadius="2" Background="{StaticResource Haze}"/><TextBlock Classes="haze" FontSize="13" Text="Whole song" VerticalAlignment="Center"/></StackPanel>
+                </StackPanel>
+              </Grid>
+              <app:VoiceWave Height="200" Picture="{Binding Picture}" Position="{Binding Position}" SeekCommand="{Binding SeekCommand}" Cursor="Hand" AutomationProperties.Name="The vocal inside the song. Click to listen from there."/>
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Classes="haze" FontSize="14" Text="Listen to" VerticalAlignment="Center"/>
+                <Border Background="{StaticResource Stage}" CornerRadius="999" Padding="4" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                  <ItemsControl ItemsSource="{Binding Parts}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="app:SplitChoice">
+                        <Button Classes="plain md" Classes.on="{Binding IsSelected}" Padding="16,0" Height="36" CornerRadius="999" Content="{Binding Title}"
+                                Command="{Binding $parent[UserControl].((app:AcapellaViewModel)DataContext).PickPartCommand}" CommandParameter="{Binding}"/>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" Padding="20">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Classes="semi" FontSize="17" Text="Carry on with this vocal"/>
+                <TextBlock Classes="haze" FontSize="14" Text="Put it in tune, or let Booth build a new song around it." TextWrapping="Wrap"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                <Button Classes="lg" Height="48" Content="Tune it" Command="{Binding TuneCommand}"/>
+                <Button Classes="lg" Height="48" Content="Build a song around it" Command="{Binding BuildCommand}" IsEnabled="{Binding CanBuild}" ToolTip.Tip="{Binding BuildHint}" ToolTip.ShowOnDisabled="True"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -37,6 +37,9 @@
     <!-- Tune a vocal: its own screen, no music program needed -->
     <Panel IsVisible="{Binding IsTune}"><v:TuneView DataContext="{Binding Tuner}"/></Panel>
 
+    <!-- Extract a vocal: its own screen, no music program needed -->
+    <Panel IsVisible="{Binding IsAcapella}"><v:AcapellaView DataContext="{Binding Acapella}"/></Panel>
+
     <!-- Score a story or game: its own screen, on Booth's own band, no music program needed -->
     <Panel IsVisible="{Binding IsSoundtrack}"><v:SoundtrackView DataContext="{Binding Soundtrack}"/></Panel>
 
