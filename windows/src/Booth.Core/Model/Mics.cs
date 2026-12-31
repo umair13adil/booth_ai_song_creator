@@ -16,6 +16,15 @@ public static partial class Mics
         return names.Count > 0 ? 0 : -1;
     }
 
+    /// Windows' newer sound system lists the same mics under longer names, and the older one cuts its names off at 31 letters.
+    /// Where `mic` is in the longer list, or -1.
+    public static int Endpoint(IReadOnlyList<string> longNames, string mic)
+    {
+        for (var i = 0; i < longNames.Count; i++) if (longNames[i] == mic) return i;
+        for (var i = 0; i < longNames.Count; i++) if (mic.Length > 0 && longNames[i].StartsWith(mic, StringComparison.OrdinalIgnoreCase)) return i;
+        return -1;
+    }
+
     /// What to say about microphones that are switched off in Windows, or null. Windows leaves those out of every app's list.
     public static string? OffNote(IEnumerable<string> off)
     {

@@ -80,8 +80,17 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        // Live on the mic: Space starts and stops, R records.
+        if (vm.IsTune && vm.Tuner.IsLive && !vm.HasSheet && !vm.IsConfirmSheet && !vm.Setup.IsOpen && e.KeyModifiers == KeyModifiers.None && e.Key is (Key.Space or Key.R))
+        {
+            if (e.Key == Key.R) vm.Tuner.Live.RecordCommand.Execute(null);
+            // Never the end of a take by accident.
+            else if (!vm.Tuner.Live.Recording) vm.Tuner.Live.ToggleCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         // Tune a vocal: Space listens and stops, the arrows change the picked note.
-        if (vm.IsTune && !vm.HasSheet && !vm.IsConfirmSheet && !vm.Setup.IsOpen && e.KeyModifiers == KeyModifiers.None && vm.Tuner.CanWork)
+        if (vm.IsTune && !vm.HasSheet && !vm.IsConfirmSheet && !vm.Setup.IsOpen && e.KeyModifiers == KeyModifiers.None && vm.Tuner.ShowsTake && vm.Tuner.CanWork)
         {
             if (e.Key == Key.Space) vm.Tuner.PlayCommand.Execute(null);
             else if (e.Key is Key.Up or Key.Down && vm.Tuner.HasNote && FocusManager?.GetFocusedElement() is PitchMap) (e.Key == Key.Up ? vm.Tuner.NoteUpCommand : vm.Tuner.NoteDownCommand).Execute(null);
@@ -128,6 +137,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         (DataContext as MainViewModel)?.CloseBoothSheetCommand.Execute(null);
         (DataContext as MainViewModel)?.FlushLyrics();
+        (DataContext as MainViewModel)?.Tuner.Live.Stop();   // a take still running is finished, not cut off
     }
 
     protected override void OnDataContextChanged(EventArgs e)

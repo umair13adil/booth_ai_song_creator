@@ -91,12 +91,10 @@ public sealed class Reverb
 
     public static float[][] Process(float[] mono, int rate, double roomSize, double damp, double wet)
     {
-        var scale = rate / 44100.0;
         var output = new[] { new float[mono.Length], new float[mono.Length] };
         for (var side = 0; side < 2; side++)
         {
-            var combs = Combs.Select(c => new Comb((int)((c + side * Spread) * scale), roomSize, damp)).ToArray();
-            var aps = Allpasses.Select(a => new Allpass((int)((a + side * Spread) * scale))).ToArray();
+            var (combs, aps) = Side(side, rate, roomSize, damp);
             var o = output[side];
             for (var i = 0; i < mono.Length; i++)
             {
@@ -110,7 +108,14 @@ public sealed class Reverb
         return output;
     }
 
-    sealed class Comb(int size, double feedback, double damp)
+    internal static (Comb[] Combs, Allpass[] Allpasses) Side(int side, int rate, double roomSize, double damp)
+    {
+        var scale = rate / 44100.0;
+        return (Combs.Select(c => new Comb((int)((c + side * Spread) * scale), roomSize, damp)).ToArray(),
+            Allpasses.Select(a => new Allpass((int)((a + side * Spread) * scale))).ToArray());
+    }
+
+    internal sealed class Comb(int size, double feedback, double damp)
     {
         readonly float[] buf = new float[Math.Max(1, size)];
         int idx;
@@ -125,7 +130,7 @@ public sealed class Reverb
         }
     }
 
-    sealed class Allpass(int size)
+    internal sealed class Allpass(int size)
     {
         readonly float[] buf = new float[Math.Max(1, size)];
         int idx;

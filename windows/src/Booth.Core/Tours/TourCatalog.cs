@@ -157,6 +157,12 @@ public static class TourCatalog
             new(Cards, "Compare and save", "Switch between the vocal, the music and the whole song. Save what you need, or carry on and tune it.", "Vocal", "Music", "Whole song"))
         { Clicks = ["PickMode/acapella"], Views = ["AcapellaView"] },
 
+        new("livevoice", "Live on the mic",
+            new(Mic, "Put headphones on first", "Through speakers, the mic hears itself and howls. Then press Start and sing.", "Too quiet", "Just right"),
+            new(Cards, "Pick a voice or a style", "You hear yourself through it while you sing. Switch at any time, even in the middle of a line.", "Deeper", "Raspy", "Glossy pop"),
+            new(Takes, "Record what you like", "Booth keeps the voice you heard and your own voice as you sang it, so you can still tune it later.", "As you heard it", "As you sang it"))
+        { Views = ["LiveVoiceView"] },
+
         new("tuning", "Harmonies and tuning",
             new(Voices, "More of your own voice", "Booth makes backing voices from your take: a double, or harmonies above and below.", "You", "Above", "Below"),
             new(Sliders, "Tune as much as you like", "A little catches the notes that drifted. All the way up gives the modern pop sound.", "Tuning", "Harmony level"))

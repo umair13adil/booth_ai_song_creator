@@ -69,7 +69,7 @@ public sealed partial class MainViewModel
                 Tile("overSong", "Sing over a song", "Record on a backing track", "Drop in a backing track and record on top. Booth takes the tempo from the song."),
                 Tile("file", "Use a vocal I have", "Booth builds a song around it", "Voice memo, WAV, M4A or MP3. Booth listens to it and walks you through the rest."),
                 Tile("ideas", "Three ideas for my vocal", "One vocal, three songs", "Booth studies your voice and makes three different songs around it, from the mood, style and genre you choose. Compare them and keep one."),
-                Tile("tune", "Tune a vocal", "Pitch correction, light to robotic", "Drop in any raw recording of a voice (MP3, WAV or M4A). Booth puts it in tune, from hardly noticeable to the robotic effect. Fix single notes, compare, and save it. Works offline, with no music program.", studio: false),
+                Tile("tune", "Tune a vocal", "Pitch correction, light to robotic", "Drop in any raw recording of a voice (MP3, WAV or M4A). Booth puts it in tune, from hardly noticeable to the robotic effect. Fix single notes, compare, and save it. Or sing live through a voice changer. Works offline, with no music program.", studio: false),
                 Tile("acapella", AcapellaViewModel.Name, "Clean acapella from a song", "Drop in a finished song (MP3, WAV or M4A). Booth takes the singing out and gives you the vocal and the music as separate files. Needs one download the first time, then works offline.", studio: false),
             ]),
             new("MAKE THE MUSIC FIRST",

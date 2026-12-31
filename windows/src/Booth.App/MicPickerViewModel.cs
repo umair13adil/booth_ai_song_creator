@@ -36,11 +36,12 @@ public sealed partial class MicPickerViewModel : ObservableObject
             if (e.PropertyName == nameof(MainViewModel.MicLevel)) OnPropertyChanged(nameof(Level));
             if (e.PropertyName == nameof(MainViewModel.Recording)) RaiseLocked();
         };
+        main.Tuner.Live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LiveVoiceViewModel.Running)) RaiseLocked(); };
         main.Jam.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(JamViewModel.Running)) RaiseLocked(); };
     }
 
     /// A take stays on the mic it started with.
-    public bool Locked => main.Recording || main.Audio.Recording || main.Jam.Running;
+    public bool Locked => main.Recording || main.Audio.Recording || main.Jam.Running || main.Tuner.Live.Running;
     public bool CanPick => !Locked;
     public string Tip => Locked ? "Stop first, then switch the mic" : "Switch the mic";
     void RaiseLocked() { OnPropertyChanged(nameof(Locked)); OnPropertyChanged(nameof(CanPick)); OnPropertyChanged(nameof(Tip)); }

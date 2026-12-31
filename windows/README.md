@@ -17,7 +17,7 @@ mastering. These are on Windows only for now:
 
 | | |
 |---|---|
-| **Without a music program** | [Quick Vocal](#quick-vocal) · [Tune a vocal](#tune-a-vocal) · [Extract a vocal](#extract-a-vocal) · [Compose a song first](#compose-a-song-first) · [Score a story or game](#score-a-story-or-game) |
+| **Without a music program** | [Quick Vocal](#quick-vocal) · [Tune a vocal](#tune-a-vocal) · [Live on the mic](#live-on-the-mic) · [Extract a vocal](#extract-a-vocal) · [Compose a song first](#compose-a-song-first) · [Score a story or game](#score-a-story-or-game) |
 | **Getting going** | [Setup assistant](#first-run) · [mic button](#switching-mics) · [walkthroughs](#walkthroughs) · [What Booth remembers](#what-booth-remembers) |
 | **Before you record** | [Fit to my voice](#fit-to-my-voice) · [Help me write](#help-me-write-words-for-a-hummed-tune) · [Your lyrics](#your-lyrics-a-list-of-their-own) · [Vocal booth sheet](#vocal-booth-sheet-words-that-move-with-the-beat) |
 | **Producing** | [Three ideas for my vocal](#three-ideas-for-my-vocal) · [Break down a track](#break-down-a-track) · [Tuning and harmonies](#tuning-and-harmonies) · redo any guided step · delete songs |
@@ -126,11 +126,49 @@ almost no difference to the notes Booth heard in the three vocals tried. A stron
 - One voice at a time. In a finished song, a third or more of the notes come out wrong. Booth warns when it hears a busy mix, but
   a voice over one clean, held chord can slip past the warning.
 - The key is a guess, and was right for 31 of 37 test clips (the weights were chosen on the same clips). With the wrong key, right notes get moved.
-- It works on a recording, not live while you sing. You can move a whole note, but not redraw the pitch inside it or change its timing.
+- This part works on a recording. To sing with tuning on, see [Live on the mic](#live-on-the-mic). You can move a whole note, but not redraw the pitch inside it or change its timing.
 - Not yet judged by ear, tried on women's voices, or compared with a studio plugin. MP3 and M4A files, playback and dropping files in
   haven't been tried on a real PC.
 
 The code is `VocalTake` and `VoiceTuner.Free` in `Booth.Core/Audio`, with tests in `TuneVocalTests.cs`.
+
+## Live on the mic
+
+In **Tune a vocal**, switch to **Live on the mic** at the top right. Put headphones on, press **Start**, and hear yourself through another voice
+while you sing. It all runs on this PC.
+
+![Live on the mic](../docs/screenshots/windows-live.png)
+
+- **Voices:** My own voice, Deeper, Brighter, Airy, Raspy, Low voice, High voice and Robot. They change the size of the throat, the breath and
+  the roughness, or the octave, so you always stay in the song's key.
+- **Styles:** Glossy pop, Moody melodic rap, Dreamy R&B and Arena rock add tuning, doubles or a harmony, echo and room.
+- **How much**, **Tuning** and **Echo and room** can be moved while you sing. Set the song's key when tuning is on.
+- **Record** (R) keeps two files in `Tuned vocals\Live takes\`: what you heard, and what you sang. **Tune this take** opens the second one in the tuner.
+
+Every sound is made from the singer's own voice with a few numbers (`LiveSound.cs`). None copies a real singer, and there is no way to
+load somebody else's voice.
+
+**The delay.** The screen shows how late you hear yourself, worked out from Windows' own clocks. Rest the mouse on it for the parts.
+
+| | |
+|---|---|
+| Changing the voice | about one vibration: 2 to 4 ms on average in the test clips, 6.5 ms at most. *My own voice* without tuning adds none |
+| Noticing a new note | 20 to 50 ms, but only the tuning waits for it, not the sound |
+| Windows and the sound card | depends on the PC. Booth asks for the shortest lumps the driver allows, without its extra effects |
+
+Singers are picky: in [an AES study](https://cdn.abicart.com/shop/ws42/76342/art85/220769785-35ade3-AES_Latency.pdf), the strictest estimates for a singer
+with in-ear monitors were 1 ms for "good" and 6.5 ms for "fair", which no ordinary PC reaches. Expect an audio interface with the headphones plugged into it to do best, and Bluetooth headphones to be too late to sing with.
+To measure a PC without singing: `dotnet run -c Release --project tools/Booth.LiveProbe` (opens the mic for ten seconds, plays and keeps nothing).
+
+**Limits**
+
+- One voice at a time, through headphones. Through speakers the mic hears itself and howls.
+- Checked with recordings of male singers and one pitched up to a woman's range, by measuring the result. Not yet judged by ear.
+- The octave voices sound the least natural, most of all far from your own range.
+- It plays no beat of its own. Play one in another program and Windows mixes the two.
+
+The code is in `Booth.Core/Live` (`LivePitch` hears the note, `LiveGrains` moves the voice, `LiveQueue` joins the mic's clock to the headphones'), with
+`LiveMonitor` and `LowLatency` in the app. Tests: `LiveVoiceTests.cs`.
 
 ## Extract a vocal
 

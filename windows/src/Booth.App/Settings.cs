@@ -62,6 +62,15 @@ public sealed class Settings
     /// The language "Help me write" last wrote in.
     public LyricLanguage LyricLanguage { get; set; }
 
+    /// Live on the mic: the sound picked last, its controls, the key and how loud the singer hears themselves.
+    public string? LiveSound { get; set; }
+    public double LiveAmount { get; set; } = 1;
+    public double? LiveTune { get; set; }
+    public double LiveSpace { get; set; } = 1;
+    public int LiveRoot { get; set; }
+    public string? LiveScale { get; set; }
+    public double LiveVolume { get; set; } = 0.7;
+
     /// Text size on the booth screen, 1 = normal.
     public double BoothTextSize { get; set; } = 1;
 

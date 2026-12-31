@@ -63,6 +63,7 @@ public sealed partial class TuneViewModel : ObservableObject
         foreach (var h in Enum.GetValues<HarmonyStyle>()) Harmonies.Add(new HarmonyPick(h, h.Title()));
         Finishes.Add(new FinishPick(null, "None, just tuned"));
         foreach (var p in VocalSound.QuickPresets) Finishes.Add(new FinishPick(p.Name, p.Name));
+        Live = new LiveVoiceViewModel(main, this);
         clock = new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Background, (_, _) => Tick());
         clock.Stop();
         // The sound is made again once the sliders rest.
@@ -72,9 +73,27 @@ public sealed partial class TuneViewModel : ObservableObject
         main.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.EngineReady)) { OnPropertyChanged(nameof(CanBuild)); OnPropertyChanged(nameof(BuildHint)); } };
     }
 
+    // ---------- a recording, or live ----------
+
+    /// Singing through the voice changer, instead of working on a recording.
+    public LiveVoiceViewModel Live { get; }
+    [ObservableProperty] bool isLive;
+    public bool IsFile => !IsLive;
+    partial void OnIsLiveChanged(bool value)
+    {
+        if (value) { Stop(); Error = null; } else Live.Stop();
+        OnPropertyChanged(nameof(IsFile));
+        OnPropertyChanged(nameof(ShowsTake));
+        Raise();
+        main.TunerModeChanged();
+    }
+    [RelayCommand] void ShowLive() { if (CanUse) IsLive = true; }
+    [RelayCommand] void ShowFile() => IsLive = false;
+
     // ---------- what's on screen ----------
 
-    public string Title => HasTake ? Name : "Tune a vocal";
+    public string Title => ShowsTake ? Name : "Tune a vocal";
+    public bool ShowsTake => HasTake && !IsLive;
     public bool HasTake => Take is not null;
     public bool NoTake => !HasTake;
     public bool IsBusy => Busy is not null;
@@ -103,7 +122,7 @@ public sealed partial class TuneViewModel : ObservableObject
     {
         foreach (var n in new[]
                  {
-                     nameof(Title), nameof(HasTake), nameof(NoTake), nameof(IsBusy), nameof(CanUse), nameof(CanWork), nameof(Facts), nameof(InTune), nameof(NotAlone),
+                     nameof(Title), nameof(HasTake), nameof(ShowsTake), nameof(NoTake), nameof(IsBusy), nameof(CanUse), nameof(CanWork), nameof(Facts), nameof(InTune), nameof(NotAlone),
                      nameof(Seconds), nameof(TimeText), nameof(ViewMax), nameof(CanBuild), nameof(BuildHint),
                  })
             OnPropertyChanged(n);
@@ -140,7 +159,7 @@ public sealed partial class TuneViewModel : ObservableObject
     }
     bool unkept;
 
-    [RelayCommand] void Home() { Stop(); main.GoHomeCommand.Execute(null); }
+    [RelayCommand] void Home() { Stop(); Live.Stop(); main.GoHomeCommand.Execute(null); }
     [RelayCommand] void PickVocal() => PickVocalRequested?.Invoke();
     /// The window shows a file picker.
     public event Action? PickVocalRequested;
