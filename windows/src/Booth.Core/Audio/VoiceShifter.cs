@@ -59,7 +59,33 @@ public sealed class VoiceShifter
                 if (dir > 0) marks.Add(at); else marks.Insert(0, at);
             }
         }
-        return marks.ToArray();
+        return OnTheBurst(marks.ToArray());
+    }
+
+    /// Slides every mark by the same part of a vibration, to where the voice has most of its energy. A grain is faded at its
+    /// edges, so the bright burst at the start of each vibration has to sit in the middle of it to come through whole.
+    double[] OnTheBurst(double[] marks)
+    {
+        const int parts = 32;
+        if (marks.Length < 4) return marks;
+        var energy = new double[parts];
+        for (var i = 0; i + 1 < marks.Length; i++)
+        {
+            var period = marks[i + 1] - marks[i];
+            for (var k = 0; k < parts; k++)
+            {
+                var at = (int)(marks[i] + period * k / parts);
+                // How fast the wave moves counts, not how far: the burst is where the high tones are.
+                if (at > 0 && at < x.Length) energy[k] += (x[at] - x[at - 1]) * (x[at] - x[at - 1]);
+            }
+        }
+        // The direction the energy leans to, around the vibration.
+        double re = 0, im = 0;
+        for (var k = 0; k < parts; k++) { re += energy[k] * Math.Cos(2 * Math.PI * k / parts); im += energy[k] * Math.Sin(2 * Math.PI * k / parts); }
+        var turn = Math.Atan2(im, re) / (2 * Math.PI);
+        var o = new double[marks.Length];
+        for (var i = 0; i < marks.Length; i++) o[i] = marks[i] + turn * (i + 1 < marks.Length ? marks[i + 1] - marks[i] : marks[i] - marks[i - 1]);
+        return o;
     }
 
     double Step(float[] guide, float sign, double at, double expect, double period)
@@ -99,8 +125,10 @@ public sealed class VoiceShifter
     }
 
     /// The take moved by `semitones(seconds)`. `through` is how much of the parts without pitch (breaths, s, t) to keep.
-    public float[] Shift(Func<double, double> semitones, float through = 1)
+    /// `source` is what gets moved when it isn't the sound the vibrations were found in: one side of a stereo take.
+    public float[] Shift(Func<double, double> semitones, float through = 1, float[]? source = null)
     {
+        var x = source is { } other && other.Length == this.x.Length ? other : this.x;
         var o = new float[x.Length];
         for (var i = 0; i < x.Length; i++) o[i] = x[i] * through;
         Parallel.ForEach(stretches, m =>
@@ -108,13 +136,17 @@ public sealed class VoiceShifter
             int start = Math.Max(0, (int)Math.Ceiling(m[0])), end = Math.Min(x.Length, (int)m[^1] + 1);
             var y = new float[end - start];
             var i = 0;
+            var last = double.NaN;
             for (var t = m[0]; t <= m[^1];)
             {
                 while (i < m.Length - 1 && Math.Abs(m[i + 1] - t) <= Math.Abs(m[i] - t)) i++;
                 double before = i > 0 ? m[i] - m[i - 1] : m[1] - m[0], after = i < m.Length - 1 ? m[i + 1] - m[i] : m[^1] - m[^2];
                 var ratio = Math.Pow(2, Math.Clamp(semitones(t / rate), -14, 14) / 12);
-                Grain(y, start, m[i], t, before, after, 1 / Math.Sqrt(ratio));
-                t += after / ratio;
+                // Moving up, the grains sit closer than they are long: cut to the new spacing they still add up to one voice.
+                var next = after / ratio;
+                Grain(x, y, start, m[i], t, Math.Min(before, double.IsNaN(last) ? before : last), Math.Min(after, next), 1);
+                last = next;
+                t += next;
             }
             // Blend into the untouched take at both ends of the stretch.
             var fade = Math.Min((int)(rate * 0.006), y.Length / 4);
@@ -127,19 +159,19 @@ public sealed class VoiceShifter
         return o;
     }
 
-    void Grain(float[] y, int start, double from, double to, double before, double after, double gain)
+    static void Grain(float[] x, float[] y, int start, double from, double to, double before, double after, double gain)
     {
         int a = Math.Max(start, (int)Math.Ceiling(to - before)), b = Math.Min(start + y.Length - 1, (int)Math.Floor(to + after));
         for (var n = a; n <= b; n++)
         {
             var d = n - to;
             var w = 0.5 + 0.5 * Math.Cos(Math.PI * d / (d < 0 ? before : after));
-            y[n - start] += (float)(gain * w * At(from + d));
+            y[n - start] += (float)(gain * w * At(x, from + d));
         }
     }
 
     /// The take between samples (cubic).
-    double At(double p)
+    static double At(float[] x, double p)
     {
         var i = (int)Math.Floor(p);
         var f = p - i;

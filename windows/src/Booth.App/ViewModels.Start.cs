@@ -29,6 +29,7 @@ public sealed class TileArt(string paper = "", string coral = "", string lilac =
         "overSong" => new("M23,24 A10,10 0 1 1 3,24 A10,10 0 1 1 23,24 M15,24 A2,2 0 1 1 11,24 A2,2 0 1 1 15,24", MicRight),   // a record and a mic
         "file" => new("M9,5 H29 L39,15 V43 H9 Z M29,5 V15 H39", "M16,28 V32 M21,23 V37 M26,26 V34 M31,28 V32"),            // a file with a voice in it
         "ideas" => new(coral: "M4,20 V28 M9,14 V34 M14,19 V29", lilac: "M20,24 H31 M25,10 V38 M25,10 H31 M25,38 H31 M31,5 H43 V15 H31 Z M31,19 H43 V29 H31 Z M31,33 H43 V43 H31 Z"),   // one voice, three results
+        "tune" => new(coral: "M4,30 C8,18 12,40 16,27 S20,16 23,24", lilac: "M23,24 H30 V15 H37 V24 H44 M23,37 H44 M23,8 H44"),   // a wavering voice that lands on steps
         "sheet" => new("M6,5 H28 V43 H6 Z M12,14 H22 M12,21 H22 M12,28 H18", lilac: "M40,34 V14 L45,18 M40,34 A3.5,3.5 0 1 1 33,34 A3.5,3.5 0 1 1 40,34"),   // a page that turns into music
         "compose" => new("M6,6 V42 H43", lilac: "M12,32 H20 V36 H12 Z M18,23 H28 V27 H18 Z M27,14 H34 V18 H27 Z M34,23 H42 V27 H34 Z"),   // notes on a grid
         "breakdown" => new("M7,10 V18 M13,6 V22 M19,11 V17 M25,4 V24 M31,9 V19 M37,6 V22 M42,12 V16", lilac: "M7,30 H20 M27,30 H42 M7,36 H31 M38,36 H42 M7,42 H13 M20,42 H42"),   // one track, pulled apart into layers
@@ -63,10 +64,11 @@ public sealed partial class MainViewModel
                 Tile("overSong", "Sing over a song", "Record on a backing track", "Drop in a backing track and record on top. Booth takes the tempo from the song."),
                 Tile("file", "Use a vocal I have", "Booth builds a song around it", "Voice memo, WAV, M4A or MP3. Booth listens to it and walks you through the rest."),
                 Tile("ideas", "Three ideas for my vocal", "One vocal, three songs", "Booth studies your voice and makes three different songs around it, from the mood, style and genre you choose. Compare them and keep one."),
-                Tile("sheet", "From a song sheet", "Paste chords, get a band", "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record."),
+                Tile("tune", "Tune a vocal", "Pitch correction, light to robotic", "Drop in any raw recording of a voice (MP3, WAV or M4A). Booth puts it in tune, from hardly noticeable to the robotic effect. Fix single notes, compare, and save it. Works offline, with no music program.", studio: false),
             ]),
             new("MAKE THE MUSIC FIRST",
             [
+                Tile("sheet", "From a song sheet", "Paste chords, get a band", "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record."),
                 Tile("compose", "Compose a song first", "Pick a style and shape it", "No vocal yet? Pick a style or a template, shape the song and hear it as you go. Then sing on it, take it to the studio, or export it for a producer.", studio: false),
                 Tile("breakdown", "Break down a track", "Hear how a song is built", "Drop in a finished song. Booth takes it apart like a DJ (tempo, key, parts, drums, bass) and writes a new instrumental with the same shape and feel. Inspiration, not a copy.", studio: false),
                 Tile("score", "Score a story or game", "Scenes into a soundtrack", "Drop in a script, book, story or game levels (PDF, EPUB, Word, Excel, JSON). Booth reads the feeling of every scene and writes the soundtrack, with themes for the main characters, ready to export as a production kit.", studio: false),

@@ -4,9 +4,10 @@ using Booth.Core.Music;
 namespace Booth.Core.Audio;
 
 /// What the song says at a moment of the take: its key, the chord playing, and whether harmonies belong there.
-/// Times are seconds into the take. Chords is one per bar, or null while the song has none yet.
+/// Times are seconds into the take. Chords is one per bar, or null while the song has none yet. Allowed picks the notes by hand
+/// (twelve, from C) instead of the key's scale; with Strict every note goes to one of them, however squarely it was sung elsewhere.
 public sealed record TuneContext(MusicalKey Key, IReadOnlyList<Chord>? Chords, double BarSeconds, double Offset,
-    IReadOnlyList<Section>? HarmonySections = null)
+    IReadOnlyList<Section>? HarmonySections = null, IReadOnlyList<bool>? Allowed = null, bool Strict = false)
 {
     static readonly int[] Major = [0, 2, 4, 5, 7, 9, 11], Minor = [0, 2, 3, 5, 7, 8, 10];
 
@@ -16,7 +17,7 @@ public sealed record TuneContext(MusicalKey Key, IReadOnlyList<Chord>? Chords, d
     public bool Harmonize(double t) => HarmonySections is null || HarmonySections.Any(s => BarAt(t) + 1 >= s.StartBar && BarAt(t) + 1 < s.EndBar);
 
     static int Pc(int n) => ((n % 12) + 12) % 12;
-    public bool InScale(int note) => (Key.Minor ? Minor : Major).Contains(Pc(note - Key.Root));
+    public bool InScale(int note) => Allowed is { } a ? a[Pc(note)] : (Key.Minor ? Minor : Major).Contains(Pc(note - Key.Root));
     public bool InChord(int note, Chord? c) => c is not null && c.Quality.Intervals().Contains(Pc(note - c.RootIn(Key)));
 }
 
@@ -32,10 +33,10 @@ public sealed record SungNote(int From, int To, double Centre, int Target, doubl
 public sealed record HarmonyVoice(float[] Samples, double Pan);
 
 /// Corrects the lead towards the song's notes and sings backing harmonies with the same voice.
-public static class VoiceTuner
+public static partial class VoiceTuner
 {
     /// Raise when the sound changes, so vocals Booth already processed are made again.
-    public const int Revision = 1;
+    public const int Revision = 2;
 
     public sealed record Result(float[] Lead, IReadOnlyList<HarmonyVoice> Voices, IReadOnlyList<SungNote> Notes, double? FirstHarmony);
 
@@ -53,25 +54,30 @@ public static class VoiceTuner
         }
         if (!tuning.Harmonizes) return new(lead, [], notes, null);
 
-        var gate = HarmonyGate(pitch, ctx, out var first);
-        if (first is null) return new(lead, [], notes, null);
+        return new(lead, Backing(shifter, take.SampleRate, pitch, notes, tuning, ctx, out var first), notes, first);
+    }
+
+    /// The backing voices, sung by the singer's own take. None when there's nothing to sing where they belong.
+    internal static List<HarmonyVoice> Backing(VoiceShifter shifter, int rate, PitchTrack pitch, IReadOnlyList<SungNote> notes, VocalTuning tuning, TuneContext ctx, out double? first)
+    {
+        var gate = HarmonyGate(pitch, ctx, out first);
+        if (first is null) return [];
         // Backing voices are always held close to the notes: they have to lock with the band, whatever the lead does.
         var close = Correction(pitch, notes, Math.Max(tuning.Tune, 0.8));
         HarmonyVoice Voice(float[] move, double pan, double delayMs, int seed)
         {
             var y = shifter.Shift(t => Read(close, t) + Read(move, t) + Wander(t, seed), through: 0.3f);
-            return new(Place(y, gate, take.SampleRate, delayMs / 1000), pan);
+            return new(Place(y, gate, rate, delayMs / 1000), pan);
         }
         float[] Line(bool above) => Smooth(Expand(Harmony(notes, ctx, above), pitch.Midi.Length), 5);
         var still = new float[pitch.Midi.Length];
-        List<HarmonyVoice> voices = tuning.Harmony switch
+        return tuning.Harmony switch
         {
             HarmonyStyle.Double => [Voice(still, -0.7, 17, 1), Voice(still, 0.7, 26, 2)],
             HarmonyStyle.High => [Voice(Line(true), 0.35, 12, 3)],
             HarmonyStyle.Low => [Voice(Line(false), -0.35, 14, 4)],
             _ => [Voice(Line(true), 0.55, 12, 3), Voice(Line(false), -0.55, 16, 4)],
         };
-        return new(lead, voices, notes, first);
     }
 
     // ---------- the notes ----------
@@ -83,14 +89,8 @@ public static class VoiceTuner
         foreach (var (from, to) in pitch.Voiced())
         {
             var p = pitch.Midi[from..to];
-            var level = Smooth(p, 15);   // wide enough to look past vibrato
-            var start = 0;
-            for (var i = 1; i <= level.Length; i++)
-            {
-                if (i < level.Length && !NewNote(level, start, i)) continue;
-                raw.Add((from + start, from + i, Centre(p, start, i), Steadiness(level, start, i)));
-                start = i;
-            }
+            var level = Smooth(p, 20);   // about one swing of vibrato, so it averages out
+            foreach (var (a, b) in Split(p)) raw.Add((from + a, from + b, Centre(p, a, b), Steadiness(level, a, b)));
         }
         if (raw.Count == 0) return [];
 
@@ -111,18 +111,49 @@ public static class VoiceTuner
         }).ToList();
     }
 
-    /// The pitch has left the note that began at `start`, and stays away for at least 40 ms.
-    static bool NewNote(float[] level, int start, int i)
+    /// Cuts a stretch of singing into notes: the line of held pitches that stays closest to the voice, where every change of
+    /// note has to earn its place. Vibrato swings around one note and never does, even when it's wide; a real note does.
+    static List<(int From, int To)> Split(float[] p)
     {
-        if (i - start < 12 || level.Length - i < 12) return false;
-        double sum = 0;
-        var n = 0;
-        // The note so far, without its last 60 ms: that may already be the slide to the next one.
-        for (var k = Math.Max(start, i - 80); k < Math.Max(start + 1, i - 12); k++) { sum += level[k]; n++; }
-        var here = sum / n;
-        var side = Math.Sign(level[i] - here);
-        for (var k = i; k < i + 8; k++) if ((level[k] - here) * side < 0.45) return false;
-        return true;
+        const double step = 0.25, change = 18;   // a change costs as much as being a semitone off for 90 ms
+        const int least = 12;                    // 60 ms
+        double low = p.Min() - step;
+        var states = (int)Math.Ceiling((p.Max() - low) / step) + 1;
+        var score = new double[states];
+        var came = new short[p.Length][];
+        for (var i = 0; i < p.Length; i++)
+        {
+            var cheapest = 0;
+            for (var s = 1; s < states; s++) if (score[s] < score[cheapest]) cheapest = s;
+            var jump = score[cheapest] + change;
+            var from = came[i] = new short[states];
+            for (var s = 0; s < states; s++)
+            {
+                from[s] = (short)s;
+                if (i > 0 && jump < score[s]) { score[s] = jump; from[s] = (short)cheapest; }
+                score[s] += Math.Min(3, Math.Abs(p[i] - low - s * step));
+            }
+        }
+        var cuts = new List<int> { p.Length };
+        var at = Array.IndexOf(score, score.Min());
+        for (var i = p.Length - 1; i > 0; i--)
+        {
+            if (came[i][at] == at) continue;
+            at = came[i][at];
+            cuts.Add(i);
+        }
+        cuts.Add(0);
+        cuts.Reverse();
+        var notes = new List<(int From, int To)>();
+        for (var k = 1; k < cuts.Count; k++)
+        {
+            var n = (From: cuts[k - 1], To: cuts[k]);
+            // A drift within one note, or a piece too short to be one: it belongs to the note before it.
+            if (notes.Count > 0 && (n.To - n.From < least || notes[^1].To - notes[^1].From < least || Math.Abs(Centre(p, n.From, n.To) - Centre(p, notes[^1].From, notes[^1].To)) < 0.55))
+                notes[^1] = (notes[^1].From, n.To);
+            else notes.Add(n);
+        }
+        return notes;
     }
 
     /// The middle pitch of a note, leaving out the slide in and the fall at the end when there's room.
@@ -147,9 +178,10 @@ public static class VoiceTuner
     static int Target(double centre, double seconds, TuneContext ctx, Chord? chord)
     {
         var near = (int)Math.Round(centre);
+        if (ctx.Strict) return Enumerable.Range(near - 6, 13).Where(ctx.InScale).DefaultIfEmpty(near).MinBy(n => Math.Abs(n - centre));
         // A held note sung squarely between the scale's notes is a choice (a blue note, a raised 7th), not a mistake.
         if (seconds >= 0.2 && Math.Abs(centre - near) < 0.3) return near;
-        return Enumerable.Range(near - 2, 5).Where(n => ctx.InScale(n) || ctx.InChord(n, chord)).MinBy(n => Math.Abs(n - centre));
+        return Enumerable.Range(near - 6, 13).Where(n => ctx.InScale(n) || ctx.InChord(n, chord)).DefaultIfEmpty(near).MinBy(n => Math.Abs(n - centre));
     }
 
     // ---------- correction ----------
@@ -271,7 +303,7 @@ public static class VoiceTuner
 
     // ---------- curves ----------
 
-    static float Read(float[] curve, double seconds)
+    internal static float Read(float[] curve, double seconds)
     {
         var f = Math.Clamp(seconds / PitchTrack.FrameSeconds, 0, curve.Length - 1);
         var i = (int)f;

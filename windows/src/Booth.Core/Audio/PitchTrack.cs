@@ -14,6 +14,9 @@ public sealed class PitchTrack
 
     PitchTrack(float[] midi) => Midi = midi;
 
+    /// The same singing, counted from another reference pitch (A = 440 Hz is the usual one).
+    public PitchTrack From(double a4) => Math.Abs(a4 - 440) < 0.01 ? this : new(Midi.Select(m => m - (float)(12 * Math.Log2(a4 / 440))).ToArray());
+
     /// Stretches of continuous pitch as [from, to) frames.
     public List<(int From, int To)> Voiced(int minFrames = 10)
     {
