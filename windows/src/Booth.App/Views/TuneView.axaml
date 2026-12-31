@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="using:Booth.App"
+             xmlns:v="using:Booth.App.Views"
              x:Class="Booth.App.Views.TuneView"
              x:DataType="app:TuneViewModel"
              Background="{StaticResource Ground}">
@@ -20,7 +21,7 @@
   </UserControl.Styles>
   <DockPanel>
     <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" VerticalAlignment="Center">
         <Button Classes="plain" Width="40" Height="40" Command="{Binding HomeCommand}" ToolTip.Tip="Your songs">
           <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
         </Button>
@@ -29,12 +30,19 @@
           <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
           <TextBlock Text="{Binding Busy}" FontSize="14" VerticalAlignment="Center"/>
         </StackPanel>
-        <Button Grid.Column="3" Classes="md" Content="Tune another vocal" Command="{Binding PickVocalCommand}" IsEnabled="{Binding CanUse}" IsVisible="{Binding HasTake}"/>
+        <Button Grid.Column="3" Classes="md" Margin="0,0,16,0" Content="Tune another vocal" Command="{Binding PickVocalCommand}" IsEnabled="{Binding CanUse}" IsVisible="{Binding ShowsTake}"/>
+        <Border Grid.Column="4" Background="{StaticResource Stage}" CornerRadius="999" Padding="4" BorderBrush="{StaticResource Line}" BorderThickness="1">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="plain md" Classes.on="{Binding IsFile}" Padding="16,0" Height="36" CornerRadius="999" Content="A recording" Command="{Binding ShowFileCommand}"/>
+            <Button Classes="plain md" Classes.on="{Binding IsLive}" Padding="16,0" Height="36" CornerRadius="999" Content="Live on the mic" Command="{Binding ShowLiveCommand}" IsEnabled="{Binding CanUse}"
+                    ToolTip.Tip="Hear yourself through another voice while you sing"/>
+          </StackPanel>
+        </Border>
       </Grid>
     </Border>
 
     <!-- Listening and saving stay in view, whatever is being changed -->
-    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="40,14" IsVisible="{Binding HasTake}">
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="40,14" IsVisible="{Binding ShowsTake}">
       <Grid ColumnDefinitions="Auto,*,Auto" MaxWidth="1160">
         <StackPanel Orientation="Horizontal" Spacing="12">
           <Button Classes="lg" Height="48" Padding="20,0" Command="{Binding PlayCommand}" IsEnabled="{Binding CanWork}" ToolTip.Tip="Space">
@@ -66,7 +74,9 @@
       </Grid>
     </Border>
 
-    <ScrollViewer>
+    <Panel>
+    <v:LiveVoiceView DataContext="{Binding Live}" IsVisible="{Binding $parent[UserControl].((app:TuneViewModel)DataContext).IsLive}"/>
+    <ScrollViewer IsVisible="{Binding IsFile}">
       <StackPanel MaxWidth="1160" Margin="40,24,40,40" Spacing="16">
         <TextBlock Classes="coral" FontSize="15" Text="{Binding Error}" TextWrapping="Wrap" IsVisible="{Binding HasError}"/>
 
@@ -230,5 +240,6 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
+    </Panel>
   </DockPanel>
 </UserControl>
