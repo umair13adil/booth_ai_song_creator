@@ -17,7 +17,7 @@ mastering. These are on Windows only for now:
 
 | | |
 |---|---|
-| **Without a music program** | [Quick Vocal](#quick-vocal) · [Tune a vocal](#tune-a-vocal) · [Compose a song first](#compose-a-song-first) · [Score a story or game](#score-a-story-or-game) |
+| **Without a music program** | [Quick Vocal](#quick-vocal) · [Tune a vocal](#tune-a-vocal) · [Extract a vocal](#extract-a-vocal) · [Compose a song first](#compose-a-song-first) · [Score a story or game](#score-a-story-or-game) |
 | **Getting going** | [Setup assistant](#first-run) · [mic button](#switching-mics) · [walkthroughs](#walkthroughs) · [What Booth remembers](#what-booth-remembers) |
 | **Before you record** | [Fit to my voice](#fit-to-my-voice) · [Help me write](#help-me-write-words-for-a-hummed-tune) · [Your lyrics](#your-lyrics-a-list-of-their-own) · [Vocal booth sheet](#vocal-booth-sheet-words-that-move-with-the-beat) |
 | **Producing** | [Three ideas for my vocal](#three-ideas-for-my-vocal) · [Break down a track](#break-down-a-track) · [Tuning and harmonies](#tuning-and-harmonies) · redo any guided step · delete songs |
@@ -131,6 +131,47 @@ almost no difference to the notes Booth heard in the three vocals tried. A stron
   haven't been tried on a real PC.
 
 The code is `VocalTake` and `VoiceTuner.Free` in `Booth.Core/Audio`, with tests in `TuneVocalTests.cs`.
+
+## Extract a vocal
+
+For a finished song. Drop in an MP3, WAV or M4A, up to 15 minutes, and Booth gives you the singing on its own (an acapella) and the
+music without it.
+
+![Extract a vocal](../docs/screenshots/windows-extract.png)
+
+*The voice is a clip from [VocalSet](https://zenodo.org/records/1193957) (CC BY 4.0) over Booth's own band.*
+
+1. **The first time, one download.** Booth asks before it fetches the voice model (464 MB). After that it works offline, and no song
+   ever leaves the PC.
+2. **Wait a little.** Booth uses the graphics card if it gives the same answer as the processor and is faster. It tries both once, the
+   first time. On the processor alone a song takes about three times
+   its own length on 4 cores: 10 to 15 minutes for a 4-minute song. It needs about 4 GB of free memory. You can leave the screen
+   meanwhile, and Booth carries on.
+3. **Compare.** Switch between *Vocal*, *Music* and *Whole song* at the same spot, or click the wave to listen from there.
+4. **Save acapella** (24-bit WAV), **Save MP3**, or **Save the music**. **Tune it** opens it in [Tune a vocal](#tune-a-vocal), and
+   **Build a song around it** starts a new song with it.
+
+Files go in `Acapellas\<name>\` beside your songs, at the level and the time they have in the song, so the vocal and the music line up
+with it. The result is kept: the same song opens at once the next time.
+
+**How clean it gets.** Measured on 20 seconds each of six songs from the MUSDB18-HQ test set, where the real vocal is known:
+
+| | Whole song | Booth's acapella |
+|---|---|---|
+| Vocal against everything that isn't it (SDR, middle of six songs) | -6 dB | 16 dB |
+| Hardest song (a quiet voice under a big arrangement) | -9 dB | 9 dB |
+| What's left of the music while nobody sings, against the singing (worst of the five songs with pauses) | | -71 dB, not audible |
+
+**Limits**
+
+- Echo and reverb on the voice come along with it, and so do backing singers: Booth can't tell one singer from another.
+- While someone sings, a loud, dense arrangement can leave a faint shimmer or dull the voice a little. Instruments that sound like a
+  voice, such as a solo violin or a veena, can slip into the vocal.
+- Not yet judged by ear, or tried on a real graphics card.
+
+The model is Mel-Band RoFormer by Kimberley Jensen ([MIT](https://huggingface.co/KimberleyJSN/melbandroformer)), run with ONNX Runtime
+and DirectML. What it was trained on isn't fully documented. The code is in `Booth.Core/Acapella`, with tests in `AcapellaTests.cs`. To try it from the command line:
+`dotnet run -c Release --project tools/Booth.AcapellaProbe -- <out folder> <song>`.
 
 ## Compose a song first
 

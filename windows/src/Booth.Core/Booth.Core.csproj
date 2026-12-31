@@ -10,6 +10,8 @@
     <PackageReference Include="Anthropic" Version="13.23.0" />
     <!-- Reads the text of PDF scripts and books for the soundtrack maker. Apache 2.0. -->
     <PackageReference Include="PdfPig" Version="0.1.16" />
+    <!-- Runs the voice model that takes a vocal out of a song. MIT. The app brings the native part: DirectML's on Windows. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.24.4" />
   </ItemGroup>
 
 </Project>

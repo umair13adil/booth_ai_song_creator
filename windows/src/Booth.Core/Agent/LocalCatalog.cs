@@ -140,7 +140,7 @@ public static class LocalCatalog
         return final;
     }
 
-    static async Task DownloadFileAsync(string url, string final, string label, IProgress<(string Text, double Fraction)> progress, CancellationToken ct)
+    internal static async Task DownloadFileAsync(string url, string final, string label, IProgress<(string Text, double Fraction)> progress, CancellationToken ct)
     {
         var part = final + ".part";
         var have = File.Exists(part) ? new FileInfo(part).Length : 0;

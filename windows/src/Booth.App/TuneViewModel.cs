@@ -146,13 +146,13 @@ public sealed partial class TuneViewModel : ObservableObject
     public event Action? PickVocalRequested;
 
     /// A file dropped in or picked.
-    public async Task UseVocal(string path)
+    public async Task UseVocal(string path, string? name = null)
     {
         if (!CanUse) return;
         if (!QuickVocalViewModel.IsAudio(path)) { Error = "Booth can't use that file. Drop in an MP3, WAV or M4A."; return; }
         Stop();
         var tmp = Path.Combine(Path.GetTempPath(), "booth-tune-" + Guid.NewGuid().ToString("N"));
-        var called = Path.GetFileNameWithoutExtension(path);
+        var called = name ?? Path.GetFileNameWithoutExtension(path);
         VocalTake? heard = null;
         TuneSettings? before = null;
         var ok = await Work("Listening to your vocal", ct => Task.Run(() =>

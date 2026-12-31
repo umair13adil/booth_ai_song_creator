@@ -10,6 +10,8 @@ on:
       - "windows/*.ps1"
       - "windows/src/Booth.App/Booth.App.csproj"
       - "windows/src/Booth.Core/AppFolder.cs"
+      - "windows/src/Booth.Core/Acapella/**"
+      - "windows/tools/Booth.AcapellaProbe/**"
       - ".github/workflows/windows-packages.yml"
 permissions:
   contents: read
@@ -49,6 +51,8 @@ jobs:
           # -1978335192 means valid with warnings. It warns about the schema comment on line 1, which is only a hint for editors.
           if ($LASTEXITCODE -notin 0, -1978335192) { throw "winget validate failed ($LASTEXITCODE)" }
           exit 0
+      - name: A vocal comes out of an MP3   # after the checks above, which need a machine Booth never ran on
+        run: dotnet run -c Release --project windows/tools/Booth.AcapellaProbe -- windows/publish/acapella windows/tools/Booth.AcapellaProbe/demo-song.mp3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
