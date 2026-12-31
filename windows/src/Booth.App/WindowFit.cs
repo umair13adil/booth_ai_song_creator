@@ -19,6 +19,9 @@ public static class WindowFit
     public static PixelPoint Middle(PixelRect area, PixelSize window) =>
         new(area.X + Math.Max(0, (area.Width - window.Width) / 2), area.Y + Math.Max(0, (area.Height - window.Height) / 2));
 
+    /// How tall the pitch lane is on the recording screen: what the rest of the column leaves over, so nothing below it is pushed out of view.
+    public static double Lane(double room, double others) => Math.Clamp(Math.Floor(room - others), 60, 210);
+
     /// Called once the window is on a screen, so its scaling and frame are known.
     public static void Apply(Window w)
     {
