@@ -295,11 +295,13 @@ public sealed class LocalRuntime : IDisposable
     Process? llama;
     string? llamaModel;
     string? llamaEndpoint;
+    int llamaSlots = 1;
     Process? ollama;
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(2) };
 
     /// The OpenAI-compatible endpoint and model name to send to. Starts Ollama or llama-server when needed.
-    public async Task<(string Endpoint, string Model)> EnsureAsync(LocalModel m, Action<string>? status = null, CancellationToken ct = default)
+    /// `slots` is how many requests the model answers at once: Realtime Orchestra asks for one per agent, sharing one copy of the model.
+    public async Task<(string Endpoint, string Model)> EnsureAsync(LocalModel m, Action<string>? status = null, CancellationToken ct = default, int slots = 1)
     {
         if (m.Endpoint is { } ep && await Up(ep + "/models", ct)) return (ep, m.ServeName);
 
@@ -313,7 +315,8 @@ public sealed class LocalRuntime : IDisposable
         if (m.Path is null)
             throw new InvalidOperationException($"{m.Source} isn't serving {m.Name} any more. Open {m.Source} and start its server, then ask again.");
 
-        if (llama is { HasExited: false } && llamaModel == m.Path && llamaEndpoint is { } running) return (running, "booth-local");
+        slots = Math.Clamp(slots, 1, 16);
+        if (llama is { HasExited: false } && llamaModel == m.Path && llamaSlots >= slots && llamaEndpoint is { } running) return (running, "booth-local");
         StopLlama();
         // A model Booth downloaded itself comes with its engine: fetch llama.cpp if that part didn't finish.
         if (LocalAI.FindProgram("llama-server") is null && m.Source == "Booth")
@@ -323,9 +326,12 @@ public sealed class LocalRuntime : IDisposable
                          $"Booth found {m.Name} ({m.Source}) but nothing to run it with. Open {(m.Source == "LM Studio" ? "LM Studio and start its server" : "LM Studio or Ollama")}, or install llama.cpp (llama-server), then ask again.");
         var port = FreePort();
         status?.Invoke($"Loading {m.Name}");
-        llama = Start(server, ["--model", m.Path, "--host", "127.0.0.1", "--port", port.ToString(), "--ctx-size", "8192", "--n-gpu-layers", "99", "--jinja"]);
+        string[] args = ["--model", m.Path, "--host", "127.0.0.1", "--port", port.ToString(), "--ctx-size", Math.Max(8192, slots * 1536).ToString(), "--n-gpu-layers", "99", "--jinja"];
+        if (slots > 1) args = [.. args, "--parallel", slots.ToString()];
+        llama = Start(server, args);
         await WaitAsync($"http://127.0.0.1:{port}/health", TimeSpan.FromMinutes(3), llama, ct);
         llamaModel = m.Path;
+        llamaSlots = slots;
         llamaEndpoint = $"http://127.0.0.1:{port}/v1";
         return (llamaEndpoint, "booth-local");
     }
@@ -384,11 +390,15 @@ public sealed class LocalRuntime : IDisposable
         return port;
     }
 
+    /// The llama-server Booth started, if any: the speed test reads its memory.
+    public Process? Server => llama is { HasExited: false } ? llama : null;
+
     void StopLlama()
     {
         Kill(llama);
         llama = null;
         llamaModel = null;
+        llamaSlots = 1;
         llamaEndpoint = null;
     }
 

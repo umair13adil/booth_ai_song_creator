@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Booth.App;
 
-public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown, Soundtrack, Tune, Acapella }
+public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown, Soundtrack, Tune, Acapella, Orchestra }
 public enum Sheet { None, Sound, Vocal, Settings, Confirm, Lyrics, Memory }
 
 public static class BoothColors
@@ -359,6 +359,7 @@ public sealed partial class MainViewModel : ObservableObject
         InitSoundtrack();
         InitTune();
         InitAcapella();
+        InitOrchestra();
         ConfigureEngine();
         RefreshSongs();
         FillStart();
@@ -401,7 +402,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsGuide => Screen == Screen.Guide;
     public bool IsJam => Screen == Screen.Jam;
     /// Record, Guide, Studio and Sound check share the song header.
-    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown && !IsSoundtrack && !IsTune && !IsAcapella;
+    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown && !IsSoundtrack && !IsTune && !IsAcapella && !IsOrchestra;
     /// Live jamming (its own screen and audio).
     public JamViewModel Jam { get; }
     public bool HasSheet => Sheet is not (Sheet.None or Sheet.Confirm);
@@ -803,6 +804,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (StartMode == "acapella")
         {
             ShowAcapella();
+            return;
+        }
+        if (StartMode == "orchestra")
+        {
+            ShowOrchestra();
             return;
         }
         if (StartMode == "score")
@@ -1729,6 +1735,7 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsArdourPort = Settings.ArdourPort;
         SettingsLibrary = Settings.LibraryRoot;
         SettingsPreviews = Settings.RenderPreviews;
+        SettingsLabs = Settings.Labs;
         SettingsBaseUrl = Settings.BaseUrl ?? "";
         SettingsProvider = LlmProvider.Find(Settings.Provider);
         OnSettingsProviderChanged(SettingsProvider);
@@ -1791,6 +1798,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.ArdourPort = SettingsArdourPort;
         Settings.LibraryRoot = string.IsNullOrWhiteSpace(SettingsLibrary) ? Library.DefaultRoot : SettingsLibrary.Trim();
         Settings.RenderPreviews = SettingsPreviews;
+        if (Settings.Labs != SettingsLabs) { Settings.Labs = SettingsLabs; FillStartGroups(); }
         StoreAiForm();
         Settings.MonthlyTokens = (long)Math.Max(0, SettingsBudgetK ?? 0) * 1000;
         Settings.ConfirmAboveTokens = (long)Math.Max(0, SettingsConfirmK ?? 0) * 1000;

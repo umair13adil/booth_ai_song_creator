@@ -20,6 +20,8 @@ public sealed class Settings
     public int ArdourPort { get; set; } = 4820;
     public string LibraryRoot { get; set; } = Library.DefaultRoot;
     public bool RenderPreviews { get; set; } = true;
+    /// Labs: features still being tried out (Realtime Orchestra). Off until the person turns it on in Settings.
+    public bool Labs { get; set; }
     /// Play the song in FL Studio itself when it is open there. Does nothing until both MIDI ports exist (see README).
     public bool FlLivePlay { get; set; } = true;
     public string FlMidiPort { get; set; } = "Booth";

@@ -1,0 +1,84 @@
+namespace Booth.Core.Orchestra;
+
+/// Writes an idiomatic phrase for an instrument with no AI at all. It is each agent's reflex: the phrase the band
+/// plays when the model is late, gave something unreadable, or isn't there. Repeating ostinatos are at home in
+/// this style, so the fallback sounds like a choice, not a failure.
+public static class RuleWriter
+{
+    public static Phrase Write(Instrument instrument, int bars, int energy, PartRole role, bool holdsMotif, int[] motif, int seed)
+    {
+        if (role == PartRole.Rest) return new Phrase { Bars = bars, Rhythm = new string('.', bars * 16), Degrees = [], Dynamic = 0 };
+        var e = Math.Clamp(energy, 0, 10);
+        var dyn = Math.Clamp(0.35 + e * 0.06, 0.3, 0.95);
+        var (rhythm, degrees, octave) = instrument switch
+        {
+            Instrument.Strings => Strings(bars, e, seed),
+            Instrument.Brass => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: true, instrument) : Swells(bars, e),
+            Instrument.Percussion => Percussion(bars, e, seed),
+            Instrument.Synth => Synth(bars, e, seed),
+            _ => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: e > 3, instrument) : PianoBed(bars),
+        };
+        return new Phrase { Bars = bars, Rhythm = rhythm, Degrees = degrees, Octave = octave, Dynamic = dyn, Articulation = "normal" };
+    }
+
+    static string Repeat(string bar, int bars) => string.Concat(Enumerable.Repeat(bar, bars));
+
+    static (string, int[], int) Strings(int bars, int e, int seed)
+    {
+        if (e <= 2) return (Repeat("x---------------", bars), [1, 5, 3, 1], 3);
+        if (e <= 5) return (Repeat("x.x.x.x.x.x.x.x.", bars), seed % 2 == 0 ? [1, 1, 5, 1, 1, 1, 6, 5] : [1, 1, 5, 1, 3, 1, 5, 1], 3);
+        // The driving 16ths of a hybrid score: root pedal with a moving upper note.
+        int[][] cells = [[1, 1, 5, 1, 1, 1, 6, 1], [1, 1, 5, 1, 3, 1, 5, 1], [1, 8, 5, 8, 1, 8, 6, 8]];
+        var cell = cells[seed % 3];
+        return (Repeat("xxxxxxxxxxxxxxxx", bars), cell, e >= 8 ? 3 : 2);
+    }
+
+    static (string, int[], int) Swells(int bars, int e)
+    {
+        if (e <= 3) return (Repeat(".......x-------.", bars), [1, 5], 2);
+        return (Repeat("X-------x-------", bars), [1, 5, 1, 3], 2);
+    }
+
+    static (string, int[], int) MotifLine(int bars, int[] motif, bool slow, Instrument i)
+    {
+        var m = motif.Length > 0 ? motif : [1, 5, 4, 3];
+        // Motif degrees are of the key; played over the tonic chord they stay as they are. Long notes when slow.
+        var perNote = slow ? 8 : 4;
+        var steps = bars * 16;
+        var sb = new System.Text.StringBuilder();
+        var count = 0;
+        while (sb.Length < steps)
+        {
+            if (count < m.Length) { sb.Append(count == 0 ? 'X' : 'x'); sb.Append('-', perNote - 1); count++; }
+            else sb.Append('.');
+        }
+        return (sb.ToString()[..steps], m, i.HomeOctave() + (i == Instrument.Brass ? 1 : 0));
+    }
+
+    static (string, int[], int) PianoBed(int bars) => (Repeat("x.......x.......", bars), [1, 5, 3, 5], 4);
+
+    static (string, int[], int) Percussion(int bars, int e, int seed)
+    {
+        string bar = e switch
+        {
+            <= 3 => "x...............",
+            <= 5 => "X.......x.......",
+            <= 7 => seed % 2 == 0 ? "X.....x.X.......": "X.......X..x.x..",
+            _ => "X..xX..xX.xxX.xx",
+        };
+        var rhythm = Repeat(bar, Math.Max(1, bars - 1));
+        // The last bar of a phrase carries a fill when it's loud enough.
+        rhythm += bars > 1 ? (e >= 6 ? "X.x.x.xxX.xxxxxx" : bar) : "";
+        var hits = rhythm.Count(c => c is 'x' or 'X');
+        var drums = Enumerable.Range(0, hits).Select(i => i % 4 == 0 ? Drums.TaikoLow : i % 4 == 2 ? Drums.TaikoHigh : e >= 7 ? Drums.Toms : Drums.TaikoHigh).ToArray();
+        if (e >= 8 && drums.Length > 0) drums[0] = Drums.Swell;
+        return (rhythm, drums, 2);
+    }
+
+    static (string, int[], int) Synth(int bars, int e, int seed)
+    {
+        if (e <= 3) return (Repeat("x---------------", bars), [1], 1);
+        if (e <= 6) return (Repeat("x.x.x.x.x.x.x.x.", bars), [1], 1);
+        return (Repeat(seed % 2 == 0 ? "x.xxx.xxx.xxx.xx" : "xxxxxxxxxxxxxxxx", bars), [1, 1, 1, 8], 1);
+    }
+}

@@ -685,6 +685,33 @@ dotnet run --project tools\Booth.FlProbe -- e2e C:\temp\booth-e2e Lofi Rnb Balla
 each part alone and prints the length and RMS level for each bar, so a silent or missing part shows up.
 Last checked with FL Studio 2024 (24.1.1.4285): the first five genres render, and every part plays.
 
+## Realtime Orchestra (Labs)
+
+Turn on **Settings › Labs** and a **Realtime Orchestra** tile appears under *Make the music first*. You decide what to compose
+(a cinematic style, key, tempo, length and what it's for), a Maestro plans the piece, and a band of five players plays it live:
+strings, low brass, percussion, a hybrid synth and piano. Each player is its own small AI agent on this PC; you conduct.
+
+* **How it stays live:** the agents never make sound. Each writes its next 4 bars (a rhythm and scale degrees over the
+  chords) one or two phrases ahead onto a shared score board, and Booth's own synth plays the board on the audio clock. A late
+  or unreadable answer is covered by that player's built-in part, so the music never stops.
+* **A swarm, not a chain of command:** every agent reads what the others just played. They thin out when the band is busy,
+  hand the motif to each other, leave room for an answer, and two agents pushing the same way lift the next section.
+* **One shared model:** all agents use the model picked under Ask Booth, loaded once in llama-server with a slot per agent.
+  With no model picked, the band plays its built-in parts.
+* **Conducting:** per player mute, solo, loudness and cues (enter, rest, take the motif, swell, accent); an energy fader;
+  next section, go to the climax, a big hit for the whole band. A spectrogram behind the stage shows which instrument owns
+  which frequencies.
+* **Keep it:** save the performance as a WAV and as a MIDI file with a track per instrument, to play with your own libraries in
+  FL Studio.
+
+The code is in `src/Booth.Core/Orchestra`. `tools/Booth.OrchestraProbe` is the speed test: it plays a whole piece in real time
+against a local model and reports each agent's answer time, how often the built-in parts had to cover, and the model's memory.
+
+```powershell
+dotnet run --project tools/Booth.OrchestraProbe -- models
+dotnet run --project tools/Booth.OrchestraProbe -- speed --model qwen3 --out C:\temp\orchestra
+```
+
 ## Settings
 
 `%APPDATA%\Booth\settings.json` ([elsewhere](STORE.md#how-the-store-version-differs) in the Store version): engine (`flstudio` or `ardour`), FL64.exe path (found in Program Files when empty),

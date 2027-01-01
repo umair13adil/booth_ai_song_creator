@@ -34,6 +34,7 @@ public sealed class TileArt(string paper = "", string coral = "", string lilac =
         "sheet" => new("M6,5 H28 V43 H6 Z M12,14 H22 M12,21 H22 M12,28 H18", lilac: "M40,34 V14 L45,18 M40,34 A3.5,3.5 0 1 1 33,34 A3.5,3.5 0 1 1 40,34"),   // a page that turns into music
         "compose" => new("M6,6 V42 H43", lilac: "M12,32 H20 V36 H12 Z M18,23 H28 V27 H18 Z M27,14 H34 V18 H27 Z M34,23 H42 V27 H34 Z"),   // notes on a grid
         "breakdown" => new("M7,10 V18 M13,6 V22 M19,11 V17 M25,4 V24 M31,9 V19 M37,6 V22 M42,12 V16", lilac: "M7,30 H20 M27,30 H42 M7,36 H31 M38,36 H42 M7,42 H13 M20,42 H42"),   // one track, pulled apart into layers
+        "orchestra" => new("M6,40 H42 M10,40 V30 M18,40 V26 M26,40 V30 M34,40 V24", coral: "M38,5 L24,19", lilac: "M8,20 A4,4 0 1 1 16,20 A4,4 0 1 1 8,20 M20,14 A4,4 0 1 1 28,14 A4,4 0 1 1 20,14 M32,18 A4,4 0 1 1 40,18 A4,4 0 1 1 32,18"),   // a baton over a band
         "score" => new("M24,25 C19,21 12,21 6,23 V43 C12,41 19,41 24,45 C29,41 36,41 42,43 V23 C36,21 29,21 24,25 V45", lilac: "M21,14 V5 L33,3 V12 M21,14 A2.5,2.5 0 1 1 16,14 A2.5,2.5 0 1 1 21,14 M33,12 A2.5,2.5 0 1 1 28,12 A2.5,2.5 0 1 1 33,12"),   // music rising from a book
         _ => throw new ArgumentOutOfRangeException(nameof(id), id, "This way to start has no picture yet: add one in TileArt.For."),
     };
@@ -52,7 +53,10 @@ public sealed partial class MainViewModel
 {
     public IReadOnlyList<StartGroup> StartGroups { get; private set; } = [];
 
-    void InitStart()
+    void InitStart() => FillStartGroups();
+
+    /// Builds the tiles. Called again when Labs is turned on or off in Settings.
+    void FillStartGroups()
     {
         static StartModeItem Tile(string id, string title, string line, string text, bool studio = true) => new(new(id, title, line, text, studio));
         StartGroups =
@@ -78,9 +82,12 @@ public sealed partial class MainViewModel
                 Tile("compose", "Compose a song first", "Pick a style and shape it", "No vocal yet? Pick a style or a template, shape the song and hear it as you go. Then sing on it, take it to the studio, or export it for a producer.", studio: false),
                 Tile("breakdown", "Break down a track", "Hear how a song is built", "Drop in a finished song. Booth takes it apart like a DJ (tempo, key, parts, drums, bass) and writes a new instrumental with the same shape and feel. Inspiration, not a copy.", studio: false),
                 Tile("score", "Score a story or game", "Scenes into a soundtrack", "Drop in a script, book, story or game levels (PDF, EPUB, Word, Excel, JSON). Booth reads the feeling of every scene and writes the soundtrack, with themes for the main characters, ready to export as a production kit.", studio: false),
+                .. Settings.Labs ? [Tile("orchestra", "Realtime Orchestra", "Labs: conduct an AI band", "Pick a cinematic style and Booth's orchestra plays it live: strings, brass, drums, synth and piano, each played by its own small AI on this PC. Take the baton and steer it as it plays. Works offline.", studio: false)] : Array.Empty<StartModeItem>(),
             ]),
         ];
+        StartModes.Clear();
         foreach (var t in StartGroups.SelectMany(g => g.Items)) StartModes.Add(t);
+        OnPropertyChanged(nameof(StartGroups));
     }
 
     // ---------- one click ----------

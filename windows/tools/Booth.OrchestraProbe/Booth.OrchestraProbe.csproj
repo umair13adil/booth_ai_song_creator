@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Developer tool: the Realtime Orchestra speed test. Runs the whole band against a local model in real time and
+       reports how fast the agents answer, how often the reflex had to cover, and how much memory the model used.
+       Run: dotnet run project tools\Booth.OrchestraProbe, then the arguments (see Program.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Booth.Core\Booth.Core.csproj" />
+  </ItemGroup>
+
+</Project>
