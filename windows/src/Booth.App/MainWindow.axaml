@@ -39,7 +39,7 @@
     <!-- Extract a vocal: its own screen, no music program needed -->
     <Panel IsVisible="{Binding IsAcapella}"><v:AcapellaView DataContext="{Binding Acapella}"/></Panel>
 
-    <!-- Realtime Orchestra (Labs): its own screen, a band of local AI agents the singer conducts -->
+    <!-- Realtime Orchestra: its own screen, a band of local AI agents the singer conducts -->
     <Panel IsVisible="{Binding IsOrchestra}"><v:OrchestraView DataContext="{Binding Orchestra}"/></Panel>
 
     <!-- Score a story or game: its own screen, on Booth's own band, no music program needed -->

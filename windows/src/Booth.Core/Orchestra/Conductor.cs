@@ -13,7 +13,8 @@ public sealed class AgentStats
 /// Runs the swarm. It keeps every instrument's phrases written one or two phrases ahead of the music, asks the
 /// agents in parallel (the model server has a slot for each), and puts a fallback phrase on the board whenever an
 /// answer is late or unreadable. Steady parts (strings, drums, synth) repeat a good phrase instead of asking again
-/// when nothing has changed, which roughly halves the model's work.
+/// when nothing has changed, which roughly halves the model's work. With the full orchestra, players share the
+/// model's slots (see LocalOrchestraAgents.Slots), so memory stays the same however many play.
 public sealed class Conductor : IDisposable
 {
     readonly ScoreBoard board;
@@ -24,6 +25,17 @@ public sealed class Conductor : IDisposable
     readonly CancellationTokenSource cts = new();
     readonly Dictionary<Instrument, AgentStats> stats;
     int seed = 1;
+    readonly Queue<double> recent = new();
+
+    /// How long one phrase lasts, in seconds.
+    double PhraseSeconds => board.Plan.Brief.BarSeconds * board.PhraseBars;
+
+    /// The model answers slower than the music needs: only the lead and the motif holder keep asking; the others
+    /// repeat their last phrase, the way a section holds a figure while the soloist plays.
+    public bool Slow { get { lock (gate) return recent.Count >= 3 && recent.Average() > PhraseSeconds * lookahead * 0.8; } }
+
+    /// The recent mean answer time, in seconds.
+    public double RecentSeconds { get { lock (gate) return recent.Count == 0 ? 0 : recent.Average(); } }
 
     /// A phrase went on the board (from any thread).
     public event Action<BoardPhrase>? Wrote;
@@ -96,6 +108,7 @@ public sealed class Conductor : IDisposable
             }
             if (writer is null) { Fallback(i, start, late: false); return; }
             if (TryRepeat(i, start, bars, energy, role)) return;
+            if (Slow && role != PartRole.Lead && board.MotifHolder != i && TryHold(i, start, bars, energy, role)) return;
 
             AgentStats s;
             lock (gate) { s = stats[i]; s.Status = "writing"; }
@@ -104,6 +117,8 @@ public sealed class Conductor : IDisposable
             lock (gate)
             {
                 s.Calls++;
+                recent.Enqueue(answer.Seconds);
+                while (recent.Count > 8) recent.Dequeue();
                 s.Seconds += answer.Seconds;
                 s.MaxSeconds = Math.Max(s.MaxSeconds, answer.Seconds);
                 s.TokensOut += answer.TokensOut;
@@ -120,11 +135,22 @@ public sealed class Conductor : IDisposable
     /// Steady parts repeat their last agent phrase when the section, energy and role haven't changed, every other phrase.
     bool TryRepeat(Instrument i, int start, int bars, int energy, PartRole role)
     {
-        if (i is not (Instrument.Strings or Instrument.Percussion or Instrument.Synth)) return false;
+        if (i is not (Instrument.Strings or Instrument.Percussion or Instrument.Synth or Instrument.LowStrings or Instrument.Timpani or Instrument.Harp or Instrument.Choir)) return false;
         if ((start - 1) / board.PhraseBars % 2 == 0) return false;
         var last = board.LastBefore(i, start);
         if (last is null || last.Source != PhraseSource.Agent || last.Checked.Phrase.Bars != bars) return false;
         if (board.Plan.At(last.StartBar).Index != board.Plan.At(start).Index || board.EnergyAt(last.StartBar) != energy) return false;
+        var c = PhraseChecker.Check(last.Checked.Phrase with { Signals = new() }, i, bars, energy, role);
+        if (c is null) return false;
+        Put(i, start, c, PhraseSource.Repeat);
+        return true;
+    }
+
+    /// Holds the last phrase (agent-written or held) when the model is slow.
+    bool TryHold(Instrument i, int start, int bars, int energy, PartRole role)
+    {
+        var last = board.LastBefore(i, start);
+        if (last is null || last.Source == PhraseSource.Fallback || last.Checked.Phrase.Bars != bars || last.Checked.Hits == 0) return false;
         var c = PhraseChecker.Check(last.Checked.Phrase with { Signals = new() }, i, bars, energy, role);
         if (c is null) return false;
         Put(i, start, c, PhraseSource.Repeat);

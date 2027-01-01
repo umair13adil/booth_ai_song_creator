@@ -1735,7 +1735,6 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsArdourPort = Settings.ArdourPort;
         SettingsLibrary = Settings.LibraryRoot;
         SettingsPreviews = Settings.RenderPreviews;
-        SettingsLabs = Settings.Labs;
         SettingsBaseUrl = Settings.BaseUrl ?? "";
         SettingsProvider = LlmProvider.Find(Settings.Provider);
         OnSettingsProviderChanged(SettingsProvider);
@@ -1798,7 +1797,6 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.ArdourPort = SettingsArdourPort;
         Settings.LibraryRoot = string.IsNullOrWhiteSpace(SettingsLibrary) ? Library.DefaultRoot : SettingsLibrary.Trim();
         Settings.RenderPreviews = SettingsPreviews;
-        if (Settings.Labs != SettingsLabs) { Settings.Labs = SettingsLabs; FillStartGroups(); }
         StoreAiForm();
         Settings.MonthlyTokens = (long)Math.Max(0, SettingsBudgetK ?? 0) * 1000;
         Settings.ConfirmAboveTokens = (long)Math.Max(0, SettingsConfirmK ?? 0) * 1000;

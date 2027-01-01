@@ -140,12 +140,6 @@
                    Text="Before every ask Booth checks if it can do it itself for free (play, undo, louder drums, mute bass, one-tap changes, what key or chords), and asks you first before a redo, a repeated ask or a big one."/>
         <Button Classes="md" Content="Clear usage history" Command="{Binding ClearUsageCommand}" HorizontalAlignment="Left"/>
 
-        <!-- Labs -->
-        <TextBlock Classes="eyebrow" Text="LABS" Margin="0,14,0,0"/>
-        <CheckBox IsChecked="{Binding SettingsLabs}" Content="Try features that are still being built (Realtime Orchestra on the start screen)"/>
-        <TextBlock Classes="haze" FontSize="12" TextWrapping="Wrap"
-                   Text="Realtime Orchestra plays a film-score band live, each instrument written by a small AI on this PC. It works best with a local model picked under Ask Booth and 16 GB of memory; without one the band plays its own parts."/>
-
         <!-- Walkthroughs -->
         <TextBlock Classes="eyebrow" Text="WALKTHROUGHS" Margin="0,14,0,0"/>
         <CheckBox IsChecked="{Binding Tours.Enabled}" Content="Show a short walkthrough the first time I use a feature"/>

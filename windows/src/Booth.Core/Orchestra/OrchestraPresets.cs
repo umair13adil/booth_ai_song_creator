@@ -2,17 +2,18 @@ using Booth.Core.Music;
 
 namespace Booth.Core.Orchestra;
 
-// What each part sounds like in a style, and the ready-made briefs. The five roles stay the same in every style
-// (a driving part, a big low part, drums, a bed, a lead), so the agents, the board and the controls don't change:
-// only the sound and the name of each player do.
+// What each part sounds like in a style, and the ready-made briefs. The players' jobs stay the same in every style
+// (a driving part, a big low part, drums, a bed, a lead, and the rest of the orchestra), so the agents, the board and
+// the controls don't change: only the sound and the name of some players do.
 
 public enum StringsVoice { Bowed, Pizzicato }
 public enum LeadVoice { Piano, Gayageum, Harmonium }
 public enum DrumsVoice { Taiko, Janggu, Dhol }
 public enum BedVoice { Pulse, Drone }
+public enum WindsVoice { Orchestral, Daegeum, Bansuri }
 
-/// The sounds a style plays its five parts with.
-public sealed record OrchestraPalette(StringsVoice Strings, LeadVoice Lead, DrumsVoice Drums, BedVoice Bed)
+/// The sounds a style plays its parts with.
+public sealed record OrchestraPalette(StringsVoice Strings, LeadVoice Lead, DrumsVoice Drums, BedVoice Bed, WindsVoice Winds = WindsVoice.Orchestral)
 {
     public static readonly OrchestraPalette Hybrid = new(StringsVoice.Bowed, LeadVoice.Piano, DrumsVoice.Taiko, BedVoice.Pulse);
 
@@ -20,8 +21,8 @@ public sealed record OrchestraPalette(StringsVoice Strings, LeadVoice Lead, Drum
     {
         OrchestraStyle.KDramaBallad => new(StringsVoice.Bowed, LeadVoice.Piano, DrumsVoice.Taiko, BedVoice.Drone),
         OrchestraStyle.KoreanThriller => new(StringsVoice.Pizzicato, LeadVoice.Piano, DrumsVoice.Taiko, BedVoice.Pulse),
-        OrchestraStyle.GugakFusion => new(StringsVoice.Bowed, LeadVoice.Gayageum, DrumsVoice.Janggu, BedVoice.Drone),
-        OrchestraStyle.SufiEpic => new(StringsVoice.Bowed, LeadVoice.Harmonium, DrumsVoice.Dhol, BedVoice.Drone),
+        OrchestraStyle.GugakFusion => new(StringsVoice.Bowed, LeadVoice.Gayageum, DrumsVoice.Janggu, BedVoice.Drone, WindsVoice.Daegeum),
+        OrchestraStyle.SufiEpic => new(StringsVoice.Bowed, LeadVoice.Harmonium, DrumsVoice.Dhol, BedVoice.Drone, WindsVoice.Bansuri),
         _ => Hybrid,
     };
 
@@ -31,6 +32,8 @@ public sealed record OrchestraPalette(StringsVoice Strings, LeadVoice Lead, Drum
         Instrument.Piano => Lead switch { LeadVoice.Gayageum => "Gayageum", LeadVoice.Harmonium => "Harmonium", _ => "Piano" },
         Instrument.Percussion => Drums switch { DrumsVoice.Janggu => "Janggu", DrumsVoice.Dhol => "Dhol", _ => "Percussion" },
         Instrument.Synth => Bed == BedVoice.Drone ? "Drone" : "Hybrid synth",
+        Instrument.Woodwinds => Winds switch { WindsVoice.Daegeum => "Daegeum", WindsVoice.Bansuri => "Bansuri", _ => "Woodwinds" },
+        Instrument.Choir when Winds == WindsVoice.Bansuri => "Chorus",
         _ => i.Title(),
     };
 
@@ -43,6 +46,9 @@ public sealed record OrchestraPalette(StringsVoice Strings, LeadVoice Lead, Drum
         Instrument.Percussion when Drums == DrumsVoice.Janggu => "the janggu, the Korean hourglass drum: 1 is the deep kung side, 2 the sharp deok side, in flowing dance rhythms",
         Instrument.Percussion when Drums == DrumsVoice.Dhol => "the dhol: 1 is the deep dagga side, 2 the bright tilli side; steady at first, then driving and ecstatic",
         Instrument.Synth when Bed == BedVoice.Drone => "a warm drone: long held roots and fifths under everything, a slow change at most once a section",
+        Instrument.Woodwinds when Winds == WindsVoice.Daegeum => "the daegeum, a Korean bamboo flute: breathy long notes with slow bends that answer the melody",
+        Instrument.Woodwinds when Winds == WindsVoice.Bansuri => "the bansuri, a bamboo flute: ornamented lines around the melody that soar at the peak",
+        Instrument.Choir when Winds == WindsVoice.Bansuri => "the chorus: long sung refrains that answer the lead and lift the dhamaal",
         _ => i.Job(),
     };
 
@@ -52,6 +58,12 @@ public sealed record OrchestraPalette(StringsVoice Strings, LeadVoice Lead, Drum
         Instrument.Brass => "Motif and swells",
         Instrument.Percussion => Drums switch { DrumsVoice.Janggu => "Dance rhythms", DrumsVoice.Dhol => "Dhamaal beat", _ => "Taiko and toms" },
         Instrument.Synth => Bed == BedVoice.Drone ? "Held drone" : "Pulse and low hits",
+        Instrument.LowStrings => "Low foundation",
+        Instrument.Horns => "Warm chords",
+        Instrument.Woodwinds => Winds == WindsVoice.Orchestral ? "High figures" : "Breathy answers",
+        Instrument.Timpani => "Rolls and hits",
+        Instrument.Harp => "Arpeggios",
+        Instrument.Choir => Winds == WindsVoice.Bansuri ? "Sung refrain" : "Big sung chords",
         _ => Lead switch { LeadVoice.Gayageum => "Pentatonic melody", LeadVoice.Harmonium => "Sung melody", _ => "Quiet motif" },
     };
 
@@ -62,6 +74,8 @@ public sealed record OrchestraPalette(StringsVoice Strings, LeadVoice Lead, Drum
         Instrument.Piano when Lead == LeadVoice.Gayageum => 107,
         Instrument.Piano when Lead == LeadVoice.Harmonium => 20,
         Instrument.Synth when Bed == BedVoice.Drone => 89,
+        Instrument.Woodwinds when Winds == WindsVoice.Daegeum => 77,
+        Instrument.Woodwinds when Winds == WindsVoice.Bansuri => 72,
         _ => i.Program(),
     };
 }

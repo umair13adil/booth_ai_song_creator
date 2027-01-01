@@ -34,13 +34,13 @@ public static class OrchestraPrompts
         Each turn you write only your next phrase, as JSON. A synth plays it; you never make sound.
         Rhythm: 16 steps per bar, bars joined with no spaces. 'x' = a note, 'X' = an accented note, '-' = hold the note before, '.' = rest.
         Degrees: one number per 'x' or 'X', counted from the chord's root: 1 root, 3 third, 5 fifth, 8 root an octave up, 2 4 6 7 passing notes.
-        {(i == Instrument.Percussion ? $"For percussion the degrees are drums: 1 the low {p.Title(i).ToLowerInvariant()} stroke, 2 the high stroke, 3 a fill stroke, 4 an ensemble hit, 5 a cymbal swell." : "")}
+        {(i.IsDrums() ? $"For percussion the degrees are drums: 1 the low {p.Title(i).ToLowerInvariant()} stroke, 2 the high stroke, 3 a fill stroke, 4 an ensemble hit, 5 a cymbal swell." : "")}
         Octave: 1 to 5 (4 is middle C). Dynamic: 0.1 soft to 1.0 full.
         Play as part of a band: listen to what the others just played. Leave room when others are busy, fill in when the band is thin.
         Match the energy: low energy means few, long notes; high energy means driving repeated notes.
         Repeating a strong figure is good in this style. Change it a little each phrase.
         Signals (optional): offer_motif names the instrument you hand the motif to; answer_me names who may answer in your gaps; push_energy is -1, 0 or 1.
-        Instruments (use these names in signals): strings, brass, percussion, synth, piano.
+        Instruments (use these names in signals): {string.Join(", ", InstrumentInfo.All.Select(x => x.Id()))}.
         """;
     }
 
@@ -92,9 +92,10 @@ public static class OrchestraPrompts
     }
 
     public const string MaestroSystem = """
-        You are the Maestro of a small AI film-score orchestra: strings, brass, percussion, synth and piano.
+        You are the Maestro of an AI film-score orchestra: strings, cellos and basses, horns, low brass, woodwinds, timpani, percussion, harp, choir, a hybrid synth and a piano (or the style's own lead).
         The person gives you a brief. Plan the piece as JSON: its sections, in order.
-        Each section: a short name, its length in bars (a multiple of 4), its energy 0 to 10, its chords (one scale degree 1 to 7 per bar of the key's own chords), and which instruments lead and which rest.
+        Each section: a short name, its length in bars (a multiple of 4), its energy 0 to 10, its chords (one scale degree 1 to 7 per bar of the key's own chords), and which instruments lead and which rest. Players you don't name follow the style's usual parts for that energy.
+        Leave most players resting when it is quiet; bring the whole orchestra in only at the peak.
         Shape the energy like a film cue: start low, build in steps, one clear peak, then release.
         Slow harmony suits this style: the same chord for one or two bars. Minor keys like i VI III VII; major keys like I V vi IV.
         The motif: 3 to 6 scale degrees of the key (1 is the tonic), simple and singable.
@@ -158,7 +159,8 @@ public static class OrchestraPrompts
                 var energy = Math.Clamp((int)Math.Round(s["energy"]?.GetValue<double>() ?? 5), 0, 10);
                 var lead = Names(s["lead"]);
                 var rest = Names(s["rest"]);
-                var roles = brief.Band.ToDictionary(i => i, i => rest.Contains(i) ? PartRole.Rest : lead.Contains(i) ? PartRole.Lead : PartRole.Support);
+                var usual = RulePlanner.RolesFor(brief.Style, energy, brief.Band);
+                var roles = brief.Band.ToDictionary(i => i, i => rest.Contains(i) ? PartRole.Rest : lead.Contains(i) ? PartRole.Lead : usual[i]);
                 sections.Add(new PlanSection
                 {
                     Name = (s["name"]?.GetValue<string>() ?? $"Part {sections.Count + 1}").Trim(),
@@ -200,8 +202,15 @@ public static class OrchestraPrompts
 
 /// The agents, backed by one llama-server (or any OpenAI-compatible server) on this computer.
 /// Each instrument gets its own slot number, so llama.cpp keeps that agent's instructions cached.
-public sealed class LocalOrchestraAgents(string endpoint, string model, double temperature = 0.8) : IPhraseWriter, IPlanWriter
+public sealed class LocalOrchestraAgents(string endpoint, string model, double temperature = 0.8, int players = LocalOrchestraAgents.MaxPlayerSlots) : IPhraseWriter, IPlanWriter
 {
+    /// Players share at most this many model slots, so memory stays small with the whole orchestra: each slot keeps
+    /// its own cache, and llama-server queues a player whose slot is busy.
+    public const int MaxPlayerSlots = 6;
+
+    /// Slots the server needs for a band: one for the Maestro, and one per player up to MaxPlayerSlots.
+    public static int Slots(int band) => Math.Clamp(band, 1, MaxPlayerSlots) + 1;
+
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
 
     public async Task<AgentAnswer<Phrase>> WriteAsync(Instrument instrument, OrchestraPalette palette, string board, int bars, CancellationToken ct)
@@ -209,8 +218,9 @@ public sealed class LocalOrchestraAgents(string endpoint, string model, double t
         var sw = Stopwatch.StartNew();
         try
         {
-            var (json, use) = await AskAsync(OrchestraPrompts.System(instrument, palette), board, OrchestraPrompts.PhraseSchema(bars),
-                slot: (int)instrument + 1, room: 90 + bars * 60, ct);
+            // "/no_think" keeps Qwen3 from writing its reasoning first, on any server (Ollama ignores the template switch).
+            var (json, use) = await AskAsync(OrchestraPrompts.System(instrument, palette), board + "\n/no_think", OrchestraPrompts.PhraseSchema(bars),
+                slot: 1 + (int)instrument % Math.Clamp(players, 1, MaxPlayerSlots), room: 90 + bars * 60, ct);
             var p = OrchestraPrompts.ParsePhrase(json, bars);
             return new(p, sw.Elapsed.TotalSeconds, (int)use.Output, p is null ? "unreadable answer" : null);
         }
@@ -225,7 +235,7 @@ public sealed class LocalOrchestraAgents(string endpoint, string model, double t
         var sw = Stopwatch.StartNew();
         try
         {
-            var (json, use) = await AskAsync(OrchestraPrompts.MaestroSystem, OrchestraPrompts.PlanPrompt(brief), OrchestraPrompts.PlanSchema(), slot: 0, room: 900, ct);
+            var (json, use) = await AskAsync(OrchestraPrompts.MaestroSystem, OrchestraPrompts.PlanPrompt(brief) + "\n/no_think", OrchestraPrompts.PlanSchema(), slot: 0, room: 900, ct);
             var plan = OrchestraPrompts.ParsePlan(json, brief);
             return new(plan, sw.Elapsed.TotalSeconds, (int)use.Output, plan is null ? "unreadable plan" : null);
         }

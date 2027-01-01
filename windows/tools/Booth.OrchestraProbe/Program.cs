@@ -11,7 +11,7 @@ using Booth.Core.Orchestra;
 //     --model <part of a name>                 which local model (default: the biggest Qwen3 found)
 //     --endpoint <url> --served <name>         use a server that is already running (OpenAI-compatible, on this PC)
 //     --no-model                               the band with reflexes only, for comparison
-//     --style epic|tense|heroic|elegy          default epic
+//     --style epic|tense|heroic|elegy or any style name (KDramaBallad, SufiEpic...)   default epic
 //     --preset "<name>"                        a ready-made brief, such as "Gugak fusion" (overrides style, key, tempo, length)
 //     --bars <n>  --bpm <n>  --phrase <bars>   default 32 bars, the style's tempo, 4-bar phrases
 //     --out <folder>                           where report.txt, plan.json, orchestra.wav and orchestra.mid go
@@ -39,7 +39,12 @@ switch (cmd)
 
 async Task Speed()
 {
-    var style = (Opt("--style") ?? "epic") switch { "tense" => OrchestraStyle.TenseBuild, "heroic" => OrchestraStyle.HeroicRise, "elegy" => OrchestraStyle.Elegy, _ => OrchestraStyle.EpicHybrid };
+    var style = (Opt("--style") ?? "epic").ToLowerInvariant() switch
+    {
+        "tense" => OrchestraStyle.TenseBuild, "heroic" => OrchestraStyle.HeroicRise, "elegy" => OrchestraStyle.Elegy,
+        var s when Enum.TryParse<OrchestraStyle>(s, true, out var named) => named,
+        _ => OrchestraStyle.EpicHybrid,
+    };
     var brief = new OrchestraBrief
     {
         Style = style,
@@ -82,8 +87,8 @@ async Task Speed()
             if (m is null) { Console.WriteLine("No local model found. Download one in Booth (Settings › Ask Booth › On this computer), or pass --endpoint."); return; }
             Say($"Model: {m.Label}");
             var load = Stopwatch.StartNew();
-            (endpoint, model) = await runtime.EnsureAsync(m, s => Console.WriteLine("  " + s), default, slots: brief.Band.Length + 1);
-            Say($"Loaded in {load.Elapsed.TotalSeconds:0.0} s, {brief.Band.Length + 1} slots");
+            (endpoint, model) = await runtime.EnsureAsync(m, s => Console.WriteLine("  " + s), default, slots: LocalOrchestraAgents.Slots(brief.Band.Length));
+            Say($"Loaded in {load.Elapsed.TotalSeconds:0.0} s, {LocalOrchestraAgents.Slots(brief.Band.Length)} slots");
         }
         agents = new LocalOrchestraAgents(endpoint, model);
     }

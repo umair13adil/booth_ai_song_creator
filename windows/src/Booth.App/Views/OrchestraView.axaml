@@ -4,7 +4,7 @@
              xmlns:orch="using:Booth.Core.Orchestra"
              x:Class="Booth.App.Views.OrchestraView"
              x:DataType="app:OrchestraViewModel">
-  <!-- Realtime Orchestra (Labs): you decide what to compose, a band of small AI players on this PC plays it, and you conduct. -->
+  <!-- Realtime Orchestra: you decide what to compose, an orchestra of small AI players on this PC plays it, and you conduct. -->
   <UserControl.Styles>
     <Style Selector="Border.section">
       <Setter Property="Background" Value="{StaticResource Stage}"/>
@@ -17,12 +17,42 @@
       <Setter Property="Background" Value="#2A2436"/>
     </Style>
     <Style Selector="Border.player">
-      <Setter Property="Background" Value="#D91E1A24"/>
+      <Setter Property="Background" Value="#1E1A24"/>
       <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="16"/>
-      <Setter Property="Padding" Value="14,12"/>
-      <Setter Property="Margin" Value="6"/>
+      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="Margin" Value="5"/>
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.35"/></Transitions>
+      </Setter>
+    </Style>
+    <!-- Cue buttons: a baton gesture in a round button; the cue that's waiting to land stays lit -->
+    <Style Selector="Border.baton">
+      <Setter Property="Width" Value="30"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="CornerRadius" Value="15"/>
+      <Setter Property="Background" Value="#2A2436"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line2}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Border.baton Path">
+      <Setter Property="Stroke" Value="{StaticResource Mist}"/>
+    </Style>
+    <Style Selector="Button:pointerover Border.baton">
+      <Setter Property="BorderBrush" Value="{StaticResource Lilac}"/>
+    </Style>
+    <Style Selector="Button:pointerover Border.baton Path">
+      <Setter Property="Stroke" Value="{StaticResource Lilac}"/>
+    </Style>
+    <Style Selector="Button:pressed Border.baton">
+      <Setter Property="RenderTransform" Value="scale(0.9)"/>
+    </Style>
+    <Style Selector="Border.baton.active">
+      <Setter Property="Background" Value="{StaticResource Lilac}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Lilac}"/>
+    </Style>
+    <Style Selector="Border.baton.active Path">
+      <Setter Property="Stroke" Value="{StaticResource Ground}"/>
     </Style>
   </UserControl.Styles>
 
@@ -33,7 +63,6 @@
           <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
         </Button>
         <TextBlock Grid.Column="1" Classes="display" FontSize="26" Text="Realtime Orchestra" Margin="16,0,0,0" VerticalAlignment="Center"/>
-        <Border Grid.Column="2" Classes="chip" Margin="14,2,0,0" VerticalAlignment="Center"><TextBlock Classes="mono" Text="LABS"/></Border>
         <TextBlock Grid.Column="3" Classes="haze" FontSize="15" Text="You decide what to compose. The band plays it. You conduct." Margin="16,4,0,0" VerticalAlignment="Center"/>
       </Grid>
     </Border>
@@ -116,6 +145,7 @@
 
         <TextBlock Classes="mist" FontSize="14" Text="{Binding Busy}" IsVisible="{Binding IsBusy}"/>
         <TextBlock Foreground="{StaticResource Coral}" FontSize="14" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+        <TextBlock Classes="mint" Foreground="{StaticResource Mint}" FontSize="14" TextWrapping="Wrap" Text="{Binding SavedText}" IsVisible="{Binding SavedText, Converter={x:Static ObjectConverters.IsNotNull}}"/>
 
         <!-- 2. The plan, the stage and the podium -->
         <StackPanel IsVisible="{Binding ShowsStage}" Spacing="16">
@@ -153,46 +183,66 @@
             </ItemsControl>
           </ScrollViewer>
 
-          <!-- The stage: one spectrogram behind the five players -->
-          <Panel MinHeight="330">
-            <app:Spectrogram Tap="{Binding Tap}" Running="{Binding IsPlaying}" Opacity="0.9"/>
-            <ItemsControl ItemsSource="{Binding Tiles}" Margin="8">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="app:InstrumentTile">
-                  <Border Classes="player" Opacity="{Binding Opacity}">
-                    <StackPanel Spacing="8">
-                      <Panel Height="76">
-                        <Ellipse Width="72" Height="72" Fill="{Binding Color}" Opacity="{Binding Glow}" HorizontalAlignment="Center">
-                          <Ellipse.Effect><BlurEffect Radius="18"/></Ellipse.Effect>
-                        </Ellipse>
-                        <Path Data="{Binding Icon}" Stroke="{Binding Color}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
-                              Width="46" Height="46" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
-                              RenderTransform="{Binding IconTransform}" RenderTransformOrigin="50%,50%"/>
-                      </Panel>
-                      <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                      <TextBlock Classes="haze" FontSize="12" Text="{Binding Job}" HorizontalAlignment="Center"/>
-                      <app:ActivityMeter Width="80" Height="12" Level="{Binding Meter}" Fill="{Binding Color}" HorizontalAlignment="Center"/>
-                      <TextBlock Classes="mist" FontSize="12" Text="{Binding Status}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                      <Border Classes="chip" HorizontalAlignment="Center" IsVisible="{Binding HoldsMotif}"><TextBlock Classes="mono" Text="♪ motif"/></Border>
-                      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                        <Button Classes="sm" Classes.on="{Binding Muted}" Content="{Binding MuteLabel}" Command="{Binding ToggleMuteCommand}"/>
-                        <Button Classes="sm" Classes.on="{Binding Soloed}" Content="{Binding SoloLabel}" Command="{Binding ToggleSoloCommand}"/>
-                      </StackPanel>
-                      <Slider Classes="lilac" Minimum="0" Maximum="1.5" Value="{Binding Dynamic}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="How loud this player is"/>
-                      <WrapPanel HorizontalAlignment="Center" IsVisible="{Binding $parent[UserControl].((app:OrchestraViewModel)DataContext).IsPlaying}">
-                        <Button Classes="sm" Margin="2" Content="Enter" Command="{Binding CueCommand}" CommandParameter="Enter" ToolTip.Tip="Bring this player in from the next phrase"/>
-                        <Button Classes="sm" Margin="2" Content="Rest" Command="{Binding CueCommand}" CommandParameter="Rest" ToolTip.Tip="Let this player rest from the next bar"/>
-                        <Button Classes="sm" Margin="2" Content="Motif" Command="{Binding CueCommand}" CommandParameter="TakeMotif" ToolTip.Tip="Hand the motif to this player"/>
-                        <Button Classes="sm" Margin="2" Content="Swell" Command="{Binding CueCommand}" CommandParameter="Swell" ToolTip.Tip="Grow louder over the next four bars"/>
-                        <Button Classes="sm" Margin="2" Content="Accent" Command="{Binding CueCommand}" CommandParameter="Accent" ToolTip.Tip="A big hit on the next downbeat"/>
-                      </WrapPanel>
+          <!-- The live waveform: every player's sound as it plays, from the real audio -->
+          <app:LiveWaveform Height="170" Tap="{Binding Tap}" Running="{Binding IsPlaying}"/>
+          <TextBlock Classes="mono lilac" FontSize="13" Text="{Binding CueLine}" IsVisible="{Binding CueLine, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+          <TextBlock Foreground="{StaticResource Coral}" FontSize="13" TextWrapping="Wrap" Text="{Binding SlowLine}" IsVisible="{Binding SlowLine, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
+          <!-- The orchestra: dim while resting, an outline that pulses while its AI writes, a glow with every note it plays -->
+          <ItemsControl ItemsSource="{Binding Tiles}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:InstrumentTile">
+                <Border Classes="player" Opacity="{Binding CardOpacity}" ClipToBounds="False">
+                  <Panel>
+                    <Border CornerRadius="14" Background="{Binding Color}" Opacity="{Binding CardTint}"/>
+                    <Border CornerRadius="14" BorderBrush="{Binding Color}" BorderThickness="2" Opacity="{Binding Ring}"/>
+                    <StackPanel Margin="10,9" Spacing="6">
+                      <Grid ColumnDefinitions="Auto,*">
+                        <Panel Width="40" Height="40">
+                          <Ellipse Width="38" Height="38" Fill="{Binding Color}" Opacity="{Binding HaloOpacity}">
+                            <Ellipse.Effect><BlurEffect Radius="12"/></Ellipse.Effect>
+                          </Ellipse>
+                          <Path Data="{Binding Icon}" Stroke="{Binding Color}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
+                                Width="26" Height="26" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                RenderTransform="{Binding IconTransform}" RenderTransformOrigin="50%,50%"/>
+                        </Panel>
+                        <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Spacing="1">
+                          <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Classes="haze" FontSize="11" Text="{Binding Job}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Grid>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="mist" FontSize="11" Text="{Binding StateText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <app:ActivityMeter Grid.Column="1" Width="40" Height="10" Level="{Binding Meter}" Fill="{Binding Color}"/>
+                      </Grid>
+                      <Border Classes="chip" HorizontalAlignment="Left" BorderBrush="{Binding CueBrush}" IsVisible="{Binding HasCueText}">
+                        <TextBlock Classes="mono" FontSize="11" Text="{Binding CueText}" Foreground="{Binding CueBrush}"/>
+                      </Border>
+                      <Border Classes="chip" HorizontalAlignment="Left" IsVisible="{Binding HoldsMotif}"><TextBlock Classes="mono" FontSize="11" Text="♪ motif"/></Border>
+                      <Grid ColumnDefinitions="Auto,Auto,*">
+                        <Button Classes="sm" Classes.on="{Binding Muted}" Content="{Binding MuteLabel}" Command="{Binding ToggleMuteCommand}" MinWidth="28" ToolTip.Tip="Mute this player"/>
+                        <Button Grid.Column="1" Classes="sm" Classes.on="{Binding Soloed}" Content="{Binding SoloLabel}" Command="{Binding ToggleSoloCommand}" MinWidth="28" Margin="4,0,0,0" ToolTip.Tip="Hear only this player"/>
+                        <Slider Grid.Column="2" Classes="lilac" Margin="6,0,0,0" Minimum="0" Maximum="1.5" Value="{Binding Dynamic}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="How loud this player is"/>
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Cues}" IsVisible="{Binding $parent[UserControl].((app:OrchestraViewModel)DataContext).IsPlaying}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="app:CueButton">
+                            <Button Classes="plain" Command="{Binding GiveCommand}" ToolTip.Tip="{Binding Tip}">
+                              <Border Classes="baton" Classes.active="{Binding IsActive}">
+                                <Path Data="{Binding Icon}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="16" Stretch="Uniform"/>
+                              </Border>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
                     </StackPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Panel>
+                  </Panel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
           <!-- Planned: play it -->
           <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsPlanned}">
@@ -226,21 +276,48 @@
                 <Button Classes="lg" Height="50" Padding="20,0" Content="Go to the climax" Command="{Binding ClimaxCommand}"/>
                 <Button Classes="lg lilacline" Height="50" Padding="20,0" Content="Big hit" Command="{Binding HitCommand}" ToolTip.Tip="The whole band hits the next downbeat"/>
               </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="haze" FontSize="13" Text="Save what has played so far:" VerticalAlignment="Center"/>
+                <Button Classes="sm" Content="WAV" Command="{Binding SaveWavCommand}"/>
+                <Button Classes="sm" Content="MP3" Command="{Binding SaveMp3Command}"/>
+                <Button Classes="sm" Content="MIDI" Command="{Binding SaveMidiCommand}"/>
+              </StackPanel>
               <TextBlock Classes="mono" FontSize="14" Text="{Binding BarText}"/>
               <TextBlock Classes="haze" FontSize="12" Text="{Binding AgentsText}"/>
             </StackPanel>
           </Border>
 
-          <!-- Done: keep it -->
-          <StackPanel Spacing="10" IsVisible="{Binding IsDone}">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Button Classes="primary" Height="56" Padding="30,0" Command="{Binding SaveCommand}" IsEnabled="{Binding !IsBusy}">
-                <TextBlock Text="Save WAV and MIDI" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Ground}"/>
+          <!-- Done: keep it, or make a short -->
+          <StackPanel Spacing="12" IsVisible="{Binding IsDone}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="primary" Height="52" Padding="26,0" Command="{Binding SaveWavCommand}" IsEnabled="{Binding !IsBusy}">
+                <TextBlock Text="Save WAV" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Ground}"/>
               </Button>
-              <Button Classes="lg" Height="56" Padding="22,0" Content="Play again" Command="{Binding PlayCommand}"/>
-              <Button Classes="lg" Height="56" Padding="22,0" Content="New piece" Command="{Binding NewPieceCommand}"/>
+              <Button Classes="primary" Height="52" Padding="26,0" Command="{Binding SaveMp3Command}" IsEnabled="{Binding !IsBusy}">
+                <TextBlock Text="Save MP3" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Ground}"/>
+              </Button>
+              <Button Classes="lg" Height="52" Padding="20,0" Content="Save MIDI" Command="{Binding SaveMidiCommand}"/>
+              <Button Classes="lg" Height="52" Padding="20,0" Content="Play again" Command="{Binding PlayCommand}"/>
+              <Button Classes="lg" Height="52" Padding="20,0" Content="New piece" Command="{Binding NewPieceCommand}"/>
             </StackPanel>
-            <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap" Text="{Binding SavedText}" IsVisible="{Binding SavedText, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
+            <Border Classes="card" Padding="20,16">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Make a short for social media" FontSize="17" FontWeight="SemiBold"/>
+                <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap"
+                           Text="Pick a section. Booth turns it into a vertical video, up to a minute, with the orchestra's waveform moving to the music."/>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <ComboBox ItemsSource="{Binding ShortSections}" SelectedItem="{Binding ShortSection}" Height="44" MinWidth="240" CornerRadius="999"
+                            FontSize="15" PlaceholderText="Pick a section"/>
+                  <Button Classes="primary" Height="44" Padding="22,0" Command="{Binding MakeShortCommand}" IsEnabled="{Binding !IsBusy}">
+                    <TextBlock Text="Make the video" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Ground}"/>
+                  </Button>
+                  <Button Classes="lg" Height="44" Padding="18,0" Content="Audio only (MP3)" Command="{Binding MakeShortAudioCommand}"/>
+                </StackPanel>
+                <ProgressBar Minimum="0" Maximum="1" Value="{Binding ShortProgress}" Height="6" IsVisible="{Binding MakingShort}" Foreground="{StaticResource Lilac}"/>
+              </StackPanel>
+            </Border>
+
             <TextBlock Classes="haze" FontSize="13" TextWrapping="Wrap" Text="{Binding AgentsText}"/>
           </StackPanel>
         </StackPanel>

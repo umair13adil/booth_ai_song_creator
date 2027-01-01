@@ -3,12 +3,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Booth.App;
 
-// Realtime Orchestra (Labs): its own screen and view model. The rest of the app only opens it.
+// Realtime Orchestra: its own screen and view model. The rest of the app only opens it.
 public sealed partial class MainViewModel
 {
     public OrchestraViewModel Orchestra { get; private set; } = null!;
     public bool IsOrchestra => Screen == Screen.Orchestra;
-    [ObservableProperty] bool settingsLabs;
 
     void InitOrchestra()
     {

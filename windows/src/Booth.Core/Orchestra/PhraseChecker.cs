@@ -57,7 +57,7 @@ public static class PhraseChecker
         var rhythm = new string(chars);
         var count = rhythm.Count(c => c is 'x' or 'X');
 
-        var degrees = (p.Degrees ?? []).Select(d => instrument == Instrument.Percussion ? Math.Clamp(d, 1, 5) : Math.Clamp(d, 1, 15)).ToArray();
+        var degrees = (p.Degrees ?? []).Select(d => instrument.IsDrums() ? Math.Clamp(d, 1, 5) : Math.Clamp(d, 1, 15)).ToArray();
         if (degrees.Length == 0) { degrees = [1]; fixes.Add("no pitches, played the root"); }
         if (degrees.Length != count)
             degrees = Enumerable.Range(0, count).Select(i => degrees[i % degrees.Length]).ToArray();
@@ -99,7 +99,7 @@ public static class PhraseChecker
         var baseStep = (long)(startBar - 1) * StepsPerBar;
         var d = 0;
         var palette = plan.Brief.Palette;
-        var pentatonic = plan.Brief.Style == OrchestraStyle.GugakFusion && instrument != Instrument.Percussion;
+        var pentatonic = plan.Brief.Style == OrchestraStyle.GugakFusion && !instrument.IsDrums();
         for (var i = 0; i < p.Rhythm.Length; i++)
         {
             var ch = p.Rhythm[i];
@@ -108,7 +108,7 @@ public static class PhraseChecker
             while (i + len < p.Rhythm.Length && p.Rhythm[i + len] == '-') len++;
             var degree = p.Degrees.Length == 0 ? 1 : p.Degrees[d++ % p.Degrees.Length];
             int midi;
-            if (instrument == Instrument.Percussion) midi = Drums.Midi(degree, palette.Drums);
+            if (instrument.IsDrums()) midi = Drums.Midi(degree, palette.Drums);
             else
             {
                 var bar = startBar + i / StepsPerBar;

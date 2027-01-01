@@ -28,6 +28,8 @@ public sealed class OrchestraBand
     int planBarNext = 1;             // which plan bar it plays
     int? jumpTo;
     uint seed = 1;
+    /// Master level into a soft limiter: the full orchestra at its peak lands near -12 dBFS RMS with headroom.
+    const double Master = 0.25;
     readonly double[] levels = new double[InstrumentInfo.All.Length];
     readonly List<PlayedNote> played = [];
     readonly OrchestraPalette palette;
@@ -71,6 +73,9 @@ public sealed class OrchestraBand
 
     public List<PlayedNote> Played { get { lock (gate) return played.ToList(); } }
 
+    /// Which plan bar each performance bar played (jumps make them differ).
+    public Dictionary<int, int> BarMap { get { lock (gate) return new Dictionary<int, int>(barMap); } }
+
     /// Fills `frames` stereo frames (interleaved) from buffer[offset].
     public void Render(float[] buffer, int offset, int frames)
     {
@@ -108,8 +113,8 @@ public sealed class OrchestraBand
                     if (voice.Done) voices.RemoveAt(v);
                 }
                 var (wl, wr) = hall.Next((float)send);
-                var ol = (float)Math.Tanh((l + wl * 6) * 0.42);
-                var or = (float)Math.Tanh((r + wr * 6) * 0.42);
+                var ol = (float)Math.Tanh((l + wl * 6) * Master);
+                var or = (float)Math.Tanh((r + wr * 6) * Master);
                 buffer[offset + 2 * f] = ol;
                 buffer[offset + 2 * f + 1] = or;
                 Tap.AddMix((ol + or) * 0.5f);
@@ -168,13 +173,21 @@ public sealed class OrchestraBand
         pending.Add((at, new OrchestraVoice(Instrument.Percussion, 36, first ? 70 : 40, 0.1, false, SampleRate, seed++)));
 
     /// Plays recorded notes again, offline, for saving a WAV: the same sounds, with no board and no agents.
-    public static float[] RenderOffline(IReadOnlyList<PlayedNote> notes, int bpm, int sampleRate, int tailSeconds = 4, OrchestraPalette? palette = null)
+    public static float[] RenderOffline(IReadOnlyList<PlayedNote> notes, int bpm, int sampleRate, int tailSeconds = 4, OrchestraPalette? palette = null) =>
+        RenderOfflineDetailed(notes, bpm, sampleRate, tailSeconds, palette).Stereo;
+
+    /// The same, plus how loud each instrument is at each video frame (`fps` a second), for the short's animation.
+    public static OfflineRender RenderOfflineDetailed(IReadOnlyList<PlayedNote> notes, int bpm, int sampleRate, int tailSeconds = 4,
+        OrchestraPalette? palette = null, int fps = 30)
     {
         var barSamples = 240.0 / Math.Max(bpm, 30) * sampleRate;
         var step = barSamples / 16;
         var lastBar = notes.Count == 0 ? 1 : notes.Max(n => n.Bar);
         var total = (long)(lastBar * barSamples) + tailSeconds * sampleRate;
         var output = new float[total * 2];
+        var perFrame = Math.Max(1, sampleRate / fps);
+        var frames = (int)(total / perFrame) + 1;
+        var env = InstrumentInfo.All.Select(_ => new float[frames]).ToArray();
         var hall = new LiveReverb(sampleRate, 0.9, 0.4);
         var queue = notes.OrderBy(n => n.Bar).ThenBy(n => n.Step)
             .Select((n, k) => (At: (long)((n.Bar - 1) * barSamples + n.Step * step), Note: n, Seed: (uint)(k + 1))).ToList();
@@ -189,18 +202,45 @@ public sealed class OrchestraBand
                 voices.Add(new OrchestraVoice(n.Instrument, n.Midi, n.Velocity, n.Steps * step / sampleRate, n.Accent, sampleRate, s, palette));
             }
             double l = 0, r = 0, send = 0;
+            var f = (int)(p / perFrame);
             for (var v = voices.Count - 1; v >= 0; v--)
             {
-                var y = voices[v].Next();
-                l += y * (1 - Math.Max(0, voices[v].Pan));
-                r += y * (1 + Math.Min(0, voices[v].Pan));
-                send += y * voices[v].Send;
-                if (voices[v].Done) voices.RemoveAt(v);
+                var voice = voices[v];
+                var y = voice.Next();
+                l += y * (1 - Math.Max(0, voice.Pan));
+                r += y * (1 + Math.Min(0, voice.Pan));
+                send += y * voice.Send;
+                var e = env[(int)voice.Instrument];
+                e[f] = Math.Max(e[f], (float)Math.Abs(y));
+                if (voice.Done) voices.RemoveAt(v);
             }
             var (wl, wr) = hall.Next((float)send);
-            output[2 * p] = (float)Math.Tanh((l + wl * 6) * 0.42);
-            output[2 * p + 1] = (float)Math.Tanh((r + wr * 6) * 0.42);
+            output[2 * p] = (float)Math.Tanh((l + wl * 6) * Master);
+            output[2 * p + 1] = (float)Math.Tanh((r + wr * 6) * Master);
         }
-        return output;
+        return new OfflineRender(output, sampleRate, env, fps);
+    }
+}
+
+/// Audio rendered offline (interleaved stereo), and each instrument's loudness per video frame.
+public sealed record OfflineRender(float[] Stereo, int SampleRate, float[][] Envelope, int Fps)
+{
+    public int Frames => Stereo.Length / 2;
+    public double Seconds => (double)Frames / SampleRate;
+
+    /// Fades the start and the end, so a clip cut from the middle starts and stops cleanly.
+    public void Fade(double inSeconds, double outSeconds)
+    {
+        var fin = (int)(inSeconds * SampleRate);
+        var fout = (int)(outSeconds * SampleRate);
+        for (var i = 0; i < Frames; i++)
+        {
+            var g = 1.0;
+            if (i < fin) g = (double)i / fin;
+            if (i > Frames - fout) g = Math.Min(g, (double)(Frames - i) / fout);
+            if (g >= 1) continue;
+            Stereo[2 * i] *= (float)g;
+            Stereo[2 * i + 1] *= (float)g;
+        }
     }
 }

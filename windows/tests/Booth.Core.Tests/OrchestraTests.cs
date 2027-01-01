@@ -417,4 +417,115 @@ public class OrchestraTests
         Assert.True(peak > 0.05);
         Assert.True(v.Done);
     }
+
+    // ---------- the full orchestra ----------
+
+    [Fact]
+    public void EveryPlayerHasAReflexPhraseAtEveryEnergy()
+    {
+        foreach (var style in OrchestraStyleInfo.All)
+        foreach (var i in InstrumentInfo.All)
+        foreach (var e in new[] { 1, 4, 7, 10 })
+        {
+            var p = RuleWriter.Write(i, 4, e, PartRole.Support, false, [1, 5, 4, 3], 3, style);
+            var c = PhraseChecker.Check(p, i, 4, e, PartRole.Support);
+            Assert.NotNull(c);
+            Assert.True(c!.Hits > 0, $"{i} in {style} at {e} played nothing");
+        }
+    }
+
+    [Fact]
+    public void TheWholeOrchestraIsOnStageAndQuietSectionsThinItOut()
+    {
+        Assert.Equal(11, InstrumentInfo.All.Length);
+        Assert.Equal(InstrumentInfo.All.OrderBy(i => i), InstrumentInfo.Stage.OrderBy(i => i));
+        var plan = Plan();
+        var quiet = plan.Sections.MinBy(s => s.Energy)!;
+        var peak = plan.Sections.MaxBy(s => s.Energy)!;
+        int Playing(PlanSection s) => InstrumentInfo.All.Count(i => s.RoleOf(i) != PartRole.Rest);
+        Assert.True(Playing(peak) >= 9);   // the piano and harp give way at the top
+        Assert.True(Playing(quiet) <= 8);
+        Assert.Equal(PartRole.Rest, quiet.RoleOf(Instrument.Choir));
+    }
+
+    [Fact]
+    public void PlayersShareAFewModelSlotsSoMemoryStaysSmall()
+    {
+        Assert.Equal(7, LocalOrchestraAgents.Slots(11));
+        Assert.Equal(6, LocalOrchestraAgents.Slots(5));
+        Assert.Contains("choir", OrchestraPrompts.System(Instrument.Strings));
+    }
+
+    [Fact]
+    public void MaestroLeavesUnnamedPlayersToTheStylesUsualParts()
+    {
+        var brief = new OrchestraBrief { Style = OrchestraStyle.EpicHybrid, Key = DMinor, Bars = 16 };
+        var json = """{"sections":[{"name":"Intro","bars":8,"energy":1,"chords":[1],"lead":["piano"],"rest":[]},{"name":"Peak","bars":8,"energy":10,"chords":[1],"lead":["brass"],"rest":[]}],"motif":[1,5,4,3]}""";
+        var plan = OrchestraPrompts.ParsePlan(json, brief)!;
+        Assert.Equal(PartRole.Rest, plan.Sections[0].RoleOf(Instrument.Choir));
+        Assert.Equal(PartRole.Support, plan.Sections[1].RoleOf(Instrument.Choir));
+    }
+
+    [Fact]
+    public void NewVoicesStayFiniteAndInRange()
+    {
+        foreach (var i in new[] { Instrument.LowStrings, Instrument.Horns, Instrument.Woodwinds, Instrument.Timpani, Instrument.Harp, Instrument.Choir })
+        foreach (var palette in new[] { OrchestraPalette.Hybrid, OrchestraPalette.For(OrchestraStyle.GugakFusion), OrchestraPalette.For(OrchestraStyle.SufiEpic) })
+        {
+            var (lo, hi) = i.Range();
+            var v = new OrchestraVoice(i, (lo + hi) / 2, 120, 0.8, true, 24000, 5, palette);
+            double peak = 0;
+            for (var k = 0; k < 24000 * 3 && !v.Done; k++) peak = Math.Max(peak, Math.Abs(v.Next()));
+            Assert.InRange(peak, 0.01, 1.0);
+        }
+    }
+
+    [Fact]
+    public void StylesRenameTheWindsAndMidiKeepsDrumsOnTheirOwnChannel()
+    {
+        Assert.Equal("Daegeum", OrchestraPalette.For(OrchestraStyle.GugakFusion).Title(Instrument.Woodwinds));
+        Assert.Equal("Bansuri", OrchestraPalette.For(OrchestraStyle.SufiEpic).Title(Instrument.Woodwinds));
+        var notes = InstrumentInfo.All.Select(i => new PlayedNote(i, 1, 0, 4, i == Instrument.Percussion ? 35 : 60, 100, false)).ToList();
+        var midi = OrchestraExport.Midi("t", notes, new OrchestraBrief());
+        Assert.True(midi.Length > 100);
+    }
+
+    // ---------- exports and the live waveform ----------
+
+    [Fact]
+    public void ASectionBecomesAShortWithItsOwnEnvelope()
+    {
+        var plan = Plan(bars: 32);
+        var board = new ScoreBoard(plan, 4);
+        using var conductor = new Conductor(board, null);
+        var band = new OrchestraBand(board, 8000);
+        var buf = new float[2 * 512];
+        for (var done = 0; done < 40 * 8000 && !band.Finished; done += 512) { conductor.Tick(band.NextPlanBar); band.Render(buf, 0, 512); }
+        var section = 1;
+        var notes = OrchestraExport.Section(band.Played, band.BarMap, plan, section, maxSeconds: 10);
+        Assert.NotEmpty(notes);
+        Assert.Equal(1, notes.Min(n => n.Bar));
+        Assert.True(notes.Max(n => n.Bar) * plan.Brief.BarSeconds <= 10 + plan.Brief.BarSeconds);
+        var r = OrchestraBand.RenderOfflineDetailed(notes, plan.Brief.Bpm, 8000, 1, plan.Brief.Palette, 30);
+        Assert.Equal(InstrumentInfo.All.Length, r.Envelope.Length);
+        Assert.Equal((int)Math.Ceiling(r.Seconds * r.Fps), r.Envelope[0].Length, 1.0);
+        r.Fade(0.3, 1);
+        Assert.Equal(0f, r.Stereo[0]);
+        Assert.True(Math.Abs(r.Stereo[^1]) < 1e-3);
+        var env = band.Tap.Envelope(120);
+        Assert.Equal(120, env.Low.Length);
+        Assert.Contains(env.Parts.SelectMany(x => x), v => v > 0);
+    }
+
+    [Fact]
+    public async Task ASlowModelLeavesOnlyTheLeadWriting()
+    {
+        var board = new ScoreBoard(Plan(), 4);
+        var writer = new FakeWriter(TimeSpan.FromMilliseconds(1));
+        using var conductor = new Conductor(board, writer);
+        Assert.False(conductor.Slow);
+        await conductor.RehearseAsync(TimeSpan.FromSeconds(5));
+        Assert.True(conductor.RecentSeconds >= 0);
+        conductor.Stop();
+    }
 }

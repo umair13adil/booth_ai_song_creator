@@ -10,6 +10,14 @@ public sealed record SpectrumRow(double[] Level, int[] Owner);
 public sealed class SpectrumTap
 {
     public const int Size = 4096;
+    /// Envelope history: one peak per block for each instrument, and the mix's lowest and highest sample per block.
+    public const int History = 512;
+    readonly int block;
+    readonly float[][] env;
+    readonly float[] mixLow = new float[History], mixHigh = new float[History];
+    readonly float[] envNow;
+    float lowNow, highNow;
+    int blockFill, envWrite;
     readonly int rate;
     readonly float[] mix = new float[Size];
     readonly float[][] parts;
@@ -22,7 +30,13 @@ public sealed class SpectrumTap
         rate = sampleRate;
         parts = InstrumentInfo.All.Select(_ => new float[Size]).ToArray();
         now = new double[parts.Length];
+        block = Math.Max(64, sampleRate / 120);
+        env = InstrumentInfo.All.Select(_ => new float[History]).ToArray();
+        envNow = new float[parts.Length];
     }
+
+    /// Seconds of history the envelope holds.
+    public double HistorySeconds => (double)History * block / rate;
 
     public int SampleRate => rate;
 
@@ -35,8 +49,49 @@ public sealed class SpectrumTap
     {
         var w = write;
         mix[w] = mixNow;
-        for (var i = 0; i < parts.Length; i++) { parts[i][w] = (float)now[i]; now[i] = 0; }
+        for (var i = 0; i < parts.Length; i++)
+        {
+            parts[i][w] = (float)now[i];
+            envNow[i] = Math.Max(envNow[i], Math.Abs((float)now[i]));
+            now[i] = 0;
+        }
+        lowNow = Math.Min(lowNow, mixNow);
+        highNow = Math.Max(highNow, mixNow);
         Volatile.Write(ref write, (w + 1) % Size);
+        if (++blockFill < block) return;
+        blockFill = 0;
+        var e = envWrite;
+        for (var i = 0; i < parts.Length; i++) { env[i][e] = envNow[i]; envNow[i] = 0; }
+        mixLow[e] = lowNow; mixHigh[e] = highNow;
+        lowNow = highNow = 0;
+        Volatile.Write(ref envWrite, (e + 1) % History);
+    }
+
+    /// The last `count` blocks, oldest first: each instrument's peak, and the mix's low and high. For the live waveform.
+    public (float[][] Parts, float[] Low, float[] High) Envelope(int count = History)
+    {
+        count = Math.Clamp(count, 1, History);
+        var end = Volatile.Read(ref envWrite);
+        var p = env.Select(_ => new float[count]).ToArray();
+        var lo = new float[count];
+        var hi = new float[count];
+        for (var k = 0; k < count; k++)
+        {
+            var j = ((end - count + k) % History + History) % History;
+            for (var i = 0; i < p.Length; i++) p[i][k] = env[i][j];
+            lo[k] = mixLow[j]; hi[k] = mixHigh[j];
+        }
+        return (p, lo, hi);
+    }
+
+    /// The last `count` samples of the mix, oldest first: the real waveform, for a close-up.
+    public float[] Recent(int count = 1024)
+    {
+        count = Math.Clamp(count, 1, Size);
+        var end = Volatile.Read(ref write);
+        var output = new float[count];
+        for (var k = 0; k < count; k++) output[k] = mix[((end - count + k) % Size + Size) % Size];
+        return output;
     }
 
     // ---------- UI thread ----------

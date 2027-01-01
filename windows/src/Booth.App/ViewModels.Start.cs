@@ -53,10 +53,7 @@ public sealed partial class MainViewModel
 {
     public IReadOnlyList<StartGroup> StartGroups { get; private set; } = [];
 
-    void InitStart() => FillStartGroups();
-
-    /// Builds the tiles. Called again when Labs is turned on or off in Settings.
-    void FillStartGroups()
+    void InitStart()
     {
         static StartModeItem Tile(string id, string title, string line, string text, bool studio = true) => new(new(id, title, line, text, studio));
         StartGroups =
@@ -82,7 +79,7 @@ public sealed partial class MainViewModel
                 Tile("compose", "Compose a song first", "Pick a style and shape it", "No vocal yet? Pick a style or a template, shape the song and hear it as you go. Then sing on it, take it to the studio, or export it for a producer.", studio: false),
                 Tile("breakdown", "Break down a track", "Hear how a song is built", "Drop in a finished song. Booth takes it apart like a DJ (tempo, key, parts, drums, bass) and writes a new instrumental with the same shape and feel. Inspiration, not a copy.", studio: false),
                 Tile("score", "Score a story or game", "Scenes into a soundtrack", "Drop in a script, book, story or game levels (PDF, EPUB, Word, Excel, JSON). Booth reads the feeling of every scene and writes the soundtrack, with themes for the main characters, ready to export as a production kit.", studio: false),
-                .. Settings.Labs ? [Tile("orchestra", "Realtime Orchestra", "Labs: conduct an AI band", "Pick a cinematic style and Booth's orchestra plays it live: strings, brass, drums, synth and piano, each played by its own small AI on this PC. Take the baton and steer it as it plays. Works offline.", studio: false)] : Array.Empty<StartModeItem>(),
+                Tile("orchestra", "Realtime Orchestra", "Conduct a band of AI players", "Pick a ready-made brief or a style, and Booth's orchestra plays it live: strings, brass, drums, a synth and a lead, each played by its own small AI on this PC. Conduct it as it plays, then save it or make a short. Works offline.", studio: false),
             ]),
         ];
         StartModes.Clear();

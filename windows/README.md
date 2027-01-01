@@ -685,27 +685,33 @@ dotnet run --project tools\Booth.FlProbe -- e2e C:\temp\booth-e2e Lofi Rnb Balla
 each part alone and prints the length and RMS level for each bar, so a silent or missing part shows up.
 Last checked with FL Studio 2024 (24.1.1.4285): the first five genres render, and every part plays.
 
-## Realtime Orchestra (Labs)
+## Realtime Orchestra
 
-Turn on **Settings › Labs** and a **Realtime Orchestra** tile appears under *Make the music first*. You decide what to compose
-(a cinematic style, key, tempo, length and what it's for), a Maestro plans the piece, and a band of five players plays it live:
-strings, low brass, percussion, a hybrid synth and piano. Each player is its own small AI agent on this PC; you conduct.
+The **Realtime Orchestra** tile is under *Make the music first*. You decide what to compose (a cinematic style, key, tempo,
+length and what it's for), a Maestro plans the piece, and a full orchestra of eleven players plays it live: strings, cellos
+and basses, French horns, low brass, woodwinds, timpani, percussion, harp, choir, a hybrid synth and piano. Each player is its
+own small AI agent on this PC; you conduct.
 
 * **How it stays live:** the agents never make sound. Each writes its next 4 bars (a rhythm and scale degrees over the
   chords) one or two phrases ahead onto a shared score board, and Booth's own synth plays the board on the audio clock. A late
   or unreadable answer is covered by that player's built-in part, so the music never stops.
-* **Ready-made briefs:** Blockbuster epic, Tense countdown, K-drama ballad, Korean thriller, Gugak fusion (gayageum and janggu on
-  a five-note scale) and Sufi epic (harmonium and dhol). Each style has its own sounds and players; every brief can be changed
-  before the Maestro plans it.
+* **Ready-made briefs:** Blockbuster epic, Tense countdown, K-drama ballad, Korean thriller, Gugak fusion (gayageum, daegeum and
+  janggu on a five-note scale) and Sufi epic (harmonium, bansuri, dhol and chorus). Each style has its own sounds and players;
+  every brief can be changed before the Maestro plans it.
 * **A swarm, not a chain of command:** every agent reads what the others just played. They thin out when the band is busy,
-  hand the motif to each other, leave room for an answer, and two agents pushing the same way lift the next section.
-* **One shared model:** all agents use the model picked under Ask Booth, loaded once in llama-server with a slot per agent.
-  With no model picked, the band plays its built-in parts.
-* **Conducting:** per player mute, solo, loudness and cues (enter, rest, take the motif, swell, accent); an energy fader;
-  next section, go to the climax, a big hit for the whole band. A spectrogram behind the stage shows which instrument owns
-  which frequencies.
-* **Keep it:** save the performance as a WAV and as a MIDI file with a track per instrument, to play with your own libraries in
-  FL Studio.
+  hand the motif to each other, leave room for an answer, and two agents pushing the same way lift the next section. Quiet
+  sections rest most of the orchestra; everyone plays at the peak.
+* **One shared model, little memory:** all agents use the model picked under Ask Booth, loaded once in llama-server. Players
+  share at most six slots, so the whole orchestra needs no more memory than six players. When the model answers slower than
+  the music, only the lead and the motif keep writing and the stage says so.
+* **The stage:** a live waveform of every player drawn from the real audio, with a close-up of the wave itself, over eleven
+  compact cards. A card dims while its player rests, its outline pulses while its AI writes, and it glows with every note.
+* **Conducting:** per player mute, solo, loudness and baton cues (enter, rest, take the motif, swell, accent). Each cue shows
+  on the card when Booth hears it and again when it lands on the bar. An energy fader; next section, go to the climax, a big
+  hit for the whole orchestra.
+* **Keep it:** save WAV, MP3 or MIDI (a track per instrument, for your own libraries in FL Studio), while it plays or after.
+* **Make a short:** pick a played section and Booth makes a vertical 720 × 1280 MP4 (up to a minute, H.264 and AAC with
+  Windows' own encoders) with the orchestra's waveform moving to the music. Audio only (MP3) is there too.
 
 The code is in `src/Booth.Core/Orchestra`. `tools/Booth.OrchestraProbe` is the speed test: it plays a whole piece in real time
 against a local model and reports each agent's answer time, how often the built-in parts had to cover, and the model's memory.

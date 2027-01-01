@@ -10,17 +10,31 @@ namespace Booth.Core.Orchestra;
 // makes the band repeat itself, never stop. This file holds the score: instruments, the Maestro's brief and plan,
 // and the phrase format the agents write.
 
-public enum Instrument { Strings, Brass, Percussion, Synth, Piano }
+/// The players. The first five were the original band; the rest complete the orchestra. New players go at the end,
+/// because saved numbers (meters, envelopes, MIDI channels) follow this order.
+public enum Instrument { Strings, Brass, Percussion, Synth, Piano, LowStrings, Horns, Woodwinds, Timpani, Harp, Choir }
 
 public static class InstrumentInfo
 {
     public static readonly Instrument[] All = Enum.GetValues<Instrument>();
 
+    /// The order the stage shows them in, roughly where they sit: winds and brass at the back, strings in front.
+    public static readonly Instrument[] Stage =
+    [
+        Instrument.Woodwinds, Instrument.Horns, Instrument.Brass, Instrument.Timpani, Instrument.Percussion, Instrument.Choir,
+        Instrument.Strings, Instrument.LowStrings, Instrument.Harp, Instrument.Piano, Instrument.Synth,
+    ];
+
     public static string Title(this Instrument i) => i switch
     {
         Instrument.Strings => "Strings", Instrument.Brass => "Low brass", Instrument.Percussion => "Percussion",
-        Instrument.Synth => "Hybrid synth", _ => "Piano",
+        Instrument.Synth => "Hybrid synth", Instrument.LowStrings => "Cellos and basses", Instrument.Horns => "French horns",
+        Instrument.Woodwinds => "Woodwinds", Instrument.Timpani => "Timpani", Instrument.Harp => "Harp", Instrument.Choir => "Choir",
+        _ => "Piano",
     };
+
+    /// Drums read their degrees as strokes, not notes.
+    public static bool IsDrums(this Instrument i) => i == Instrument.Percussion;
 
     /// Lower-case id, as the agents and the JSON schemas spell it.
     public static string Id(this Instrument i) => i.ToString().ToLowerInvariant();
@@ -35,6 +49,12 @@ public static class InstrumentInfo
         Instrument.Brass => "the big low brass: states the main motif in long notes and swells into the climaxes",
         Instrument.Percussion => "taiko-style drums, toms and cymbal swells: the rhythm spine, fills at the end of a section",
         Instrument.Synth => "the hybrid synth: a pulsing bass under everything, and a huge low hit at the start of big sections",
+        Instrument.LowStrings => "cellos and basses: the foundation, long bowed roots and fifths, and a driving low 8th-note pulse when the energy is high",
+        Instrument.Horns => "French horns: warm, noble held chords and counter-lines, and the motif in unison at the heroic moments",
+        Instrument.Woodwinds => "flutes and clarinets: light flowing figures and arpeggios high above the strings, short answers to the motif",
+        Instrument.Timpani => "timpani: rolls and hits on the root and the fifth, a roll into each big section, silent when the music is quiet",
+        Instrument.Harp => "the harp: rising arpeggios through the chord, a sweep into a new section, gentle colour when the band is soft",
+        Instrument.Choir => "the choir: long sung chords that swell in the big moments, and the motif in slow notes at the climax",
         _ => "the exposed piano: quiet, simple statements of the motif when the band is soft",
     };
 
@@ -45,25 +65,36 @@ public static class InstrumentInfo
         Instrument.Brass => (34, 67),
         Instrument.Synth => (24, 52),
         Instrument.Piano => (48, 88),
+        Instrument.LowStrings => (28, 57),
+        Instrument.Horns => (41, 72),
+        Instrument.Woodwinds => (60, 93),
+        Instrument.Timpani => (38, 55),
+        Instrument.Harp => (36, 91),
+        Instrument.Choir => (48, 79),
         _ => (0, 127),
     };
 
     /// The octave a phrase starts from when the agent doesn't say (C2 = octave 2 = MIDI 36).
     public static int HomeOctave(this Instrument i) => i switch
     {
-        Instrument.Strings => 3, Instrument.Brass => 2, Instrument.Synth => 1, Instrument.Piano => 4, _ => 2,
+        Instrument.Strings => 3, Instrument.Brass => 2, Instrument.Synth => 1, Instrument.Piano => 4,
+        Instrument.Horns => 3, Instrument.Woodwinds => 5, Instrument.Harp => 3, Instrument.Choir => 4, _ => 2,
     };
 
     /// Most hits a bar may hold at full energy (16 steps a bar).
     public static int MaxHits(this Instrument i) => i switch
     {
-        Instrument.Strings => 16, Instrument.Brass => 6, Instrument.Percussion => 12, Instrument.Synth => 16, _ => 8,
+        Instrument.Strings => 16, Instrument.Brass => 6, Instrument.Percussion => 12, Instrument.Synth => 16,
+        Instrument.LowStrings => 8, Instrument.Horns => 6, Instrument.Woodwinds => 12, Instrument.Timpani => 16,
+        Instrument.Harp => 16, Instrument.Choir => 4, _ => 8,
     };
 
     /// General MIDI program, for the MIDI export.
     public static int Program(this Instrument i) => i switch
     {
-        Instrument.Strings => 48, Instrument.Brass => 57, Instrument.Synth => 38, Instrument.Piano => 0, _ => 116,
+        Instrument.Strings => 48, Instrument.Brass => 57, Instrument.Synth => 38, Instrument.Piano => 0,
+        Instrument.LowStrings => 42, Instrument.Horns => 60, Instrument.Woodwinds => 73, Instrument.Timpani => 47,
+        Instrument.Harp => 46, Instrument.Choir => 52, _ => 116,
     };
 }
 
@@ -293,6 +324,9 @@ public static class RulePlanner
         return Enumerable.Range(0, bars).Select(i => loop[i % loop.Length]).ToArray();
     }
 
+    /// Each player's usual part in a style at an energy: what a player does when the Maestro doesn't say.
+    public static Dictionary<Instrument, PartRole> RolesFor(OrchestraStyle s, int energy, Instrument[] band) => Roles(s, energy, band);
+
     static Dictionary<Instrument, PartRole> Roles(OrchestraStyle s, int energy, Instrument[] band)
     {
         var r = new Dictionary<Instrument, PartRole>();
@@ -308,6 +342,26 @@ public static class RulePlanner
                 (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Strings) => energy >= 4 ? PartRole.Support : PartRole.Rest,
                 (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Brass) => energy >= 7 ? PartRole.Support : PartRole.Rest,
                 (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Synth) => PartRole.Support,
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Woodwinds) => energy >= 2 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.LowStrings) => energy >= 4 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Horns) => energy >= 7 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Timpani) => energy >= 8 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.GugakFusion, Instrument.Harp) => energy is >= 3 and <= 6 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.SufiEpic, Instrument.Harp) => PartRole.Rest,
+                (OrchestraStyle.SufiEpic, Instrument.Choir) => energy >= 5 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.KDramaBallad, Instrument.Harp) => PartRole.Support,
+                (OrchestraStyle.KDramaBallad, Instrument.Horns) => energy >= 5 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.KDramaBallad, Instrument.Timpani) => energy >= 7 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.KDramaBallad, Instrument.Choir) => energy >= 7 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.HeroicRise, Instrument.Horns) => energy is >= 3 and <= 5 ? PartRole.Lead : energy >= 3 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.KoreanThriller, Instrument.Woodwinds) => energy <= 6 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.KoreanThriller, Instrument.Harp) => energy <= 5 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.KoreanThriller, Instrument.Horns) => energy >= 8 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.Elegy, Instrument.Timpani) => PartRole.Rest,
+                (OrchestraStyle.Elegy, Instrument.Choir or Instrument.Horns) => energy >= 4 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.TenseBuild, Instrument.Timpani) => energy >= 5 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.TenseBuild, Instrument.Choir) => energy >= 7 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.TenseBuild, Instrument.Woodwinds) => energy >= 4 ? PartRole.Support : PartRole.Rest,
                 _ => Default(s, i, energy),
             };
         return r;
@@ -319,6 +373,12 @@ public static class RulePlanner
                 Instrument.Brass => energy >= 6 ? PartRole.Lead : energy >= 4 ? PartRole.Support : PartRole.Rest,
                 Instrument.Percussion => s == OrchestraStyle.Elegy || energy <= 2 ? PartRole.Rest : PartRole.Support,
                 Instrument.Synth => energy <= 1 ? PartRole.Rest : PartRole.Support,
+                Instrument.LowStrings => PartRole.Support,
+                Instrument.Horns => energy >= 4 ? PartRole.Support : PartRole.Rest,
+                Instrument.Woodwinds => energy >= 2 ? PartRole.Support : PartRole.Rest,
+                Instrument.Timpani => energy >= 6 ? PartRole.Support : PartRole.Rest,
+                Instrument.Harp => energy <= 7 ? PartRole.Support : PartRole.Rest,
+                Instrument.Choir => energy >= 8 ? PartRole.Support : PartRole.Rest,
                 _ => PartRole.Support,
             };
 

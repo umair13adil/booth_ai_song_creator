@@ -23,6 +23,12 @@ public static class RuleWriter
             Instrument.Brass => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: true, instrument) : Swells(bars, e),
             Instrument.Percussion => Percussion(bars, e, seed),
             Instrument.Synth => Synth(bars, e, seed),
+            Instrument.LowStrings => LowStrings(bars, e),
+            Instrument.Horns => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: true, instrument) : Horns(bars, e),
+            Instrument.Woodwinds => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: e < 4, instrument) : Winds(bars, e, seed),
+            Instrument.Timpani => Timpani(bars, e),
+            Instrument.Harp => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: false, instrument) : Harp(bars, e, seed),
+            Instrument.Choir => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: true, instrument) : Choir(bars, e),
             _ => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: e > 3, instrument) : PianoBed(bars),
         };
         return new Phrase { Bars = bars, Rhythm = rhythm, Degrees = degrees, Octave = octave, Dynamic = dyn, Articulation = "normal" };
@@ -119,6 +125,50 @@ public static class RuleWriter
         if (e >= 8 && drums.Length > 0) drums[0] = Drums.Swell;
         return (rhythm, drums, 2);
     }
+
+    static (string, int[], int) LowStrings(int bars, int e) => e switch
+    {
+        <= 2 => (Repeat("x---------------", bars), [1], 2),
+        <= 5 => (Repeat("x-------x-------", bars), [1, 5], 2),
+        <= 7 => (Repeat("x...x...x...x...", bars), [1, 1, 5, 1], 2),
+        _ => (Repeat("x.x.x.x.x.x.x.x.", bars), [1, 1, 1, 8, 1, 1, 5, 1], 2),
+    };
+
+    static (string, int[], int) Horns(int bars, int e) => e switch
+    {
+        <= 3 => (Repeat("x---------------", bars), [3, 5], 3),
+        <= 6 => (Repeat("x-------x-------", bars), [3, 5, 5, 3], 3),
+        _ => (Repeat("X-------x---x---", bars), [1, 3, 5], 3),
+    };
+
+    static (string, int[], int) Winds(int bars, int e, int seed)
+    {
+        if (e <= 2) return (Repeat("........x-------", bars), [5, 3], 5);
+        if (e <= 5) return (Repeat("x.x.x.x.........", bars), seed % 2 == 0 ? [1, 3, 5, 8] : [8, 5, 3, 5], 5);
+        return (Repeat("xxxxxxxx........", bars), [1, 3, 5, 8, 10, 8, 5, 3], 5);
+    }
+
+    /// Timpani: a hit on the downbeat, the fifth answering, and a roll into the next phrase when it's loud.
+    static (string, int[], int) Timpani(int bars, int e)
+    {
+        var bar = e <= 7 ? "X.......x......." : "X...x...X...x...";
+        var rhythm = Repeat(bar, Math.Max(1, bars - 1));
+        if (bars > 1) rhythm += e >= 7 ? "xxxxxxxxxxxxxxX." : bar;
+        var hits = rhythm.Count(c => c is 'x' or 'X');
+        var degrees = Enumerable.Range(0, hits).Select(k => k % 2 == 0 ? 1 : 5).ToArray();
+        return (rhythm, degrees, 2);
+    }
+
+    static (string, int[], int) Harp(int bars, int e, int seed)
+    {
+        if (e <= 3) return (Repeat("x...x...x...x...", bars), [1, 5, 8, 10], 3);
+        if (e <= 6) return (Repeat("x.x.x.x.x.x.x.x.", bars), seed % 2 == 0 ? [1, 3, 5, 8, 10, 12, 15, 12] : [1, 5, 8, 10, 8, 5, 3, 5], 3);
+        return (Repeat("xxxxxxxx........", bars), [1, 2, 3, 5, 6, 8, 9, 10], 3);
+    }
+
+    static (string, int[], int) Choir(int bars, int e) => e <= 6
+        ? (Repeat("x---------------", bars), [1, 3, 5, 3], 4)
+        : (Repeat("X-------x-------", bars), [1, 5, 3, 8], 4);
 
     static (string, int[], int) Synth(int bars, int e, int seed)
     {
