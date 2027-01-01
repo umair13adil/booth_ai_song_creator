@@ -98,6 +98,8 @@ public static class PhraseChecker
         var (low, high) = instrument.Range();
         var baseStep = (long)(startBar - 1) * StepsPerBar;
         var d = 0;
+        var palette = plan.Brief.Palette;
+        var pentatonic = plan.Brief.Style == OrchestraStyle.GugakFusion && instrument != Instrument.Percussion;
         for (var i = 0; i < p.Rhythm.Length; i++)
         {
             var ch = p.Rhythm[i];
@@ -106,11 +108,12 @@ public static class PhraseChecker
             while (i + len < p.Rhythm.Length && p.Rhythm[i + len] == '-') len++;
             var degree = p.Degrees.Length == 0 ? 1 : p.Degrees[d++ % p.Degrees.Length];
             int midi;
-            if (instrument == Instrument.Percussion) midi = Drums.Midi(degree);
+            if (instrument == Instrument.Percussion) midi = Drums.Midi(degree, palette.Drums);
             else
             {
                 var bar = startBar + i / StepsPerBar;
                 midi = Pitch(plan.Brief.Key, plan.ChordAt(bar), degree, p.Octave);
+                if (pentatonic) midi = OrchestraPreset.Pentatonic(midi, plan.Brief.Key);
                 while (midi < low) midi += 12;
                 while (midi > high) midi -= 12;
             }

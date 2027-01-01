@@ -239,7 +239,7 @@ public class OrchestraTests
     sealed class FakeWriter(TimeSpan delay, string rhythm = "x.x.x.x.x.x.x.x.") : IPhraseWriter
     {
         public int Calls;
-        public async Task<AgentAnswer<Phrase>> WriteAsync(Instrument instrument, string board, int bars, CancellationToken ct)
+        public async Task<AgentAnswer<Phrase>> WriteAsync(Instrument instrument, OrchestraPalette palette, string board, int bars, CancellationToken ct)
         {
             Interlocked.Increment(ref Calls);
             await Task.Delay(delay, ct);
@@ -335,5 +335,86 @@ public class OrchestraTests
         var audio = OrchestraBand.RenderOffline(notes, 120, 8000, tailSeconds: 1);
         Assert.Equal((2 * 2.0 + 1) * 8000 * 2, audio.Length, 2.0);
         Assert.Contains(audio, s => Math.Abs(s) > 0.01f);
+    }
+    // ---------- ready-made briefs and their sounds ----------
+
+    [Fact]
+    public void EveryPresetPlansToItsLengthWithItsMotif()
+    {
+        Assert.Equal(6, OrchestraPreset.All.Length);
+        foreach (var p in OrchestraPreset.All)
+        {
+            var plan = RulePlanner.Plan(p.Brief());
+            Assert.Equal(p.Bars, plan.TotalBars);
+            Assert.Equal(p.Motif, plan.Motif);
+            Assert.Equal(p.Style.Minor(), p.Key.Minor);
+        }
+    }
+
+    [Fact]
+    public void PalettesNameThePlayersForTheStyle()
+    {
+        var gugak = OrchestraPalette.For(OrchestraStyle.GugakFusion);
+        Assert.Equal("Gayageum", gugak.Title(Instrument.Piano));
+        Assert.Equal("Janggu", gugak.Title(Instrument.Percussion));
+        var sufi = OrchestraPalette.For(OrchestraStyle.SufiEpic);
+        Assert.Equal("Harmonium", sufi.Title(Instrument.Piano));
+        Assert.Equal("Dhol", sufi.Title(Instrument.Percussion));
+        Assert.Equal("Pizzicato strings", OrchestraPalette.For(OrchestraStyle.KoreanThriller).Title(Instrument.Strings));
+        Assert.Contains("Gayageum", OrchestraPrompts.System(Instrument.Piano, gugak));
+    }
+
+    [Fact]
+    public void GugakMelodiesStayOnTheFiveNoteScale()
+    {
+        var preset = OrchestraPreset.All.Single(p => p.Style == OrchestraStyle.GugakFusion);
+        var board = new ScoreBoard(RulePlanner.Plan(preset.Brief()), 4);
+        using var conductor = new Conductor(board, null);
+        for (var bar = 1; bar <= board.Plan.TotalBars; bar += 4) conductor.Tick(bar);
+        int[] allowed = [0, 3, 5, 7, 10];
+        var pitched = Enumerable.Range(1, board.Plan.TotalBars).SelectMany(board.NotesFor).Where(n => n.Instrument != Instrument.Percussion).ToList();
+        Assert.NotEmpty(pitched);
+        Assert.All(pitched, n => Assert.Contains(((n.Midi - preset.Key.Root) % 12 + 12) % 12, allowed));
+        // And the drums are janggu strokes.
+        Assert.All(Enumerable.Range(1, board.Plan.TotalBars).SelectMany(board.NotesFor).Where(n => n.Instrument == Instrument.Percussion),
+            n => Assert.Contains(n.Midi, new[] { 60, 61, 39, 49 }));
+    }
+
+    [Theory]
+    [InlineData(OrchestraStyle.KDramaBallad)]
+    [InlineData(OrchestraStyle.KoreanThriller)]
+    [InlineData(OrchestraStyle.GugakFusion)]
+    [InlineData(OrchestraStyle.SufiEpic)]
+    public void NewStylesPlayCleanly(OrchestraStyle style)
+    {
+        foreach (var i in InstrumentInfo.All)
+            foreach (var e in new[] { 2, 6, 9 })
+                Assert.NotNull(PhraseChecker.Check(RuleWriter.Write(i, 4, e, PartRole.Support, i == Instrument.Piano, [1, 3, 5], 1, style), i, 4, e, PartRole.Support));
+        var board = new ScoreBoard(RulePlanner.Plan(new OrchestraBrief { Style = style, Key = new MusicalKey(0, style.Minor()), Bpm = 140, Bars = 32 }), 4);
+        using var conductor = new Conductor(board, null);
+        var band = new OrchestraBand(board, 16000);
+        var buf = new float[2 * 1024];
+        double energy = 0;
+        while (!band.Finished)
+        {
+            conductor.Tick(band.NextPlanBar);
+            band.Render(buf, 0, 1024);
+            foreach (var x in buf) { Assert.True(float.IsFinite(x)); energy += x * x; }
+        }
+        Assert.True(energy > 1);
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(61)]
+    [InlineData(64)]
+    [InlineData(65)]
+    public void NewDrumsSoundAndEnd(int midi)
+    {
+        var v = new OrchestraVoice(Instrument.Percussion, midi, 110, 0.1, false, 16000);
+        double peak = 0;
+        for (var i = 0; i < 16000 * 4 && !v.Done; i++) peak = Math.Max(peak, Math.Abs(v.Next()));
+        Assert.True(peak > 0.05);
+        Assert.True(v.Done);
     }
 }

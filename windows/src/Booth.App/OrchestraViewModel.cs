@@ -37,14 +37,11 @@ public static class OrchestraLook
 public sealed partial class InstrumentTile(OrchestraViewModel owner, Instrument instrument) : ObservableObject
 {
     public Instrument Instrument { get; } = instrument;
-    public string Title => Instrument.Title();
+    [ObservableProperty] string title = instrument.Title();
+    [ObservableProperty] string job = OrchestraPalette.Hybrid.Short(instrument);
     public Geometry Icon { get; } = OrchestraLook.Icon(instrument);
     public IBrush Color { get; } = OrchestraLook.Brush(instrument);
-    public string Job => Instrument switch
-    {
-        Instrument.Strings => "Driving ostinato", Instrument.Brass => "Motif and swells", Instrument.Percussion => "Taiko and toms",
-        Instrument.Synth => "Pulse and low hits", _ => "Quiet motif",
-    };
+    public void Show(OrchestraPalette p) { Title = p.Title(Instrument); Job = p.Short(Instrument); }
 
     [ObservableProperty] string status = "waiting";
     [ObservableProperty] int meter;            // 0..6
@@ -120,6 +117,8 @@ public sealed partial class OrchestraViewModel : ObservableObject
     public ObservableCollection<SectionItem> Sections { get; } = [];
     public List<StyleChoiceItem> StyleChoices { get; } = OrchestraStyleInfo.All.Select(s => new StyleChoiceItem(s)).ToList();
     public List<MusicalKey> Keys { get; } = MusicalKey.All.ToList();
+    public List<OrchestraPreset> Presets { get; } = OrchestraPreset.All.ToList();
+    int[] motif = [];
 
     // ---------- the brief ----------
 
@@ -144,8 +143,24 @@ public sealed partial class OrchestraViewModel : ObservableObject
     void PickStyle(StyleChoiceItem s)
     {
         foreach (var c in StyleChoices) c.IsSelected = c == s;
+        if (Style != s) { motif = []; PresetName = null; }
         Style = s;
     }
+
+    /// A ready-made brief fills in everything; the person can still change any of it before planning.
+    [RelayCommand]
+    void UsePreset(OrchestraPreset p)
+    {
+        PickStyle(StyleChoices.First(c => c.Style == p.Style));
+        Key = p.Key;
+        Bpm = p.Bpm;
+        Bars = p.Bars;
+        Idea = p.Idea;
+        motif = p.Motif;
+        PresetName = p.Name;
+    }
+
+    [ObservableProperty] string? presetName;
 
     [RelayCommand] void BpmUp() => Bpm = Math.Min(160, Bpm + 4);
     [RelayCommand] void BpmDown() => Bpm = Math.Max(48, Bpm - 4);
@@ -154,7 +169,7 @@ public sealed partial class OrchestraViewModel : ObservableObject
 
     OrchestraBrief Brief() => new()
     {
-        Style = Style.Style, Key = Key, Bpm = Bpm, Bars = Bars, Idea = Idea.Trim(),
+        Style = Style.Style, Key = Key, Bpm = Bpm, Bars = Bars, Idea = Idea.Trim(), Motif = motif,
     };
 
     // ---------- where it is ----------
@@ -250,6 +265,7 @@ public sealed partial class OrchestraViewModel : ObservableObject
     void ShowPlan(ScorePlan plan)
     {
         Plan = plan;
+        foreach (var t in Tiles) t.Show(plan.Brief.Palette);
         Sections.Clear();
         for (var i = 0; i < plan.Sections.Count; i++) Sections.Add(new SectionItem(this, i, plan.Sections[i]));
         MotifText = "Motif: " + string.Join(" ", plan.Motif.Select(d => MusicalKey.Names[(plan.Brief.Key.Root + Booth.Core.Score.Leitmotif.Scale(plan.Brief.Key)[(d - 1) % 7]) % 12]));
@@ -420,7 +436,7 @@ public sealed partial class OrchestraViewModel : ObservableObject
             var brief = Plan.Brief;
             await Task.Run(() =>
             {
-                OrchestraExport.SaveWav(Path.Combine(folder, name + ".wav"), notes, brief.Bpm);
+                OrchestraExport.SaveWav(Path.Combine(folder, name + ".wav"), notes, brief.Bpm, palette: brief.Palette);
                 OrchestraExport.SaveMidi(Path.Combine(folder, name + ".mid"), name, notes, brief);
             });
             SavedText = $"Saved {name}.wav and {name}.mid in {folder}. Open the MIDI in FL Studio to play it with your own instruments.";

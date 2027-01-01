@@ -71,10 +71,21 @@ public static class InstrumentInfo
 public static class Drums
 {
     public const int TaikoLow = 1, TaikoHigh = 2, Toms = 3, Hit = 4, Swell = 5;
-    public static int Midi(int degree) => degree switch { TaikoLow => 35, TaikoHigh => 36, Toms => 45, Hit => 39, Swell => 49, _ => 35 };
+    public static int Midi(int degree, DrumsVoice voice = DrumsVoice.Taiko) => (degree, voice) switch
+    {
+        (Hit, _) => 39,
+        (Swell, _) => 49,
+        (TaikoLow, DrumsVoice.Janggu) => 60,
+        (TaikoHigh or Toms, DrumsVoice.Janggu) => 61,
+        (TaikoLow, DrumsVoice.Dhol) => 64,
+        (TaikoHigh or Toms, DrumsVoice.Dhol) => 65,
+        (TaikoHigh, _) => 36,
+        (Toms, _) => 45,
+        _ => 35,
+    };
 }
 
-public enum OrchestraStyle { EpicHybrid, TenseBuild, HeroicRise, Elegy }
+public enum OrchestraStyle { EpicHybrid, TenseBuild, HeroicRise, Elegy, KDramaBallad, KoreanThriller, GugakFusion, SufiEpic }
 
 public static class OrchestraStyleInfo
 {
@@ -83,7 +94,9 @@ public static class OrchestraStyleInfo
     public static string Title(this OrchestraStyle s) => s switch
     {
         OrchestraStyle.EpicHybrid => "Epic hybrid", OrchestraStyle.TenseBuild => "Tense build",
-        OrchestraStyle.HeroicRise => "Heroic rise", _ => "Elegy",
+        OrchestraStyle.HeroicRise => "Heroic rise", OrchestraStyle.Elegy => "Elegy",
+        OrchestraStyle.KDramaBallad => "K-drama ballad", OrchestraStyle.KoreanThriller => "Korean thriller",
+        OrchestraStyle.GugakFusion => "Gugak fusion", _ => "Sufi epic",
     };
 
     public static string Blurb(this OrchestraStyle s) => s switch
@@ -91,7 +104,11 @@ public static class OrchestraStyleInfo
         OrchestraStyle.EpicHybrid => "Driving strings, a brass motif, taiko drums and a synth pulse.",
         OrchestraStyle.TenseBuild => "One low held note, ticking drums and strings that keep rising.",
         OrchestraStyle.HeroicRise => "A major-key lift: brass leads and the drums arrive at the top.",
-        _ => "A lonely piano motif over long strings, with no drums.",
+        OrchestraStyle.Elegy => "A lonely piano motif over long strings, with no drums.",
+        OrchestraStyle.KDramaBallad => "A piano melody and lush strings that swell slowly, like a drama's theme.",
+        OrchestraStyle.KoreanThriller => "Nervous plucked strings, a creeping piano and sudden hits.",
+        OrchestraStyle.GugakFusion => "Gayageum and janggu on a five-note scale, over strings and a drone.",
+        _ => "Harmonium, dhol and strings, from a slow prayer to an ecstatic dhamaal.",
     };
 
     /// How the style sounds, for the Maestro agent. A description of the style, never of anyone's pieces.
@@ -100,15 +117,20 @@ public static class OrchestraStyleInfo
         OrchestraStyle.EpicHybrid => "modern hybrid film score: relentless 16th-note string ostinatos, huge low brass, taiko drums, synth pulse bass, slow minor chord changes, builds in big steps",
         OrchestraStyle.TenseBuild => "suspense underscore: a pedal bass note, ticking percussion, strings rising a step at a time, very slow harmony, tension without release until the end",
         OrchestraStyle.HeroicRise => "heroic film score: major key with borrowed chords, brass fanfare motif, strings in 8ths, drums held back until the climax",
-        _ => "elegy: slow minor, solo piano motif, long string chords, no drums, soft synth bed",
+        OrchestraStyle.Elegy => "elegy: slow minor, solo piano motif, long string chords, no drums, soft synth bed",
+        OrchestraStyle.KDramaBallad => "Korean drama ballad theme: major key, I V vi IV, a singable piano melody, lush legato strings swelling into the chorus, soft drums only at the peak",
+        OrchestraStyle.KoreanThriller => "Korean thriller score: minor, nervous pizzicato strings, a creeping high piano figure, low pulses, silence broken by sudden full-band hits",
+        OrchestraStyle.GugakFusion => "Korean gugak fusion: five-note scale, gayageum melody with bends, janggu dance rhythms, a drone, strings joining as it builds",
+        _ => "Sufi devotional epic: slow free opening, harmonium melody, steady dhol that grows into an ecstatic dhamaal, strings lifting the climax",
     };
 
     public static int Bpm(this OrchestraStyle s) => s switch
     {
-        OrchestraStyle.EpicHybrid => 100, OrchestraStyle.TenseBuild => 72, OrchestraStyle.HeroicRise => 112, _ => 64,
+        OrchestraStyle.EpicHybrid => 100, OrchestraStyle.TenseBuild => 72, OrchestraStyle.HeroicRise => 112, OrchestraStyle.Elegy => 64,
+        OrchestraStyle.KDramaBallad => 72, OrchestraStyle.KoreanThriller => 96, OrchestraStyle.GugakFusion => 84, _ => 92,
     };
 
-    public static bool Minor(this OrchestraStyle s) => s != OrchestraStyle.HeroicRise;
+    public static bool Minor(this OrchestraStyle s) => s is not (OrchestraStyle.HeroicRise or OrchestraStyle.KDramaBallad);
 }
 
 /// What the person, as the Maestro, decides before the band plays.
@@ -126,6 +148,7 @@ public sealed record OrchestraBrief
     public Instrument[] Band { get; init; } = InstrumentInfo.All;
 
     public double BarSeconds => 240.0 / Math.Max(Bpm, 30);
+    public OrchestraPalette Palette => OrchestraPalette.For(Style);
 }
 
 /// What an instrument does in a section.
@@ -246,6 +269,10 @@ public static class RulePlanner
         OrchestraStyle.TenseBuild => [("Intro", 1, 2), ("Build", 2, 4), ("Rise", 2, 6), ("Peak", 1.5, 8), ("Release", 1, 3)],
         OrchestraStyle.HeroicRise => [("Intro", 1, 3), ("Theme", 2, 5), ("Rise", 1.5, 7), ("Triumph", 2, 9), ("Resolve", 1, 4)],
         OrchestraStyle.Elegy => [("Opening", 1, 1), ("Theme", 2, 3), ("Swell", 1.5, 5), ("Fade", 1, 2)],
+        OrchestraStyle.KDramaBallad => [("Intro", 1, 1), ("Verse", 2, 3), ("Build", 1.5, 5), ("Chorus", 2, 7), ("Outro", 1, 2)],
+        OrchestraStyle.KoreanThriller => [("Opening", 1, 2), ("Unease", 2, 4), ("Chase", 1.5, 8), ("Shock", 1, 10), ("Aftermath", 1, 3)],
+        OrchestraStyle.GugakFusion => [("Dawn", 1, 2), ("Song", 2, 4), ("Dance", 2, 7), ("Peak", 1.5, 9), ("Return", 1, 3)],
+        OrchestraStyle.SufiEpic => [("Alaap", 1.5, 1), ("Rise", 2, 4), ("Qawl", 2, 6), ("Dhamaal", 2, 9), ("Rest", 1, 3)],
         _ => [("Intro", 1, 2), ("Build", 2, 5), ("Rise", 1.5, 7), ("Climax", 2, 10), ("Resolve", 1, 3)],
     };
 
@@ -257,6 +284,10 @@ public static class RulePlanner
             OrchestraStyle.EpicHybrid => section % 2 == 0 ? [1, 1, 6, 6, 3, 3, 7, 7] : [1, 6, 3, 7],
             OrchestraStyle.TenseBuild => [1, 1, 1, 1, 6, 6, 1, 1],
             OrchestraStyle.HeroicRise => section % 2 == 0 ? [1, 5, 6, 4] : [1, 1, 4, 4, 6, 6, 5, 5],
+            OrchestraStyle.KDramaBallad => section % 2 == 0 ? [1, 1, 5, 5, 6, 6, 4, 4] : [4, 5, 3, 6, 2, 5, 1, 1],
+            OrchestraStyle.KoreanThriller => section % 2 == 0 ? [1, 1, 1, 1, 6, 6, 5, 5] : [1, 2, 1, 5],
+            OrchestraStyle.GugakFusion => section % 2 == 0 ? [1, 1, 1, 1, 4, 4, 1, 1] : [1, 1, 5, 5],
+            OrchestraStyle.SufiEpic => [1, 1, 7, 7, 6, 6, 7, 7],
             _ => [1, 1, 6, 6, 4, 4, 5, 5],
         };
         return Enumerable.Range(0, bars).Select(i => loop[i % loop.Length]).ToArray();
@@ -266,7 +297,23 @@ public static class RulePlanner
     {
         var r = new Dictionary<Instrument, PartRole>();
         foreach (var i in band)
-            r[i] = i switch
+            r[i] = (s, i) switch
+            {
+                // Ballad: the piano sings throughout, drums only at the top.
+                (OrchestraStyle.KDramaBallad, Instrument.Piano) => PartRole.Lead,
+                (OrchestraStyle.KDramaBallad, Instrument.Percussion) => energy >= 6 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.KDramaBallad, Instrument.Brass) => energy >= 7 ? PartRole.Support : PartRole.Rest,
+                // Gugak and Sufi: the traditional lead carries the melody, strings join as it builds.
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Piano) => PartRole.Lead,
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Strings) => energy >= 4 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Brass) => energy >= 7 ? PartRole.Support : PartRole.Rest,
+                (OrchestraStyle.GugakFusion or OrchestraStyle.SufiEpic, Instrument.Synth) => PartRole.Support,
+                _ => Default(s, i, energy),
+            };
+        return r;
+    }
+
+    static PartRole Default(OrchestraStyle s, Instrument i, int energy) => i switch
             {
                 Instrument.Piano => energy <= 4 ? PartRole.Lead : energy >= 8 ? PartRole.Rest : PartRole.Support,
                 Instrument.Brass => energy >= 6 ? PartRole.Lead : energy >= 4 ? PartRole.Support : PartRole.Rest,
@@ -274,14 +321,16 @@ public static class RulePlanner
                 Instrument.Synth => energy <= 1 ? PartRole.Rest : PartRole.Support,
                 _ => PartRole.Support,
             };
-        return r;
-    }
 
     public static int[] DefaultMotif(OrchestraStyle s) => s switch
     {
         OrchestraStyle.HeroicRise => [1, 5, 6, 5, 8],
         OrchestraStyle.Elegy => [5, 4, 3, 2, 1],
         OrchestraStyle.TenseBuild => [1, 2, 1, 7],
+        OrchestraStyle.KDramaBallad => [3, 2, 1, 5, 6, 5],
+        OrchestraStyle.KoreanThriller => [1, 2, 3, 2, 1, 7],
+        OrchestraStyle.GugakFusion => [1, 3, 4, 5, 3],
+        OrchestraStyle.SufiEpic => [1, 2, 3, 5, 4, 3],
         _ => [1, 5, 4, 3],
     };
 }

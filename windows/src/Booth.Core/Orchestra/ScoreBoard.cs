@@ -219,7 +219,7 @@ public sealed class ScoreBoard
                     // An accent on a bar with no downbeat adds one: the root, or the low drum.
                     if (!hadDownbeat)
                     {
-                        var midi = i == Instrument.Percussion ? Drums.Midi(Drums.TaikoLow)
+                        var midi = i == Instrument.Percussion ? Drums.Midi(Drums.TaikoLow, Plan.Brief.Palette.Drums)
                             : Fold(PhraseChecker.Pitch(Plan.Brief.Key, Plan.ChordAt(bar), 1, i.HomeOctave()), i);
                         output.Add(new OrchestraNote(i, from, 4, midi, (int)Math.Clamp(120 * Math.Max(gain, 0.5), 1, 127), true));
                     }
@@ -253,7 +253,7 @@ public sealed class ScoreBoard
             var sb = new StringBuilder();
             var (section, index, inSection) = Plan.At(startBar);
             var key = Plan.Brief.Key;
-            sb.AppendLine($"Piece: {Plan.Brief.Style.Title()}, {key.LongName}, {Plan.Brief.Bpm} BPM.");
+            sb.AppendLine($"Piece: {Plan.Brief.Style.Title()} ({Plan.Brief.Style.Sound()}), {key.LongName}, {Plan.Brief.Bpm} BPM.");
             if (Plan.Brief.Idea.Length > 0) sb.AppendLine($"Idea: {Plan.Brief.Idea}");
             sb.AppendLine($"Next phrase: bars {startBar} to {startBar + PhraseBars - 1}, in section \"{section.Name}\" ({inSection + 1} of {section.Bars} bars), energy {EnergyAtLocked(startBar)} of 10.");
             var next = index + 1 < Plan.Sections.Count ? Plan.Sections[index + 1] : null;
@@ -265,10 +265,10 @@ public sealed class ScoreBoard
             sb.AppendLine($"Your role here: {role.ToString().ToLowerInvariant()}.");
             sb.AppendLine(MotifHolder == me
                 ? $"You hold the motif: degrees {string.Join(",", Plan.Motif)}. Play it, changed a little (longer notes, higher, or inverted)."
-                : $"The motif is with {MotifHolder.Title()}.");
+                : $"The motif is with the {Plan.Brief.Palette.Title(MotifHolder).ToLowerInvariant()}.");
             foreach (var (bar, from, to) in answers)
                 if (to == me && bar >= startBar - PhraseBars && bar <= startBar)
-                    sb.AppendLine($"{from.Title()} left space for you to answer.");
+                    sb.AppendLine($"The {Plan.Brief.Palette.Title(from).ToLowerInvariant()} left space for you to answer.");
             sb.AppendLine("What the others just played:");
             foreach (var i in Band)
             {

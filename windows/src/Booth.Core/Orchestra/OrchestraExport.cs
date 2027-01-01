@@ -8,9 +8,9 @@ namespace Booth.Core.Orchestra;
 /// FL Studio (or any DAW) and play with real orchestral libraries.
 public static class OrchestraExport
 {
-    public static void SaveWav(string path, IReadOnlyList<PlayedNote> notes, int bpm, int sampleRate = 48000)
+    public static void SaveWav(string path, IReadOnlyList<PlayedNote> notes, int bpm, int sampleRate = 48000, OrchestraPalette? palette = null)
     {
-        var inter = OrchestraBand.RenderOffline(notes, bpm, sampleRate);
+        var inter = OrchestraBand.RenderOffline(notes, bpm, sampleRate, palette: palette);
         var frames = inter.Length / 2;
         var l = new float[frames];
         var r = new float[frames];
@@ -23,9 +23,9 @@ public static class OrchestraExport
     {
         var arrangement = Arrangement.For(Genre.Pop, brief.Key, brief.Bpm);
         var tracks = notes.GroupBy(n => n.Instrument).OrderBy(g => g.Key).Select(g => new MidiTrack(
-            g.Key.Title(),
+            brief.Palette.Title(g.Key),
             g.Key == Instrument.Percussion ? 9 : (int)g.Key,
-            g.Key.Program(),
+            brief.Palette.Program(g.Key),
             g.Select(n => new NoteEvent(n.Bar, 1 + n.Step / 4.0, n.Midi, n.Velocity, Math.Max(0.25, n.Steps / 4.0))).ToList())).ToList();
         return MidiFile.Write(title, arrangement, tracks);
     }

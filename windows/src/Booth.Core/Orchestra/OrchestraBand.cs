@@ -30,6 +30,7 @@ public sealed class OrchestraBand
     uint seed = 1;
     readonly double[] levels = new double[InstrumentInfo.All.Length];
     readonly List<PlayedNote> played = [];
+    readonly OrchestraPalette palette;
 
     /// Notes as they start, for the stage (drained by the UI; never grows past a few seconds of notes).
     public ConcurrentQueue<PlayedNote> Started { get; } = new();
@@ -45,6 +46,7 @@ public sealed class OrchestraBand
         lookAhead = (long)(0.15 * sampleRate);
         hall = new LiveReverb(sampleRate, 0.9, 0.4);
         Tap = new SpectrumTap(sampleRate);
+        palette = board.Plan.Brief.Palette;
     }
 
     public long Position => Interlocked.Read(ref pos);
@@ -151,7 +153,7 @@ public sealed class OrchestraBand
             var stepInBar = (int)(n.Step % PhraseChecker.StepsPerBar);
             var at = start + (long)(stepInBar * stepSamples);
             var seconds = n.Steps * stepSamples / SampleRate;
-            pending.Add((at, new OrchestraVoice(n.Instrument, n.Midi, n.Velocity, seconds, n.Accent, SampleRate, seed++)));
+            pending.Add((at, new OrchestraVoice(n.Instrument, n.Midi, n.Velocity, seconds, n.Accent, SampleRate, seed++, palette)));
             var pn = new PlayedNote(n.Instrument, nextBar, stepInBar, n.Steps, n.Midi, n.Velocity, n.Accent);
             played.Add(pn);
             Started.Enqueue(pn);
@@ -166,7 +168,7 @@ public sealed class OrchestraBand
         pending.Add((at, new OrchestraVoice(Instrument.Percussion, 36, first ? 70 : 40, 0.1, false, SampleRate, seed++)));
 
     /// Plays recorded notes again, offline, for saving a WAV: the same sounds, with no board and no agents.
-    public static float[] RenderOffline(IReadOnlyList<PlayedNote> notes, int bpm, int sampleRate, int tailSeconds = 4)
+    public static float[] RenderOffline(IReadOnlyList<PlayedNote> notes, int bpm, int sampleRate, int tailSeconds = 4, OrchestraPalette? palette = null)
     {
         var barSamples = 240.0 / Math.Max(bpm, 30) * sampleRate;
         var step = barSamples / 16;
@@ -184,7 +186,7 @@ public sealed class OrchestraBand
             {
                 var (_, n, s) = queue[qi++];
                 if (voices.Count >= MaxVoices) voices.RemoveAt(0);
-                voices.Add(new OrchestraVoice(n.Instrument, n.Midi, n.Velocity, n.Steps * step / sampleRate, n.Accent, sampleRate, s));
+                voices.Add(new OrchestraVoice(n.Instrument, n.Midi, n.Velocity, n.Steps * step / sampleRate, n.Accent, sampleRate, s, palette));
             }
             double l = 0, r = 0, send = 0;
             for (var v = voices.Count - 1; v >= 0; v--)

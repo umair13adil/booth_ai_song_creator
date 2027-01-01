@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="using:Booth.App"
+             xmlns:orch="using:Booth.Core.Orchestra"
              x:Class="Booth.App.Views.OrchestraView"
              x:DataType="app:OrchestraViewModel">
   <!-- Realtime Orchestra (Labs): you decide what to compose, a band of small AI players on this PC plays it, and you conduct. -->
@@ -43,16 +44,40 @@
 
         <!-- 1. The brief: the Maestro (you) decides first -->
         <StackPanel IsVisible="{Binding IsBrief}" Spacing="16">
+          <!-- Ready-made briefs: one click fills in everything below -->
+          <TextBlock Classes="mist" FontSize="14" Text="Start from a ready-made brief"/>
+          <ItemsControl ItemsSource="{Binding Presets}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="orch:OrchestraPreset">
+                <Button Classes="plain tile" Margin="0,0,10,10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        Command="{Binding $parent[UserControl].((app:OrchestraViewModel)DataContext).UsePresetCommand}" CommandParameter="{Binding}">
+                  <Border Classes="card" Background="{StaticResource Stage}" Padding="14,12" MinHeight="84">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Classes="haze" Text="{Binding Line}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="mono lilac" FontSize="13" Text="{Binding PresetName, StringFormat='Using the {0} brief. Change anything below.'}"
+                     IsVisible="{Binding PresetName, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
+          <TextBlock Classes="mist" FontSize="14" Text="Or pick a style and write your own" Margin="0,6,0,0"/>
           <ItemsControl ItemsSource="{Binding StyleChoices}">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="app:StyleChoiceItem">
-                <Button Classes="lg" Classes.on="{Binding IsSelected}" Margin="0,0,10,0" Padding="16,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                <Button Classes="plain tile" Margin="0,0,10,10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                         Command="{Binding $parent[UserControl].((app:OrchestraViewModel)DataContext).PickStyleCommand}" CommandParameter="{Binding}">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Blurb}" FontSize="13" TextWrapping="Wrap" Opacity="0.75"/>
-                  </StackPanel>
+                  <Border Classes="card" Classes.lsel="{Binding IsSelected}" Padding="16,12" MinHeight="96">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Classes="haze" Text="{Binding Blurb}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

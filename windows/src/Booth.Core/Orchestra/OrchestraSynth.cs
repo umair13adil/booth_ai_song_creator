@@ -8,6 +8,7 @@ public sealed class OrchestraVoice
     readonly double rate, freq, vel, lengthSeconds;
     readonly bool accent, longNote;
     readonly int midi;
+    readonly OrchestraPalette palette;
     double t, lp, lp2, releaseAt = -1;
     readonly double[] phase = new double[4];
     uint noise;
@@ -16,9 +17,11 @@ public sealed class OrchestraVoice
     public bool Done { get; private set; }
     public double Pan { get; }
 
-    public OrchestraVoice(Instrument instrument, int midi, int velocity, double lengthSeconds, bool accent, int sampleRate, uint seed = 1)
+    public OrchestraVoice(Instrument instrument, int midi, int velocity, double lengthSeconds, bool accent, int sampleRate, uint seed = 1,
+        OrchestraPalette? palette = null)
     {
         Instrument = instrument;
+        this.palette = palette ?? OrchestraPalette.Hybrid;
         this.midi = midi;
         rate = sampleRate;
         vel = Math.Clamp(velocity / 127.0, 0, 1);
@@ -86,6 +89,42 @@ public sealed class OrchestraVoice
         double y;
         switch (Instrument)
         {
+            case Instrument.Strings when palette.Strings == StringsVoice.Pizzicato:
+            {
+                // Plucked strings: a bright pluck that darkens fast.
+                var raw = (Saw(0, freq) + Saw(1, freq * 1.003)) / 2;
+                y = OnePole(ref lp, raw, 300 + 4000 * vel * Math.Exp(-t * 12), rate) * Math.Exp(-t * 7);
+                if (t > 0.9) Done = true;
+                y *= Envelope(0.002, 0.05) * vel * 0.7;
+                break;
+            }
+            case Instrument.Piano when palette.Lead == LeadVoice.Gayageum:
+            {
+                // Gayageum: a silk-string pluck, with the player's bend (nonghyeon) growing on longer notes.
+                var bend = t > 0.22 ? 0.014 * Math.Sin(2 * Math.PI * 5.2 * t) * Math.Min(1, (t - 0.22) / 0.3) : 0;
+                var f = freq * (1 + bend);
+                var d = Math.Exp(-t * 2.4);
+                y = (Sine(0, f) * 0.55 + Sine(1, f * 2) * 0.3 * Math.Exp(-t * 5) + Sine(2, f * 3.01) * 0.18 * Math.Exp(-t * 9)) * d;
+                if (t < 0.006) y += Noise() * 0.25 * (1 - t / 0.006);
+                if (d < 0.002) Done = true;
+                y *= Envelope(0.001, 0.25) * vel * 0.6;
+                break;
+            }
+            case Instrument.Piano when palette.Lead == LeadVoice.Harmonium:
+            {
+                // Harmonium: reeds that breathe with the bellows.
+                var raw = 0.5 * Saw(0, freq) + 0.35 * Saw(1, freq * 1.004) + 0.25 * (Sine(2, freq * 2) > 0 ? 1 : -1);
+                var bellows = 1 + 0.06 * Math.Sin(2 * Math.PI * 4.2 * t);
+                y = OnePole(ref lp2, OnePole(ref lp, raw, 1900, rate), 2600, rate) * bellows * Envelope(0.05, 0.16) * vel * 0.42;
+                break;
+            }
+            case Instrument.Synth when palette.Bed == BedVoice.Drone:
+            {
+                // Drone: slow, warm, always there.
+                var raw = Saw(0, freq) + Saw(1, freq * 1.002) + 0.5 * Saw(2, freq * 2.001);
+                y = OnePole(ref lp2, OnePole(ref lp, raw, 380 + 250 * vel, rate), 700, rate) * Envelope(0.6, 1.2) * vel * 0.32;
+                break;
+            }
             case Instrument.Strings:
             {
                 // Three detuned saws through two low-pass stages: a section, not a single player.
@@ -142,6 +181,26 @@ public sealed class OrchestraVoice
     {
         switch (midi)
         {
+            case 60 or 64:
+            {
+                // Janggu kung / dhol dagga: the deep side, a loose skin that drops in pitch.
+                var dhol = midi == 64;
+                var f = (dhol ? 45.0 : 62.0) + (dhol ? 40.0 : 38.0) * Math.Exp(-t * 30);
+                var env = Math.Exp(-t * (dhol ? 3.5 : 5));
+                if (env < 0.001) Done = true;
+                var skin = t < 0.015 ? OnePole(ref lp, Noise(), 900, rate) * (1 - t / 0.015) : 0;
+                return Math.Tanh((Sine(0, f) + skin * 0.5) * env * (accent ? 1.7 : 1.3)) * 0.8;
+            }
+            case 61 or 65:
+            {
+                // Janggu deok / dhol tilli: the bright side, struck with a thin stick.
+                var dhol = midi == 65;
+                var env = Math.Exp(-t * (dhol ? 18 : 24));
+                if (env < 0.001) Done = true;
+                var n = Noise();
+                var click = n - OnePole(ref lp, n, 1500, rate);
+                return (Sine(0, dhol ? 520 : 880) * 0.5 + click * 0.6) * env * (accent ? 1.2 : 0.9) * 0.6;
+            }
             case 49:
             {
                 // Cymbal swell: bright noise rising to the end of the note, then gone.

@@ -12,7 +12,7 @@ public sealed record AgentAnswer<T>(T? Value, double Seconds, int TokensOut, str
 /// Writes an instrument's next phrase.
 public interface IPhraseWriter
 {
-    Task<AgentAnswer<Phrase>> WriteAsync(Instrument instrument, string board, int bars, CancellationToken ct);
+    Task<AgentAnswer<Phrase>> WriteAsync(Instrument instrument, OrchestraPalette palette, string board, int bars, CancellationToken ct);
 }
 
 /// Turns the person's brief into the Maestro's plan.
@@ -26,19 +26,23 @@ public interface IPlanWriter
 /// instructions stay cached and only the board is read each time.
 public static class OrchestraPrompts
 {
-    public static string System(Instrument i) => $"""
-        You are the {i.Title()} player in a small AI film-score orchestra. Your job: {i.Job()}.
+    public static string System(Instrument i, OrchestraPalette? palette = null)
+    {
+        var p = palette ?? OrchestraPalette.Hybrid;
+        return $"""
+        You are the {p.Title(i)} player in a small AI film-score orchestra. Your job: {p.Job(i)}.
         Each turn you write only your next phrase, as JSON. A synth plays it; you never make sound.
         Rhythm: 16 steps per bar, bars joined with no spaces. 'x' = a note, 'X' = an accented note, '-' = hold the note before, '.' = rest.
         Degrees: one number per 'x' or 'X', counted from the chord's root: 1 root, 3 third, 5 fifth, 8 root an octave up, 2 4 6 7 passing notes.
-        {(i == Instrument.Percussion ? "For percussion the degrees are drums: 1 low taiko, 2 high taiko, 3 toms, 4 ensemble hit, 5 cymbal swell." : "")}
+        {(i == Instrument.Percussion ? $"For percussion the degrees are drums: 1 the low {p.Title(i).ToLowerInvariant()} stroke, 2 the high stroke, 3 a fill stroke, 4 an ensemble hit, 5 a cymbal swell." : "")}
         Octave: 1 to 5 (4 is middle C). Dynamic: 0.1 soft to 1.0 full.
         Play as part of a band: listen to what the others just played. Leave room when others are busy, fill in when the band is thin.
         Match the energy: low energy means few, long notes; high energy means driving repeated notes.
         Repeating a strong figure is good in this style. Change it a little each phrase.
         Signals (optional): offer_motif names the instrument you hand the motif to; answer_me names who may answer in your gaps; push_energy is -1, 0 or 1.
-        Instruments: strings, brass, percussion, synth, piano.
+        Instruments (use these names in signals): strings, brass, percussion, synth, piano.
         """;
+    }
 
     public static JsonObject PhraseSchema(int bars)
     {
@@ -134,7 +138,7 @@ public static class OrchestraPrompts
     public static string PlanPrompt(OrchestraBrief b) => $"""
         Style: {b.Style.Title()} ({b.Style.Sound()}).
         Key: {b.Key.LongName}. Tempo: {b.Bpm} BPM. Length: about {b.Bars} bars.
-        Band: {string.Join(", ", b.Band.Select(i => i.Id()))}.
+        Band: {string.Join(", ", b.Band.Select(i => $"{i.Id()} (the {b.Palette.Title(i).ToLowerInvariant()})"))}.
         {(b.Idea.Length > 0 ? "What it is for: " + b.Idea : "")}
         {(b.Motif.Length > 0 ? "Use this motif: " + string.Join(",", b.Motif) : "")}
         """;
@@ -200,12 +204,12 @@ public sealed class LocalOrchestraAgents(string endpoint, string model, double t
 {
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
 
-    public async Task<AgentAnswer<Phrase>> WriteAsync(Instrument instrument, string board, int bars, CancellationToken ct)
+    public async Task<AgentAnswer<Phrase>> WriteAsync(Instrument instrument, OrchestraPalette palette, string board, int bars, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
         try
         {
-            var (json, use) = await AskAsync(OrchestraPrompts.System(instrument), board, OrchestraPrompts.PhraseSchema(bars),
+            var (json, use) = await AskAsync(OrchestraPrompts.System(instrument, palette), board, OrchestraPrompts.PhraseSchema(bars),
                 slot: (int)instrument + 1, room: 90 + bars * 60, ct);
             var p = OrchestraPrompts.ParsePhrase(json, bars);
             return new(p, sw.Elapsed.TotalSeconds, (int)use.Output, p is null ? "unreadable answer" : null);

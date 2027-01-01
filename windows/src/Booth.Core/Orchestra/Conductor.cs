@@ -99,7 +99,7 @@ public sealed class Conductor : IDisposable
 
             AgentStats s;
             lock (gate) { s = stats[i]; s.Status = "writing"; }
-            var answer = await writer.WriteAsync(i, board.Snapshot(i, start), bars, ct);
+            var answer = await writer.WriteAsync(i, board.Plan.Brief.Palette, board.Snapshot(i, start), bars, ct);
             var c = PhraseChecker.Check(answer.Value, i, bars, energy, board.RoleAt(i, start));
             lock (gate)
             {
@@ -137,7 +137,7 @@ public sealed class Conductor : IDisposable
         var bars = Math.Min(board.PhraseBars, board.Plan.TotalBars - start + 1);
         var role = board.RoleAt(i, start);
         var energy = board.EnergyAt(start);
-        var p = RuleWriter.Write(i, bars, energy, role, board.MotifHolder == i, board.Plan.Motif, Interlocked.Increment(ref seed));
+        var p = RuleWriter.Write(i, bars, energy, role, board.MotifHolder == i, board.Plan.Motif, Interlocked.Increment(ref seed), board.Plan.Brief.Style);
         var c = PhraseChecker.Check(p, i, bars, energy, role) ?? PhraseChecker.Check(new Phrase { Bars = bars }, i, bars, energy, PartRole.Rest)!;
         lock (gate) if (late && writer is not null) stats[i].Late++;
         Put(i, start, c, PhraseSource.Fallback);

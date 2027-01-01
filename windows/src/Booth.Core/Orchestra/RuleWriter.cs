@@ -5,14 +5,21 @@ namespace Booth.Core.Orchestra;
 /// this style, so the fallback sounds like a choice, not a failure.
 public static class RuleWriter
 {
-    public static Phrase Write(Instrument instrument, int bars, int energy, PartRole role, bool holdsMotif, int[] motif, int seed)
+    public static Phrase Write(Instrument instrument, int bars, int energy, PartRole role, bool holdsMotif, int[] motif, int seed,
+        OrchestraStyle style = OrchestraStyle.EpicHybrid)
     {
         if (role == PartRole.Rest) return new Phrase { Bars = bars, Rhythm = new string('.', bars * 16), Degrees = [], Dynamic = 0 };
         var e = Math.Clamp(energy, 0, 10);
         var dyn = Math.Clamp(0.35 + e * 0.06, 0.3, 0.95);
+        var palette = OrchestraPalette.For(style);
         var (rhythm, degrees, octave) = instrument switch
         {
+            Instrument.Strings when palette.Strings == StringsVoice.Pizzicato => Pizzicato(bars, e, seed),
+            Instrument.Strings when style == OrchestraStyle.KDramaBallad && e < 6 => (Repeat("x-------x-------", bars), new[] { 1, 3, 5, 3 }, 3),
             Instrument.Strings => Strings(bars, e, seed),
+            Instrument.Percussion when palette.Drums == DrumsVoice.Janggu => Janggu(bars, e),
+            Instrument.Percussion when palette.Drums == DrumsVoice.Dhol => Dhol(bars, e),
+            Instrument.Synth when palette.Bed == BedVoice.Drone => Drone(bars, e),
             Instrument.Brass => holdsMotif || role == PartRole.Lead ? MotifLine(bars, motif, slow: true, instrument) : Swells(bars, e),
             Instrument.Percussion => Percussion(bars, e, seed),
             Instrument.Synth => Synth(bars, e, seed),
@@ -53,6 +60,44 @@ public static class RuleWriter
             else sb.Append('.');
         }
         return (sb.ToString()[..steps], m, i.HomeOctave() + (i == Instrument.Brass ? 1 : 0));
+    }
+
+    static (string, int[], int) Pizzicato(int bars, int e, int seed)
+    {
+        if (e <= 3) return (Repeat("x...x...x...x...", bars), [5, 5, 6, 5], 4);
+        if (e <= 6) return (Repeat("x.x.x.x.x.x.x.x.", bars), seed % 2 == 0 ? [1, 1, 2, 1, 1, 1, 2, 1] : [5, 5, 6, 5, 5, 5, 4, 5], 3);
+        return (Repeat("xxxxxxxxxxxxxxxx", bars), [1, 2, 1, 2, 1, 2, 1, 7], 3);
+    }
+
+    /// Janggu: the deep side (1) on the strong beats, the sharp side (2) between, in a flowing dance feel.
+    static (string, int[], int) Janggu(int bars, int e)
+    {
+        var bar = e switch { <= 3 => "X.....x.X.....x.", <= 6 => "X..x..x.X.x...x.", _ => "X.xxX.x.X.xxX.xx" };
+        return Strokes(Repeat(bar, bars));
+    }
+
+    /// Dhol: a steady chaal, then the driving dhamaal at the top.
+    static (string, int[], int) Dhol(int bars, int e)
+    {
+        var bar = e switch { <= 3 => "X.......x.......", <= 6 => "X..x..x.X..x..x.", _ => "X.xxX.xxX.xxX.xx" };
+        return Strokes(Repeat(bar, bars));
+    }
+
+    static (string, int[], int) Strokes(string rhythm)
+    {
+        var strokes = new List<int>();
+        for (var i = 0; i < rhythm.Length; i++)
+            if (rhythm[i] is 'x' or 'X') strokes.Add(rhythm[i] == 'X' || i % 8 == 0 ? Drums.TaikoLow : Drums.TaikoHigh);
+        return (rhythm, strokes.ToArray(), 2);
+    }
+
+    /// A drone: the root held across the phrase, and the fifth added when it gets loud.
+    static (string, int[], int) Drone(int bars, int e)
+    {
+        var steps = bars * 16;
+        if (e < 7 || bars < 2) return ("x" + new string('-', steps - 1), [1], 2);
+        var half = steps / 2;
+        return ("x" + new string('-', half - 1) + "x" + new string('-', steps - half - 1), [1, 5], 2);
     }
 
     static (string, int[], int) PianoBed(int bars) => (Repeat("x.......x.......", bars), [1, 5, 3, 5], 4);

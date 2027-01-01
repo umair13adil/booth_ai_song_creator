@@ -694,6 +694,9 @@ strings, low brass, percussion, a hybrid synth and piano. Each player is its own
 * **How it stays live:** the agents never make sound. Each writes its next 4 bars (a rhythm and scale degrees over the
   chords) one or two phrases ahead onto a shared score board, and Booth's own synth plays the board on the audio clock. A late
   or unreadable answer is covered by that player's built-in part, so the music never stops.
+* **Ready-made briefs:** Blockbuster epic, Tense countdown, K-drama ballad, Korean thriller, Gugak fusion (gayageum and janggu on
+  a five-note scale) and Sufi epic (harmonium and dhol). Each style has its own sounds and players; every brief can be changed
+  before the Maestro plans it.
 * **A swarm, not a chain of command:** every agent reads what the others just played. They thin out when the band is busy,
   hand the motif to each other, leave room for an answer, and two agents pushing the same way lift the next section.
 * **One shared model:** all agents use the model picked under Ask Booth, loaded once in llama-server with a slot per agent.

@@ -12,6 +12,7 @@ using Booth.Core.Orchestra;
 //     --endpoint <url> --served <name>         use a server that is already running (OpenAI-compatible, on this PC)
 //     --no-model                               the band with reflexes only, for comparison
 //     --style epic|tense|heroic|elegy          default epic
+//     --preset "<name>"                        a ready-made brief, such as "Gugak fusion" (overrides style, key, tempo, length)
 //     --bars <n>  --bpm <n>  --phrase <bars>   default 32 bars, the style's tempo, 4-bar phrases
 //     --out <folder>                           where report.txt, plan.json, orchestra.wav and orchestra.mid go
 // Pass: fewer than 1 phrase in 10 covered by the reflex because it was late, and fewer than 1 in 10 unreadable.
@@ -22,6 +23,9 @@ bool Flag(string name) => args.Contains(name);
 
 switch (cmd)
 {
+    case "presets":
+        foreach (var p in OrchestraPreset.All) Console.WriteLine($"{p.Name}: {p.Line} ({p.Style.Title()}, {p.Key.LongName}, {p.Bpm} BPM, {p.Bars} bars)");
+        break;
     case "models":
         foreach (var m in await LocalAI.DetectAsync()) Console.WriteLine(m.Label);
         break;
@@ -44,6 +48,14 @@ async Task Speed()
         Key = new MusicalKey(2, style.Minor()),
         Idea = "a storm rolls in, then the hero stands",
     };
+    if (Opt("--preset") is { } pn)
+    {
+        var preset = OrchestraPreset.All.FirstOrDefault(p => p.Name.Contains(pn, StringComparison.OrdinalIgnoreCase));
+        if (preset is null) { Console.WriteLine("Presets: " + string.Join(", ", OrchestraPreset.All.Select(p => p.Name))); return; }
+        brief = preset.Brief();
+        if (int.TryParse(Opt("--bars"), out var pbars)) brief = brief with { Bars = pbars };
+        style = brief.Style;
+    }
     var phraseBars = int.TryParse(Opt("--phrase"), out var pb) ? pb : 4;
     var output = Opt("--out") ?? Path.Combine(Path.GetTempPath(), "booth-orchestra");
     Directory.CreateDirectory(output);
@@ -148,7 +160,7 @@ async Task Speed()
     if (agents is not null)
         Say(lateShare < 0.1 && unreadable < Math.Max(1, phrases / 10) ? "PASS: the agents keep up at this tempo and phrase length." : "NOT YET: try longer phrases (--phrase 8), a smaller model, or the graphics card.");
 
-    OrchestraExport.SaveWav(Path.Combine(output, "orchestra.wav"), band.Played, brief.Bpm);
+    OrchestraExport.SaveWav(Path.Combine(output, "orchestra.wav"), band.Played, brief.Bpm, palette: brief.Palette);
     OrchestraExport.SaveMidi(Path.Combine(output, "orchestra.mid"), "Realtime Orchestra test", band.Played, brief);
     File.WriteAllText(Path.Combine(output, "report.txt"), report.ToString());
     Console.WriteLine($"Saved report.txt, plan.json, orchestra.wav and orchestra.mid in {output}");
