@@ -39,6 +39,9 @@ final class BoothAgent: ObservableObject {
 
     // MARK: - API key (Keychain, falling back to ANTHROPIC_API_KEY)
 
+    /// The singer has agreed, in Settings, that cloud asks go to Anthropic (App Store Review Guideline 5.1.2).
+    static var cloudConsent: Bool { UserDefaults.standard.bool(forKey: "cloudConsent") }
+
     static var apiKey: String? {
         if let k = Keychain.read(), !k.isEmpty { return k }
         if let k = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"], !k.isEmpty { return k }
@@ -100,6 +103,9 @@ final class BoothAgent: ObservableObject {
     func ask(_ prompt: String, studio: Studio) async throws -> Result {
         guard let key = BoothAgent.apiKey else {
             throw MCPError(message: "Add your Anthropic API key in Booth › Settings to use Ask Booth.")
+        }
+        guard BoothAgent.cloudConsent else {
+            throw MCPError(message: "Ask Booth with Claude sends your ask and this song's details to Anthropic. Allow it in Booth › Settings first.")
         }
         thinking = true
         defer { thinking = false }

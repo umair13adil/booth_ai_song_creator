@@ -1,4 +1,5 @@
 import AppKit
+import BoothSound
 import SwiftUI
 
 @main
@@ -7,6 +8,7 @@ struct BoothApp: App {
     @StateObject private var engine: Engine
     @StateObject private var studio: Studio
     @StateObject private var agent = BoothAgent()
+    @StateObject private var quick = QuickVocalModel()
 
     init() {
         BrandRenderer.runIfAsked()
@@ -22,26 +24,34 @@ struct BoothApp: App {
                 .environmentObject(engine)
                 .environmentObject(studio)
                 .environmentObject(agent)
+                .environmentObject(quick)
                 .frame(minWidth: 1180, minHeight: 760)
                 .preferredColorScheme(.dark)
                 .tint(BoothColor.lilac)
                 .task {
+                    #if !APPSTORE
                     await engine.refresh()
+                    #endif
                     DevHooks.install(studio: studio)
                 }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 800)
+        #if !APPSTORE
+        // The App Store version is Quick Vocal alone: it needs no music program and has no settings.
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Open in Ardour") { studio.openInArdour() }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
             }
         }
+        #endif
 
+        #if !APPSTORE
         Settings {
             SettingsView().environmentObject(engine).environmentObject(studio).preferredColorScheme(.dark)
         }
+        #endif
     }
 }
 
@@ -65,6 +75,10 @@ struct RootView: View {
     var body: some View {
         ZStack {
             BoothColor.black.ignoresSafeArea()
+            #if APPSTORE
+            // The App Store version is Quick Vocal: the studio needs an Ardour build, which an App Store app can't start.
+            QuickVocalView(onLeave: nil)
+            #else
             switch studio.screen {
             case .start: StartView()
             case .soundcheck: SoundCheckView()
@@ -72,7 +86,9 @@ struct RootView: View {
             case .studio: StudioView()
             case .guide: GuideView()
             case .jam: JamView()
+            case .quick: QuickVocalView(onLeave: { studio.screen = .start })
             }
+            #endif
         }
         .foregroundStyle(BoothColor.paper)
         .overlay(alignment: .bottom) {
@@ -109,6 +125,7 @@ struct SettingsView: View {
     @AppStorage("askEffort") private var effort = "medium"
     @AppStorage("askDeepEdits") private var deepEdits = false
     @AppStorage("aiMode") private var aiMode = "cloud"
+    @AppStorage("cloudConsent") private var cloudConsent = false
     @State private var clearing = false
     @State private var key = Keychain.read() ?? ""
     @State private var root = ""
@@ -131,6 +148,9 @@ struct SettingsView: View {
                     Text("Stored in your login keychain. Booth also reads ANTHROPIC_API_KEY. Ask Booth uses \(BoothAgent.model).")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("Save key") { Keychain.write(key) }
+                    Toggle("Send my asks to Claude", isOn: $cloudConsent)
+                    Text("Each ask sends what you type plus this song's title, vibe, lyrics and arrangement to Anthropic, which runs Claude, so it can answer. Your recordings are never sent. Anthropic's privacy policy covers what it keeps.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             SwiftUI.Section("Ask Booth · token budget") {

@@ -1,10 +1,15 @@
 #!/bin/sh
-# Builds build/Booth.app from the Swift package (release config).
+# Builds build/Booth.app from the Swift package (release config), signed only for this Mac.
+# APPSTORE=1 builds what the App Store version runs (Quick Vocal only), to try it before signing it for real.
 set -e
 cd "$(dirname "$0")/.."
 CONFIG=${CONFIG:-release}
-swift build -c "$CONFIG"
-BIN=$(swift build -c "$CONFIG" --show-bin-path)
+FLAGS=""
+if [ "${APPSTORE:-0}" = 1 ]; then FLAGS="-Xswiftc -DAPPSTORE"; fi
+# shellcheck disable=SC2086
+swift build -c "$CONFIG" $FLAGS
+# shellcheck disable=SC2086
+BIN=$(swift build -c "$CONFIG" $FLAGS --show-bin-path)
 APP=build/Booth.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
