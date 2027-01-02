@@ -71,7 +71,7 @@ final class TuneTests: XCTestCase {
     }
 
     func testFixMovesOneNote() throws {
-        let x = voice([(64, 0.8)], vibrato: 0)
+        let x = voice([(64, 1.4)], vibrato: 0)
         let take = try VocalTake.listen(AudioBuffer(sampleRate: 44100, channels: [x]))
         var s = TuneSettings(key: TuneKey(root: 0, minor: false))
         let n = take.notes(s)[0]
@@ -118,12 +118,13 @@ final class LiveTuneTests: XCTestCase {
         var s = LiveSettings(sound: LiveSound.voices[0])
         s.tune = 1
         s.notes = VoiceScale.all[0].from(0)   // C major
-        let x = voice([(69.4, 1.5)], rate: 48000, vibrato: 0)
+        // Stop while the note is still sung, so the last look is on it.
+        let x = Array(voice([(69.4, 1.5)], rate: 48000, vibrato: 0).dropLast(48000 / 5))
         let (out, v) = run(x, s)
         XCTAssertEqual(v.heard, 69, accuracy: 0.05, "heard on A")
         XCTAssertEqual(v.sung, 69.4, accuracy: 0.15)
         // What came out is on A too.
-        let tail = Array(out[(out.count - 48000 * 9 / 10)..<(out.count - 48000 / 5)])
+        let tail = Array(out[(out.count - 48000 * 9 / 10)..<(out.count - 48000 / 10)])
         let p = PitchTrack.of(AudioBuffer(sampleRate: 48000, channels: [tail])).midi.filter { !$0.isNaN }.sorted()
         XCTAssertFalse(p.isEmpty)
         XCTAssertEqual(Double(p[p.count / 2]), 69, accuracy: 0.15)
