@@ -467,7 +467,7 @@ final class ScoreKitTests: XCTestCase {
         XCTAssert(names.contains { $0.contains("Stems and MIDI/L1 Meadow (Explore)/Stems/") && $0.hasSuffix("Theme.wav") })
         let sheet = try z.text(root + "Cue sheet.csv").trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: "\n")
         XCTAssertEqual(sheet.count, plan.cues.count + 1)
-        XCTAssert(sheet[0].replacingOccurrences(of: "\u{FEFF}", with: "").hasPrefix("Order,ScoreCue,Title"))
+        XCTAssert(sheet[0].replacingOccurrences(of: "\u{FEFF}", with: "").hasPrefix("Order,Cue,Title"))
         let back = try JSONDecoder.iso.decode(Soundtrack.self, from: try z.read(root + "Score.json")!)
         XCTAssertEqual(back.cues.count, plan.cues.count)
         // A loop at 48 kHz, with its loop points.
