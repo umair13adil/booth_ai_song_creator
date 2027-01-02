@@ -189,6 +189,9 @@ struct StartView: View {
                         StartCard(icon: "waveform.badge.plus", title: "Quick Vocal",
                                   text: "Sing over a beat you have. Booth lines up your takes, gives your voice a sound and mixes it, all on this Mac.",
                                   selected: false).onTapGesture { studio.screen = .quick }
+                        StartCard(icon: "tuningfork", title: "Tune a vocal",
+                                  text: "Pitch correction, light to robotic. Drop in a vocal to put it in tune and fix single notes, or sing live through the auto-tuner. Works offline, with no AI.",
+                                  selected: false).onTapGesture { studio.screen = .tune }
                     }
                 }
                 StartGroup(title: "Compose and produce", icon: "sparkles") {

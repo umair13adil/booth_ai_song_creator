@@ -26,6 +26,8 @@ jobs:
         run: ./scripts/build-app.sh
       - name: Realtime Orchestra tests
         run: swift test --filter BoothOrchestraTests
+      - name: Tune a vocal tests
+        run: swift test --filter BoothTuneTests
       - name: Realtime Orchestra under the thread sanitizer
         run: swift test --sanitize=thread --filter "OrchestraStressTests|OrchestraScreenTests"
       - name: Zip it

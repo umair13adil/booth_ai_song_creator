@@ -77,7 +77,7 @@ final class ExportsModel: ObservableObject {
                 let n = u.lastPathComponent
                 if (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                     // Stems and working files stay in their folders; the finished files are the exports.
-                    if n.hasPrefix(".") || n.lowercased().hasPrefix("stems") || ["Takes", "Renders", "Cache"].contains(n) { continue }
+                    if n.hasPrefix(".") || n.lowercased().hasPrefix("stems") || ["Takes", "Renders", "Cache", "Listen"].contains(n) { continue }
                     walk(u, source, depth: depth - 1)
                 } else { add(u, source) }
             }
@@ -86,6 +86,7 @@ final class ExportsModel: ObservableObject {
             for d in dirs {
                 let name = d.lastPathComponent
                 if name == "Orchestra" { walk(d, "Orchestra"); continue }
+                if name == "Tuned vocals" { walk(d, "Tuned vocals"); continue }
                 var title = name
                 if let data = try? Data(contentsOf: d.appendingPathComponent("booth.json")),
                    let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
