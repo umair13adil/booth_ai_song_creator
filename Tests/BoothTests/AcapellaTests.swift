@@ -145,13 +145,50 @@ final class AcapellaTests: XCTestCase {
         XCTAssertEqual(try VoiceModel.digest(f), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     }
 
-    /// ONNX Runtime is in the app and answers: a file that isn't a model is refused with words, not a crash.
-    func testONNXRuntimeIsThere() throws {
+    /// Microsoft's ONNX Runtime, where scripts/fetch-onnxruntime.sh put it. The Mac workflow must have it.
+    func runtime() throws -> URL {
+        if let l = VoiceNet.library { return l }
+        if ProcessInfo.processInfo.environment["BOOTH_NEEDS_ONNXRUNTIME"] == "1" {
+            XCTFail("ONNX Runtime isn't in build/onnxruntime. Run scripts/fetch-onnxruntime.sh.")
+        }
+        throw XCTSkip("ONNX Runtime isn't here; scripts/fetch-onnxruntime.sh fetches it")
+    }
+
+    /// A file that isn't a model is refused with words, not a crash.
+    func testONNXRuntimeRefusesWhatIsntAModel() throws {
+        let lib = try runtime()
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("booth-not-a-model-\(UUID().uuidString).onnx")
         defer { try? FileManager.default.removeItem(at: f) }
         try Data("not a model".utf8).write(to: f)
-        XCTAssertThrowsError(try VoiceNet(model: f)) { e in
+        XCTAssertThrowsError(try VoiceNet(model: f, library: lib)) { e in
             guard case AcapellaError.model = e else { return XCTFail("\(e)") }
+        }
+    }
+
+    /// A tiny model with the voice model's input and output names that halves what it hears, run through the same
+    /// door as the real one, at the real size.
+    func testTheRuntimeRunsAModelAtTheVoiceModelsSize() throws {
+        let lib = try runtime()
+        let half = "CAgSCmJvb3RoLXRlc3Q6iwEKIQoIbWl4X3NwZWMKBGhhbGYSCnN0ZW1zX3NwZWMiA011bBIEaGFsZioOEAEiBAAAAD9CBGhhbGZaJgoIbWl4X3NwZWMSGgoYCAESFAoDEgFiCgMSAWMKAxIBZgoDEgF0YigKCnN0ZW1zX3NwZWMSGgoYCAESFAoDEgFiCgMSAWMKAxIBZgoDEgF0QgQKABAR"
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("booth-half-\(UUID().uuidString).onnx")
+        defer { try? FileManager.default.removeItem(at: f) }
+        try Data(base64Encoded: half)!.write(to: f)
+        let net = try VoiceNet(model: f, library: lib)
+        let song = noise(SongSpectrum.length, seed: 9)
+        var voice = [Float]()
+        try net.run(song, into: &voice)
+        XCTAssertEqual(voice.count, song.count)
+        for i in stride(from: 0, to: song.count, by: 997) { XCTAssertEqual(voice[i], song[i] * 0.5, accuracy: 1e-6) }
+        // And through the extractor: the voice comes out at half the song.
+        let s = self.song(seconds: 9)
+        let v = try VoiceExtractor.extract(s, net: net)
+        XCTAssertEqual(v.channels[1][44100 * 4], s.channels[1][44100 * 4] * 0.5, accuracy: 1e-3)
+    }
+
+    func testWithoutTheRuntimeBoothSaysWhy() {
+        XCTAssertThrowsError(try VoiceNet(model: URL(fileURLWithPath: "/nowhere.onnx"), library: nil)) { e in
+            guard case AcapellaError.noRuntime = e else { return XCTFail("\(e)") }
+            XCTAssertFalse(e.localizedDescription.isEmpty)
         }
     }
 }

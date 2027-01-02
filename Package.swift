@@ -20,16 +20,15 @@ var targets: [Target] = [
     .target(name: "BoothTune", dependencies: ["BoothSound"], path: "Sources/BoothTune"),
     .testTarget(name: "BoothTuneTests", dependencies: ["BoothTune"], path: "Tests/BoothTuneTests"),
 ]
-var dependencies: [Package.Dependency] = []
 #if os(macOS)
-// Extract a vocal runs its voice model in Microsoft's ONNX Runtime, as the Windows app does. Only the Mac app uses it.
-dependencies += [.package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager", from: "1.20.0")]
 products += [.executable(name: "Booth", targets: ["Booth"])]
 targets += [
+    // Extract a vocal runs its voice model in Microsoft's ONNX Runtime, as the Windows app does. The library is Microsoft's
+    // own macOS release, fetched by scripts/fetch-onnxruntime.sh and put inside Booth.app; this opens it at run time.
+    .target(name: "COnnxRuntime", path: "Sources/COnnxRuntime", exclude: ["ort/LICENSE", "ort/README.md"]),
     .executableTarget(
         name: "Booth",
-        dependencies: ["BoothSound", "BoothOrchestra", "BoothTune",
-                       .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager")],
+        dependencies: ["BoothSound", "BoothOrchestra", "BoothTune", "COnnxRuntime"],
         path: "Sources/Booth",
         resources: [.copy("Resources/booth_drums.lua")]
     ),
@@ -46,6 +45,5 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     // Other apps (the iPhone app) use Booth's sound engine as a package.
     products: products,
-    dependencies: dependencies,
     targets: targets
 )

@@ -29,6 +29,8 @@ jobs:
       - name: Tune a vocal tests
         run: swift test --filter BoothTuneTests
       - name: Compose, Break down, Score, Three ideas, Extract a vocal and the styles
+        env:
+          BOOTH_NEEDS_ONNXRUNTIME: "1"
         run: swift test --filter "ComposeTests|ArrangerTests|JamTests|BreakdownTests|ScoreTests|IdeasTests|AcapellaTests" --skip "ComposeSpeedTests|ScoreKitTests"
       - name: The sketch band speed and the soundtrack kit (release build)
         run: swift test -c release -Xswiftc -enable-testing --filter "ComposeSpeedTests|ScoreKitTests"

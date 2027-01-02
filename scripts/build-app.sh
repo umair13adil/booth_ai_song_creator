@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 CONFIG=${CONFIG:-release}
 FLAGS=""
 if [ "${APPSTORE:-0}" = 1 ]; then FLAGS="-Xswiftc -DAPPSTORE"; fi
+if [ "${APPSTORE:-0}" != 1 ]; then ./scripts/fetch-onnxruntime.sh; fi
 # shellcheck disable=SC2086
 swift build -c "$CONFIG" $FLAGS
 # shellcheck disable=SC2086
@@ -15,6 +16,14 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/Booth" "$APP/Contents/MacOS/Booth"
 cp Sources/Booth/Resources/booth_drums.lua "$APP/Contents/Resources/"
+# Extract a vocal's ONNX Runtime, Microsoft's own build, with its license.
+if [ "${APPSTORE:-0}" != 1 ] && [ -f build/onnxruntime/lib/libonnxruntime.dylib ]; then
+  mkdir -p "$APP/Contents/Frameworks"
+  cp -L build/onnxruntime/lib/libonnxruntime.dylib "$APP/Contents/Frameworks/libonnxruntime.dylib"
+  cp build/onnxruntime/LICENSE "$APP/Contents/Resources/ONNX Runtime LICENSE.txt"
+  cp build/onnxruntime/ThirdPartyNotices.txt "$APP/Contents/Resources/ONNX Runtime ThirdPartyNotices.txt"
+  codesign --force --sign - "$APP/Contents/Frameworks/libonnxruntime.dylib" >/dev/null 2>&1 || true
+fi
 
 # Icon from the rendered brand PNGs (regenerate with: Booth --render-brand docs/brand)
 ICONSET=build/Booth.iconset
