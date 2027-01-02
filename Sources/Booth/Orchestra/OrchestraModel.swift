@@ -10,11 +10,11 @@ struct PlayerState: Identifiable, Equatable {
     var title: String
     var job: String
     var status = "waiting"
+    /// What the card says before it plays: ready, writing bars 9–12, part written.
+    var note = "ready"
     var resting = true
     var writing = false
     var live = false
-    var meter = 0                 // 0..6
-    var glow = 0.0                // 0..1, flashes on each note
     var muted = false
     var soloed = false
     var holdsMotif = false
@@ -28,7 +28,7 @@ struct PlayerState: Identifiable, Equatable {
 
     /// Resting: the card dims. Writing: its outline pulses while its AI writes the next phrase. Playing: it glows with each note.
     var stateText: String {
-        !live ? "ready" : resting ? (writing ? "resting · writing" : "resting") : writing ? "playing · writing next" : "playing"
+        !live ? note : resting ? (writing ? "resting · writing" : "resting") : writing ? "playing · writing next" : "playing"
     }
 }
 
@@ -50,11 +50,26 @@ struct SectionState: Identifiable, Equatable {
     var progress = 0.0
 }
 
+/// The stage's lights: each player's glow and meter, changed up to 30 times a second. Kept apart from the model so
+/// only the lamps and meters redraw that often, not the whole screen.
+@MainActor
+final class StageLights: ObservableObject {
+    @Published var glow = [Double](repeating: 0, count: Instrument.allCases.count)
+    @Published var meter = [Int](repeating: 0, count: Instrument.allCases.count)
+
+    func clear() {
+        if glow.contains(where: { $0 != 0 }) { glow = [Double](repeating: 0, count: glow.count) }
+        if meter.contains(where: { $0 != 0 }) { meter = [Int](repeating: 0, count: meter.count) }
+    }
+}
+
 /// Realtime Orchestra: the person decides what to compose, the agents plan and play it, and the person conducts while
-/// it plays. Brief → plan → play → save. Same flow as the Windows app's OrchestraViewModel.
+/// it plays. Brief → plan → compose → play → save. The players write the whole score before the first note, each
+/// reading what the others wrote just before, so the performance plays in time however fast the model is; while it
+/// plays, the Maestro calls each entry, rest and motif handoff a bar ahead, and the person's cues and knob shape it.
 @MainActor
 final class OrchestraModel: ObservableObject {
-    enum Phase { case brief, planned, playing, done }
+    enum Phase { case brief, planned, composing, playing, done }
 
     // The brief
     @Published var style: OrchestraStyle = .epicHybrid { didSet { styleChanged(oldValue) } }
@@ -88,6 +103,13 @@ final class OrchestraModel: ObservableObject {
     @Published var shortSection: Int?
     @Published var shortProgress = 0.0
     @Published var makingShort = false
+    @Published var composeDone = 0
+    @Published var composeTotal = 0
+    /// The Maestro's latest call to the players.
+    @Published var maestroLine: String?
+    /// How the score was written: by the AI, repeated, by rule, and how long it took.
+    @Published var composeSummary = ""
+    let lights = StageLights()
 
     private(set) var band: OrchestraBand?
     private var board: ScoreBoard?
@@ -100,6 +122,10 @@ final class OrchestraModel: ObservableObject {
     private var upcoming: [PlayedNote] = []
     private var energyChangedAt = Date.distantFuture
     private var suppressEnergy = false
+    /// The whole score, written before it plays. Nil until composed, and again once the plan changes.
+    private var composed: ScoreBoard?
+    private var composeTask: Task<Void, Never>?
+    private var lastCall = 0
 
     init() {
         players = Instrument.stage.map { PlayerState(instrument: $0, title: $0.title, job: OrchestraPalette.hybrid.short($0)) }
@@ -107,13 +133,15 @@ final class OrchestraModel: ObservableObject {
 
     var isBusy: Bool { busy != nil }
     var showsStage: Bool { phase != .brief }
+    var composeFraction: Double { composeTotal == 0 ? 0 : Double(composeDone) / Double(composeTotal) }
     /// The waveform has something to show only once the band has played.
     var showsWave: Bool { phase == .playing || phase == .done }
     var canSave: Bool { phase == .playing || phase == .done }
     var eyebrow: String {
         switch phase {
         case .brief: return "What shall we compose?"
-        case .planned: return "The Maestro's plan · ready to play"
+        case .planned: return composed == nil ? "The Maestro's plan · press play to compose and perform" : "Composed · ready to play"
+        case .composing: return "The orchestra is composing"
         case .playing: return "Playing now"
         case .done: return "The performance"
         }
@@ -190,6 +218,9 @@ final class OrchestraModel: ObservableObject {
 
     private func show(_ plan: ScorePlan) {
         self.plan = plan
+        composed = nil
+        composeSummary = ""
+        for k in players.indices { players[k].note = "ready" }
         let palette = plan.brief.palette
         for k in players.indices {
             players[k].title = palette.title(players[k].instrument)
@@ -202,26 +233,98 @@ final class OrchestraModel: ObservableObject {
     }
 
     func nudgeSection(_ index: Int, by: Int) {
-        guard var p = plan, phase != .playing, p.sections.indices.contains(index) else { return }
+        guard var p = plan, phase == .planned || phase == .done, p.sections.indices.contains(index) else { return }
+        stop()
         p.sections[index].energy = min(max(p.sections[index].energy + by, 0), 10)
         show(p)
     }
 
     // MARK: - Playing
 
+    /// Play: composes the score first if it isn't written yet, then performs it.
     func play() {
-        guard let plan, !isBusy else { return }
+        guard plan != nil, !isBusy, phase != .composing else { return }
+        if composed == nil { compose(thenPlay: true) } else { perform() }
+    }
+
+    /// Every player writes its part for the whole piece. With no model, the built-in parts write it at once.
+    private func compose(thenPlay: Bool) {
+        guard let plan else { return }
         stop()
         error = nil
         savedText = nil
         let board = ScoreBoard(plan, phraseBars: 4)
+        let conductor = Conductor(board, writer: agents)
+        self.board = board
+        self.conductor = conductor
+        self.band = nil
+        composeDone = 0
+        composeTotal = board.band.count * ((plan.totalBars + board.phraseBars - 1) / board.phraseBars)
+        for k in players.indices {
+            players[k].muted = false; players[k].soloed = false; players[k].dynamic = 1; players[k].live = false
+            players[k].cueText = nil; players[k].pendingCue = nil; players[k].activeCue = nil; players[k].note = "waiting for its part"
+        }
+        for k in sections.indices { sections[k].progress = 0; sections[k].isPast = false; sections[k].isNow = false }
+        let started = Date()
+        guard agents != nil else {
+            conductor.composeByRule()
+            finishCompose(board, conductor, seconds: Date().timeIntervalSince(started))
+            if thenPlay { perform() }
+            return
+        }
+        maestroLine = "The Maestro hands out the parts. Each player writes its phrases in turn, listening to what the others just wrote."
+        phase = .composing
+        startTimer(fps: 10)
+        let workers = min(board.band.count, LocalOrchestraAgents.maxPlayerSlots)
+        composeTask = Task { [weak self] in
+            await conductor.compose(workers: workers)
+            guard let self, !Task.isCancelled, self.conductor === conductor, self.phase == .composing else { return }
+            self.finishCompose(board, conductor, seconds: Date().timeIntervalSince(started))
+            if thenPlay { self.perform() }
+        }
+    }
+
+    private func finishCompose(_ board: ScoreBoard, _ conductor: Conductor, seconds: Double) {
+        composeTask = nil
+        timer?.invalidate()
+        timer = nil
+        composed = board
+        composeDone = composeTotal
+        let stats = board.band.map { conductor.stats($0) }
+        let wrote = stats.map(\.written).reduce(0, +), repeats = stats.map(\.repeats).reduce(0, +), rule = stats.map(\.fallbacks).reduce(0, +)
+        if conductor.usesModel {
+            let answered = stats.filter { $0.calls > 0 }
+            let mean = answered.isEmpty ? 0 : answered.map(\.meanSeconds).reduce(0, +) / Double(answered.count)
+            composeSummary = String(format: "Composed in %.0f s · the AI wrote %ld phrases, repeated %ld, built-in parts %ld · mean answer %.1f s",
+                                    seconds, wrote, repeats, rule, mean)
+        } else {
+            composeSummary = "Composed from the players' built-in parts · \(wrote + repeats + rule) phrases"
+        }
+        for k in players.indices {
+            let st = conductor.stats(players[k].instrument)
+            players[k].note = "part written · \(st.written + st.repeats + st.fallbacks) phrases"
+            players[k].writing = false
+        }
+        for k in sections.indices { sections[k].progress = 0 }
+        maestroLine = nil
+        phase = .planned
+    }
+
+    /// Plays the composed score, from the top.
+    private func perform() {
+        guard let board = composed, plan != nil else { return }
+        stop()
+        error = nil
+        savedText = nil
+        board.resetLive()
+        // A fresh conductor only for the person's cues: it rewrites one player's stretch live, the rest is the score.
         let conductor = Conductor(board, writer: agents)
         let band = OrchestraBand(board, sampleRate: audio.deviceRate)
         self.board = board
         self.conductor = conductor
         self.band = band
         for k in players.indices {
-            players[k].muted = false; players[k].soloed = false; players[k].dynamic = 1; players[k].status = "tuning up"
+            players[k].muted = false; players[k].soloed = false; players[k].dynamic = 1; players[k].status = "ready"
             players[k].cueText = nil; players[k].pendingCue = nil; players[k].activeCue = nil
         }
         suppressEnergy = true
@@ -230,24 +333,22 @@ final class OrchestraModel: ObservableObject {
         suppressEnergy = false
         for k in sections.indices { sections[k].progress = 0; sections[k].isPast = false; sections[k].isNow = false }
         upcoming.removeAll()
+        lastCall = 0
+        maestroLine = "Count-in."
         do { try audio.start(band) } catch {
             self.error = "Booth couldn't play through this Mac's speakers: \(error.localizedDescription)"
-            self.band = nil; self.board = nil; self.conductor = nil
+            self.band = nil; self.conductor = nil
             return
         }
         phase = .playing
         paused = false
-        startTimer()
-        // The agents write their first phrases during the two-bar count-in.
-        let limit = Double(OrchestraBand.countInBars) * plan.brief.barSeconds * 0.75
-        runTask = Task.detached {
-            await conductor.rehearse(limit: limit)
-            await conductor.run { band.nextPlanBar }
-        }
+        startTimer(fps: 30)
+        runTask = Task.detached { await conductor.run { band.nextPlanBar } }
     }
 
     /// The big round button over the stage: play, pause, carry on, play again.
     func togglePlay() {
+        if phase == .composing { stop(); return }
         if phase == .playing, let band {
             if paused {
                 do { try audio.start(band); paused = false } catch { self.error = "Booth couldn't play through this Mac's speakers: \(error.localizedDescription)" }
@@ -259,6 +360,14 @@ final class OrchestraModel: ObservableObject {
 
     func stop() {
         let wasPlaying = phase == .playing
+        if phase == .composing {
+            composeTask?.cancel()
+            composeTask = nil
+            phase = .planned
+            maestroLine = nil
+            for k in players.indices { players[k].note = "ready"; players[k].writing = false }
+            for k in sections.indices { sections[k].progress = 0; sections[k].isNow = false }
+        }
         paused = false
         timer?.invalidate()
         timer = nil
@@ -269,21 +378,53 @@ final class OrchestraModel: ObservableObject {
         conductor = nil
         if wasPlaying { phase = (band?.playedNotes.isEmpty ?? true) ? .planned : .done }
         if phase == .done { fillShortChoices() }
-        for k in players.indices { players[k].glow = 0; players[k].meter = 0; players[k].writing = false; players[k].live = false }
+        for k in players.indices where players[k].writing || players[k].live { players[k].writing = false; players[k].live = false }
+        lights.clear()
+        if wasPlaying { maestroLine = nil }
     }
 
     func leave() { stop(); work?.cancel(); busy = nil }
 
-    private func startTimer() {
+    private func startTimer(fps: Double) {
         timer?.invalidate()
-        let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 1.0 / fps, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
 
+    /// While the orchestra composes: who is writing which bars, and how far each section has got.
+    private func tickComposing() {
+        guard let board, let conductor else { return }
+        let done = conductor.composedCount
+        if done != composeDone { composeDone = done }
+        let holder = board.motif
+        for k in players.indices {
+            let i = players[k].instrument
+            var p = players[k]
+            let st = conductor.stats(i)
+            p.writing = st.status.hasPrefix("writing")
+            p.note = p.writing ? st.status : (st.written + st.repeats + st.fallbacks == 0 ? "waiting for its part" : "\(st.written + st.repeats + st.fallbacks) phrases written")
+            p.holdsMotif = holder == i
+            if p != players[k] { players[k] = p }
+        }
+        let plan = board.plan
+        for k in sections.indices {
+            let start = plan.startBar(k), end = start + plan.sections[k].bars - 1
+            let starts = stride(from: 1 + (start - 1) / board.phraseBars * board.phraseBars, through: end, by: board.phraseBars)
+            var have = 0, all = 0
+            for s0 in starts { for i in board.band { all += 1; if board.has(i, s0) { have += 1 } } }
+            var next = sections[k]
+            next.progress = all == 0 ? 0 : Double(have) / Double(all)
+            next.isNow = have > 0 && have < all
+            next.isPast = false
+            if next != sections[k] { sections[k] = next }
+        }
+    }
+
     private func tick() {
+        if phase == .composing { tickComposing(); return }
         guard let band, let board, let conductor else { return }
         let nowBar = band.currentBar, planBar = band.currentPlanBar
         if band.isFinished && band.seconds > 0 && !band.playedNotes.contains(where: { $0.bar >= nowBar }) { stop(); return }
@@ -292,29 +433,32 @@ final class OrchestraModel: ObservableObject {
         upcoming += band.drainStarted()
         let beat = band.beat
         let nowStep = nowBar == 0 ? -1 : Double((nowBar - 1) * 16) + beat * 4
-        var glow = [Double](repeating: 0, count: Instrument.allCases.count)
-        for p in players { glow[p.instrument.rawValue] = p.glow * 0.82 }
+        var glow = lights.glow.map { $0 * 0.82 }
         upcoming.removeAll { n in
             guard Double((n.bar - 1) * 16 + n.step) <= nowStep else { return false }
             glow[n.instrument.rawValue] = max(glow[n.instrument.rawValue], Double(n.velocity) / 127)
             return true
         }
         let bar = max(1, planBar)
-        let holder = board.motif
+        let holder = board.motifAt(bar)
+        var meter = lights.meter
         for k in players.indices {
             let i = players[k].instrument
             var p = players[k]
-            p.glow = glow[i.rawValue] < 0.01 ? 0 : glow[i.rawValue]
-            p.meter = Int((6 * band.level(i)).rounded())
+            glow[i.rawValue] = glow[i.rawValue] < 0.01 ? 0 : glow[i.rawValue]
+            meter[i.rawValue] = Int((6 * band.level(i)).rounded())
             let st = conductor.stats(i).status
-            p.status = st
+            p.writing = st.hasPrefix("writing")
+            p.status = p.writing ? st : "ready"
             p.holdsMotif = holder == i
             p.live = nowBar > 0
             let now = board.phraseAt(i, bar)
             p.resting = p.muted || now == nil || now!.checked.hits == 0
-            p.writing = st == "writing"
             if p != players[k] { players[k] = p }
         }
+        if glow != lights.glow { lights.glow = glow }
+        if meter != lights.meter { lights.meter = meter }
+        tickMaestro(board, band)
 
         if nowBar == 0 { barText = "Count-in" } else {
             let (s, index, inSection) = board.plan.at(planBar)
@@ -334,25 +478,17 @@ final class OrchestraModel: ObservableObject {
         }
         if !followPlan && Date().timeIntervalSince(energyChangedAt) > 0.3 {
             energyChangedAt = .distantFuture
+            // The score stays as written: the band plays it louder or softer, and the heavy parts drop out when it's low.
             board.setEnergy(Int(energy.rounded()))
-            conductor.rewrite(from: band.nextPlanBar + 1)
         }
         tickCues(planBar)
-        let phraseSecs = board.plan.brief.barSeconds * Double(board.phraseBars)
         let slow = conductor.usesModel && conductor.slow
-            ? String(format: "The AI answers in about %.0f s, slower than a phrase lasts (%.0f s), so only the lead and the motif keep writing and the others repeat their figures. A smaller model keeps everyone writing.", conductor.recentSeconds, phraseSecs)
+            ? String(format: "The AI answers in about %.0f s, so a player you cue plays its built-in part until its new phrases are written.", conductor.recentSeconds)
             : nil
         if slow != slowLine { slowLine = slow }
-        let stats = board.band.map { conductor.stats($0) }
-        let text: String
-        if conductor.usesModel {
-            let answered = stats.filter { $0.calls > 0 }
-            let mean = answered.isEmpty ? 0 : answered.map(\.meanSeconds).reduce(0, +) / Double(answered.count)
-            text = String(format: "AI phrases %ld · repeats %ld · covered by reflex %ld · mean answer %.1f s",
-                          stats.map(\.written).reduce(0, +), stats.map(\.repeats).reduce(0, +), stats.map(\.fallbacks).reduce(0, +), mean)
-        } else {
-            text = "Built-in parts · \(stats.map(\.fallbacks).reduce(0, +)) phrases"
-        }
+        let live = board.band.map { conductor.stats($0) }
+        let rewritten = live.map(\.written).reduce(0, +)
+        let text = rewritten == 0 ? composeSummary : composeSummary + " · \(rewritten) rewritten live after your cues"
         if text != agentsText { agentsText = text }
     }
 
@@ -365,9 +501,50 @@ final class OrchestraModel: ObservableObject {
     }
 
     private func followChanged() {
-        guard let board, !suppressEnergy else { return }
+        guard let board, !suppressEnergy, phase == .playing else { return }
         board.setEnergy(followPlan ? nil : Int(energy.rounded()))
-        if let band { conductor?.rewrite(from: band.nextPlanBar + 1) }
+    }
+
+    /// At each phrase edge, a bar ahead, the Maestro calls what changes in the score: the section, who comes in,
+    /// who rests, and who takes the motif. The cards it calls light up.
+    private func tickMaestro(_ board: ScoreBoard, _ band: OrchestraBand) {
+        let next = band.nextPlanBar
+        guard next <= board.plan.totalBars, (next - 1) % board.phraseBars == 0, next != lastCall else { return }
+        lastCall = next
+        let palette = board.plan.brief.palette
+        let (section, _, inSection) = board.plan.at(next)
+        var calls: [String] = []
+        if inSection < board.phraseBars { calls.append("\(section.name), energy \(board.energyAt(next))") }
+        var enter: [Instrument] = [], rest: [Instrument] = []
+        for i in board.band where !board.isMuted(i) {
+            let now = (board.phraseAt(i, next)?.checked.hits ?? 0) > 0
+            let before = next > 1 && (board.phraseAt(i, next - 1)?.checked.hits ?? 0) > 0
+            if now && !before { enter.append(i) } else if !now && before { rest.append(i) }
+        }
+        let holder = board.motifAt(next)
+        let handoff = holder != nil && (next == 1 || holder != board.motifAt(next - 1))
+        if !enter.isEmpty { calls.append(Self.names(enter, palette) + (next == 1 ? ", begin" : ", come in")) }
+        if !rest.isEmpty { calls.append(Self.names(rest, palette) + ", rest") }
+        if handoff, let h = holder { calls.append("\(palette.title(h)), the motif is yours") }
+        guard !calls.isEmpty else { return }
+        maestroLine = "Maestro: " + calls.joined(separator: ". ") + "."
+        let clear = Date().addingTimeInterval(2.5)
+        for k in players.indices where players[k].pendingCue == nil {
+            let i = players[k].instrument
+            let call = handoff && holder == i ? "Maestro: the motif" : enter.contains(i) ? "Maestro: come in" : rest.contains(i) ? "Maestro: rest" : nil
+            guard let call else { continue }
+            players[k].cueText = call
+            players[k].cueLanded = true
+            players[k].clearAt = clear
+            lights.glow[i.rawValue] = max(lights.glow[i.rawValue], 0.8)
+        }
+    }
+
+    /// "Strings, brass and choir".
+    static func names(_ list: [Instrument], _ palette: OrchestraPalette) -> String {
+        let t = list.map { palette.title($0) }
+        let joined = t.count <= 1 ? (t.first ?? "") : t.dropLast().joined(separator: ", ") + " and " + t.last!
+        return joined.prefix(1).uppercased() + joined.dropFirst().lowercased()
     }
 
     // MARK: - The person's controls
@@ -400,8 +577,12 @@ final class OrchestraModel: ObservableObject {
         let now = max(1, band.currentPlanBar)
         board.give(i, cue, nowBar: now)
         let lands = band.nextPlanBar
-        // Enter and the motif take over the phrase the player is in: the reflex plays at once, the agent writes what follows.
-        if cue == .enter || cue == .takeMotif { conductor?.rewrite(from: max(1, lands - (lands - 1) % board.phraseBars), only: i) } else if cue == .rest { conductor?.rewrite(from: lands + 1, only: i) }
+        // Enter and the motif take over the player's part to the end of this section: its built-in phrase plays at once,
+        // its agent writes what follows, and from the next section the composed score carries on.
+        if cue == .enter || cue == .takeMotif {
+            let (s, index, _) = board.plan.at(min(lands, board.plan.totalBars))
+            conductor?.rewrite(from: lands, through: board.plan.startBar(index) + s.bars - 1, only: i)
+        }
         if cue == .enter { players[k].muted = false; board.setMuted(i, false) }
         if cue != .rest && board.roleOverrideOf(i) == .rest { board.clearRole(i) }
         players[k].activeCue = cue
@@ -419,7 +600,7 @@ final class OrchestraModel: ObservableObject {
             if let cue = players[k].pendingCue, !players[k].cueLanded, planBar >= players[k].cueBar {
                 players[k].cueLanded = true
                 players[k].cueText = cue.landed
-                players[k].glow = 1
+                lights.glow[players[k].instrument.rawValue] = 1
                 // A rest stays shown while the player rests; the others clear after a moment.
                 players[k].clearAt = cue == .rest ? .distantFuture : Date().addingTimeInterval(cue == .swell ? 8 : 3)
                 cueLine = "\(players[k].title): \(cue.landed.replacingOccurrences(of: " ✓", with: "").lowercased()), from bar \(players[k].cueBar)."

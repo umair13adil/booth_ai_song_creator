@@ -172,6 +172,7 @@ private struct StagePanel: View {
             }
             SectionStrip(model: model)
             hero
+            if model.phase == .composing, let m = model.maestroLine { MaestroLine(text: m, detail: "\(model.composeDone) of \(model.composeTotal) phrases written") }
             if model.phase == .playing { Podium(model: model) }
             Stage(model: model)
             if model.canSave { SaveCard(model: model) }
@@ -187,13 +188,47 @@ private struct StagePanel: View {
                 OrchestraHeroArt()
             }
             BigPlayButton(playing: model.phase == .playing && !model.paused,
-                          tip: model.phase == .playing ? (model.paused ? "Carry on" : "Pause") : model.phase == .done ? "Play it again" : "Play",
+                          tip: tip,
+                          icon: model.phase == .composing ? "stop.fill" : nil,
+                          progress: model.phase == .composing ? model.composeFraction : nil,
                           action: { model.togglePlay() })
+            if model.phase == .composing {
+                Text("Composing · \(Int((model.composeFraction * 100).rounded()))%").font(BoothFont.body(12, .semibold)).foregroundStyle(BoothColor.lilac).offset(y: 72)
+            }
             if model.phase == .playing, model.paused {
                 Text("Paused").font(BoothFont.body(12, .semibold)).foregroundStyle(BoothColor.haze).offset(y: 62)
             }
         }
         .frame(height: 190)
+    }
+
+    private var tip: String {
+        switch model.phase {
+        case .composing: return "Stop composing"
+        case .playing: return model.paused ? "Carry on" : "Pause"
+        case .done: return "Play it again"
+        default: return "Compose and play"
+        }
+    }
+}
+
+/// What the Maestro is saying to the players.
+private struct MaestroLine: View {
+    var text: String
+    var detail: String?
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "wand.and.stars").foregroundStyle(BoothColor.lilac)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(text).font(BoothFont.body(13, .semibold)).foregroundStyle(BoothColor.paper).fixedSize(horizontal: false, vertical: true)
+                if let detail { Text(detail).font(BoothFont.mono(11)).foregroundStyle(BoothColor.haze) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14).fill(BoothColor.panel))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(BoothColor.line))
+        .animation(.easeInOut(duration: 0.25), value: text)
     }
 }
 
@@ -208,7 +243,7 @@ private struct SectionStrip: View {
             let width = geo.size.width - gap * CGFloat(max(0, model.sections.count - 1))
             HStack(spacing: gap) {
                 ForEach(model.sections) { s in
-                    SectionChip(state: s, planned: model.phase == .planned,
+                    SectionChip(state: s, planned: model.phase == .planned || model.phase == .done,
                                 go: { model.goTo(section: s.index) },
                                 up: { model.nudgeSection(s.index, by: 1) }, down: { model.nudgeSection(s.index, by: -1) })
                         .frame(width: max(64, width * CGFloat(s.section.bars) / CGFloat(total)))
@@ -268,6 +303,10 @@ private struct Podium: View {
         HStack(alignment: .center, spacing: 22) {
             EnergyKnob(value: model.energy, following: model.followPlan, onChange: { model.energyTurned($0) })
             VStack(alignment: .leading, spacing: 10) {
+                if let m = model.maestroLine {
+                    Label(m, systemImage: "wand.and.stars").font(BoothFont.body(14, .semibold)).foregroundStyle(BoothColor.paper)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: 10) {
                     Toggle2(on: model.followPlan) { model.followPlan.toggle() }
                     Text(model.followPlan ? "Energy follows the Maestro's plan" : "You're setting the energy").font(BoothFont.body(13))
@@ -297,7 +336,7 @@ private struct Stage: View {
     var body: some View {
         LazyVGrid(columns: columns, spacing: 12) {
             ForEach(model.players) { p in
-                PlayerCard(player: p, playing: model.phase == .playing,
+                PlayerCard(player: p, lights: model.lights, playing: model.phase == .playing,
                            mute: { model.toggleMute(p.instrument) }, solo: { model.toggleSolo(p.instrument) },
                            cue: { model.give(p.instrument, $0) })
             }
@@ -307,6 +346,7 @@ private struct Stage: View {
 
 private struct PlayerCard: View {
     var player: PlayerState
+    let lights: StageLights
     var playing: Bool
     var mute: () -> Void
     var solo: () -> Void
@@ -318,12 +358,7 @@ private struct PlayerCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                ZStack {
-                    Circle().fill(color.opacity(0.14 + 0.3 * player.glow)).frame(width: 38, height: 38)
-                        .shadow(color: color.opacity(0.8 * player.glow), radius: 12 * player.glow)
-                    Image(systemName: OrchestraLook.symbol(player.instrument)).font(.system(size: 16, weight: .semibold)).foregroundStyle(color)
-                        .scaleEffect(1 + 0.14 * player.glow)
-                }
+                PlayerLamp(lights: lights, instrument: player.instrument, color: color)
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 5) {
                         Text(player.title).font(BoothFont.body(13, .semibold)).lineLimit(1)
@@ -332,7 +367,7 @@ private struct PlayerCard: View {
                     Text(player.job).font(BoothFont.body(11)).foregroundStyle(BoothColor.haze).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Meter(level: player.meter, color: color)
+                Meter(lights: lights, instrument: player.instrument, color: color)
             }
             HStack(spacing: 6) {
                 Text(player.stateText).font(BoothFont.mono(10)).foregroundStyle(player.writing ? BoothColor.lilac : BoothColor.haze)
@@ -367,7 +402,7 @@ private struct PlayerCard: View {
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 16).fill(BoothColor.panel))
-        .background(RoundedRectangle(cornerRadius: 16).fill(color.opacity(player.live && !player.resting ? 0.03 + 0.09 * player.glow : 0)))
+        .background(CardGlow(lights: lights, instrument: player.instrument, color: color, on: player.live && !player.resting))
         .overlay(WritingRing(writing: player.writing, color: BoothColor.lilac))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(BoothColor.line))
         .opacity(dim)
@@ -389,10 +424,38 @@ private struct WritingRing: View {
     }
 }
 
-private struct Meter: View {
-    var level: Int
+/// The player's round lamp: it flashes with each note. Only this and the meter watch the lights, 30 times a second.
+private struct PlayerLamp: View {
+    @ObservedObject var lights: StageLights
+    var instrument: Instrument
     var color: Color
     var body: some View {
+        let glow = lights.glow[instrument.rawValue]
+        ZStack {
+            Circle().fill(color.opacity(0.14 + 0.3 * glow)).frame(width: 38, height: 38)
+                .shadow(color: color.opacity(0.8 * glow), radius: 12 * glow)
+            Image(systemName: OrchestraLook.symbol(instrument)).font(.system(size: 16, weight: .semibold)).foregroundStyle(color)
+                .scaleEffect(1 + 0.14 * glow)
+        }
+    }
+}
+
+private struct CardGlow: View {
+    @ObservedObject var lights: StageLights
+    var instrument: Instrument
+    var color: Color
+    var on: Bool
+    var body: some View {
+        RoundedRectangle(cornerRadius: 16).fill(color.opacity(on ? 0.03 + 0.09 * lights.glow[instrument.rawValue] : 0))
+    }
+}
+
+private struct Meter: View {
+    @ObservedObject var lights: StageLights
+    var instrument: Instrument
+    var color: Color
+    var body: some View {
+        let level = lights.meter[instrument.rawValue]
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(0..<6, id: \.self) { k in
                 Capsule().fill(k < level ? color : BoothColor.line2).frame(width: 3, height: 5 + CGFloat(k) * 2.4)

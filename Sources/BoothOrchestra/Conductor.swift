@@ -25,6 +25,8 @@ public final class Conductor: @unchecked Sendable {
     private var recent: [Double] = []
     private var seed = 1
     private var stopped = false
+    private var composing = false
+    private var done = 0
 
     private struct Flight: Hashable { var instrument: Instrument; var start: Int }
 
@@ -68,6 +70,71 @@ public final class Conductor: @unchecked Sendable {
     }
 
     var isStopped: Bool { locked { stopped } }
+
+    /// Composes the whole piece before it plays: every player writes every phrase, in order through the piece, with
+    /// `workers` answers in flight at once (the model server's player slots). Each agent reads what the others wrote
+    /// just before, so the parts fit together. A late or unreadable answer gets the player's own built-in phrase.
+    /// Afterwards the board keeps the whole score, so it can play, jump and play again without writing more.
+    public func compose(workers: Int, progress: (@Sendable (_ done: Int, _ total: Int) -> Void)? = nil) async {
+        let p = board.phraseBars, total = board.plan.totalBars
+        var items: [Flight] = []
+        for start in stride(from: 1, through: total, by: p) { for i in board.band { items.append(Flight(instrument: i, start: start)) } }
+        let list = items
+        let next = Counter()
+        locked { composing = true; done = 0 }
+        if writer == nil {
+            // No model: the built-in parts write the whole score at once.
+            for f in list where !board.has(f.instrument, f.start) { writeNow(f.instrument, f.start) }
+            locked { done = list.count }
+            progress?(list.count, list.count)
+        } else {
+            await withTaskGroup(of: Void.self) { g in
+                for _ in 0..<max(1, workers) {
+                    g.addTask {
+                        while !self.isStopped && !Task.isCancelled, let k = next.take(below: list.count) {
+                            let f = list[k]
+                            if !self.board.has(f.instrument, f.start) { await self.writeAsync(f.instrument, f.start) }
+                            let n = self.locked { () -> Int in self.done += 1; return self.done }
+                            progress?(n, list.count)
+                        }
+                    }
+                }
+            }
+        }
+        locked { composing = false }
+        if isStopped || Task.isCancelled { return }
+        for f in list where !board.has(f.instrument, f.start) { fallback(f.instrument, f.start, late: false) }
+        board.keepScore(true)
+        for i in board.band { locked { stats[i]?.status = "ready" } }
+    }
+
+    /// Writes the whole score from the players' built-in parts, at once.
+    public func composeByRule() {
+        let p = board.phraseBars
+        for start in stride(from: 1, through: board.plan.totalBars, by: p) {
+            for i in board.band where !board.has(i, start) { writeNow(i, start) }
+        }
+        board.keepScore(true)
+        for i in board.band { locked { stats[i]?.status = "ready" } }
+    }
+
+    /// Phrases written so far while composing.
+    public var composedCount: Int { locked { done } }
+
+    /// A rest, or a built-in phrase, with no model.
+    private func writeNow(_ i: Instrument, _ start: Int) {
+        let bars = min(board.phraseBars, board.plan.totalBars - start + 1)
+        if board.roleAt(i, start) == .rest, let c = PhraseChecker.check(Phrase(bars: bars), i, bars: bars, energy: board.energyAt(start), role: .rest) {
+            put(i, start, c, .agent)
+        } else { fallback(i, start, late: false) }
+    }
+
+    /// Hands out work items in order to several workers.
+    private final class Counter: @unchecked Sendable {
+        private let gate = NSLock()
+        private var k = 0
+        func take(below n: Int) -> Int? { gate.lock(); defer { gate.unlock() }; guard k < n else { return nil }; k += 1; return k - 1 }
+    }
 
     /// Keeps the board filled, reading the band's position from `nextPlanBar`, until stopped.
     public func run(_ nextPlanBar: @escaping @Sendable () -> Int) async {
@@ -114,9 +181,9 @@ public final class Conductor: @unchecked Sendable {
         }
         guard let writer else { fallback(i, start, late: false); return }
         if tryRepeat(i, start, bars, energy, role) { return }
-        if slow && role != .lead && board.motif != i && tryHold(i, start, bars, energy, role) { return }
+        if !locked({ composing }) && slow && role != .lead && board.motif != i && tryHold(i, start, bars, energy, role) { return }
 
-        locked { stats[i]?.status = "writing" }
+        locked { stats[i]?.status = "writing bars \(start)–\(start + bars - 1)" }
         let answer = await writer.write(i, palette: board.plan.brief.palette, board: board.snapshot(i, start), bars: bars)
         if isStopped || Task.isCancelled { return }
         let c = PhraseChecker.check(answer.value, i, bars: bars, energy: energy, role: board.roleAt(i, start))
@@ -196,6 +263,13 @@ public final class Conductor: @unchecked Sendable {
 
     /// After a cue or a jump: the phrases from `fromBar` are written again.
     public func rewrite(from fromBar: Int, only: Instrument? = nil) { board.forget(from: board.phraseStart(fromBar), only: only) }
+
+    /// After a cue on a composed score: one player's phrases from `fromBar` through `throughBar` are written again,
+    /// live (its built-in phrase plays at once, its agent's answer replaces what follows); the rest of the score stays.
+    public func rewrite(from fromBar: Int, through throughBar: Int, only: Instrument) {
+        let start = 1 + (max(1, fromBar) - 1) / board.phraseBars * board.phraseBars
+        board.forget(from: start, through: throughBar, only: only)
+    }
 
     public func stop() {
         let all = locked { () -> [Task<Void, Never>] in stopped = true; let t = tasks; tasks = []; return t }

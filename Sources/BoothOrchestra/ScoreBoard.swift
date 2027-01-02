@@ -10,6 +10,10 @@ public struct BoardPhrase: Sendable {
     public var checked: CheckedPhrase
     public var source: PhraseSource
     public var notes: [OrchestraNote]
+    /// It held the motif when it was written.
+    public var holdsMotif = false
+    /// The energy it was written for, so the knob can play a composed score louder or softer.
+    public var energy = 5
     public var endBar: Int { startBar + checked.phrase.bars - 1 }
 }
 
@@ -33,6 +37,7 @@ public final class ScoreBoard: @unchecked Sendable {
     private var energyOverride: Int?
     private var motifHolder: Instrument
     private var version = 0
+    private var keeps = false
 
     private struct VoteKey: Hashable { var bar: Int; var direction: Int }
 
@@ -109,8 +114,10 @@ public final class ScoreBoard: @unchecked Sendable {
     @discardableResult
     public func put(_ i: Instrument, startBar: Int, _ c: CheckedPhrase, source: PhraseSource) -> BoardPhrase {
         let notes = PhraseChecker.notes(c, i, startBar: startBar, plan: plan)
-        let bp = BoardPhrase(instrument: i, startBar: startBar, checked: c, source: source, notes: notes)
+        var bp = BoardPhrase(instrument: i, startBar: startBar, checked: c, source: source, notes: notes)
         locked {
+            bp.holdsMotif = motifHolder == i && c.hits > 0
+            bp.energy = energyAtLocked(startBar)
             phrases[i, default: [:]][startBar] = bp
             apply(bp.checked.phrase.signals, from: i, nextBar: bp.endBar + 1)
             version += 1
@@ -172,9 +179,39 @@ public final class ScoreBoard: @unchecked Sendable {
         }
     }
 
+    /// Drops one player's phrases that start from `fromBar` through `throughBar`, so only that stretch is written again.
+    public func forget(from fromBar: Int, through throughBar: Int, only: Instrument) {
+        locked {
+            phrases[only] = phrases[only]?.filter { $0.key < fromBar || $0.key > throughBar }
+            version += 1
+        }
+    }
+
+    /// A composed score is kept whole while it plays, so it can jump back and play again.
+    public func keepScore(_ on: Bool) { locked { keeps = on } }
+    public var keepsScore: Bool { locked { keeps } }
+
+    /// How many phrases are on the board.
+    public var phraseCount: Int { locked { phrases.values.reduce(0) { $0 + $1.count } } }
+
+    /// Who holds the motif in `bar`, as the score was written.
+    public func motifAt(_ bar: Int) -> Instrument? {
+        locked { band.first { phraseAtLocked($0, bar)?.holdsMotif == true } }
+    }
+
+    /// Clears the person's live controls, for a fresh performance of the same score.
+    public func resetLive() {
+        locked {
+            for i in band { dynamics[i] = 1 }
+            muted = []; solo = nil; roleOverride = [:]; swellFrom = [:]; accentAt = [:]; energyOverride = nil
+            version += 1
+        }
+    }
+
     /// Forgets phrases that ended long ago, so a long performance doesn't grow without end.
     public func trim(before beforeBar: Int) {
         locked {
+            if keeps { return }
             for i in Array(phrases.keys) { phrases[i] = phrases[i]?.filter { $0.value.endBar >= beforeBar } }
             answers.removeAll { $0.bar < beforeBar }
             votes = votes.filter { $0.key.bar >= beforeBar }
@@ -193,6 +230,13 @@ public final class ScoreBoard: @unchecked Sendable {
             if (roleOverride[i] ?? .support) == .rest { continue }
             let p = phraseAtLocked(i, bar)
             var gain = dynamics[i] ?? 1
+            // The knob on a composed score: louder or softer than written, and the heavy parts drop out when it's turned well down.
+            if let e = energyOverride, let p {
+                let d = e - p.energy
+                let role = roleOverride[i] ?? plan.at(bar).section.roleOf(i)
+                if d <= -3 && role != .lead && [.percussion, .timpani, .brass, .synth].contains(i) { continue }
+                gain *= min(max(1 + 0.09 * Double(d), 0.3), 1.6)
+            }
             if let sw = swellFrom[i], bar >= sw {
                 let k = bar - sw
                 if k < 4 { gain *= 0.55 + 0.2 * Double(k) } else { swellFrom[i] = nil }

@@ -159,17 +159,28 @@ struct LiveWaveformView: View {
 struct BigPlayButton: View {
     var playing: Bool
     var tip: String
+    /// Shown in place of play or pause, such as a stop square while the orchestra composes.
+    var icon: String? = nil
+    /// A ring around the button that fills while the score is written.
+    var progress: Double? = nil
     var action: () -> Void
     @State private var hover = false
 
     var body: some View {
         Button(action: action) {
             ZStack {
+                if let progress {
+                    Circle().stroke(BoothColor.line2, lineWidth: 4).frame(width: 104, height: 104)
+                    Circle().trim(from: 0, to: min(max(progress, 0), 1))
+                        .stroke(BoothColor.lilac, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90)).frame(width: 104, height: 104)
+                        .animation(.easeOut(duration: 0.3), value: progress)
+                }
                 Circle().fill(BoothColor.coral).frame(width: 86, height: 86)
                     .shadow(color: BoothColor.coral.opacity(hover ? 0.75 : 0.45), radius: hover ? 26 : 16)
-                Image(systemName: playing ? "pause.fill" : "play.fill")
+                Image(systemName: icon ?? (playing ? "pause.fill" : "play.fill"))
                     .font(.system(size: 32, weight: .bold)).foregroundStyle(BoothColor.black)
-                    .offset(x: playing ? 0 : 3)
+                    .offset(x: icon == nil && !playing ? 3 : 0)
             }
             .scaleEffect(hover ? 1.05 : 1)
             .animation(.easeOut(duration: 0.15), value: hover)
