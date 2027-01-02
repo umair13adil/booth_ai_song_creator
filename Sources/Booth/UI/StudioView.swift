@@ -93,6 +93,11 @@ struct StudioView: View {
     private var headerButtons: some View {
         HStack(spacing: 10) {
             versionTabs
+            if studio.canHaveIdeas {
+                Button { studio.openIdeas() } label: { Label("Three ideas", systemImage: "lightbulb") }
+                    .buttonStyle(Pill(fill: .clear, height: 44)).disabled(studio.busy != nil)
+                    .help("Three other productions of this vocal to compare. The song stays as it is until you keep one.")
+            }
             Button { studio.openInArdour() } label: { Label("Open in Ardour", systemImage: "arrow.up.right.square") }
                 .buttonStyle(Pill(fill: .clear, height: 44))
             Button("Master & export") { studio.master() }

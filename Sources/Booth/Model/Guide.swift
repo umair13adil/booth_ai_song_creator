@@ -138,7 +138,7 @@ extension Studio {
     }
 
     /// Start screen → an empty session with just a vocal track (and a backing track when singing over a song).
-    func startGuided(title: String, vibe: String, genre: Genre, source: GuideSource) {
+    func startGuided(title: String, vibe: String, genre: Genre, source: GuideSource, forIdeas: Bool = false) {
         perform("Setting up a quiet booth") {
             let mode = source == .file ? "file" : source == .overSong ? "overSong" : "raw"
             let (songTitle, auto) = self.nameFor(title) { SongNamer.provisional(mode: mode, vibe: vibe, genre: genre, key: nil) }
@@ -154,6 +154,7 @@ extension Studio {
                          arrangement: arrangement, vocal: VocalSound.preset("Clean"))
             s.autoNamed = auto
             s.guide = GuideState(source: source)
+            if forIdeas { s.ideas = IdeasState() }
             self.song = s
             self.steps = []
             if source == .overSong {
@@ -164,7 +165,7 @@ extension Studio {
             self.song?.lanes.append(Lane(role: .vocal, trackId: v, sound: source == .file ? "Your vocal file" : "Mic take", levelDb: 0))
             _ = try await self.mcp.call("session_save")
             self.save()
-            self.screen = .guide
+            self.screen = forIdeas ? .ideas : .guide
             await self.refreshTransport()
         }
     }
@@ -174,6 +175,13 @@ extension Studio {
     /// Brings a file in: the singer's vocal, or the backing track they will sing over.
     func guideImport(_ url: URL, backing: Bool) {
         perform(backing ? "Bringing in your backing track" : "Bringing in your vocal") {
+            try await self.importFile(url, backing: backing)
+        }
+    }
+
+    /// Puts a file on the vocal or backing track and notes it as a take.
+    func importFile(_ url: URL, backing: Bool) async throws {
+        do {
             guard let lane = self.song?.lane(backing ? .backing : .vocal) else { return }
             let r = try await self.mcp.dict("track_import_audio", ["id": lane.trackId, "path": url.path, "positionSample": 0])
             self.step("track_import_audio", "\(lane.role.trackName) · \(url.lastPathComponent)")

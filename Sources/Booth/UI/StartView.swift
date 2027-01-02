@@ -186,6 +186,13 @@ struct StartView: View {
                                   text: "Pitch correction, light to robotic. Drop in a vocal to put it in tune and fix single notes, or sing live through the auto-tuner. Works offline, with no AI.",
                                   selected: false).onTapGesture { studio.screen = .tune }
                     }
+                    HStack(spacing: 14) {
+                        StartCard(icon: "lightbulb", title: "Three ideas for my vocal",
+                                  text: "Bring a vocal on its own. Booth listens to how you sing and makes three different songs around it to compare, all from the same part of your song.",
+                                  selected: mode == "ideas").onTapGesture { mode = "ideas" }
+                        Color.clear.frame(maxWidth: .infinity)
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
                 }
                 StartGroup(title: "Compose and produce", icon: "sparkles") {
                     HStack(spacing: 14) {
@@ -222,6 +229,9 @@ struct StartView: View {
                 } else if mode == "sheet" {
                     Text(plan.map { "Booth will add keys (\($0.keysSound.lowercased())), bass and drums for \($0.totalBars) bars" } ?? "Paste a sheet to see the band")
                         .font(BoothFont.body(13)).foregroundStyle(BoothColor.haze)
+                } else if mode == "ideas" {
+                    Text("Booth reads your tempo, key, range and phrasing, then Ardour plays three productions of the same part of your song.")
+                        .font(BoothFont.body(13)).foregroundStyle(BoothColor.haze).fixedSize(horizontal: false, vertical: true)
                 } else if mode == "band" {
                     Text("Booth will add").font(BoothFont.body(13)).foregroundStyle(BoothColor.haze)
                     ForEach(["Chords", "Drums", "Bass", "Keys"], id: \.self) { t in
@@ -244,6 +254,8 @@ struct StartView: View {
                         studio.screen = .jam
                     } else if mode == "sheet", let plan {
                         studio.startFromSheet(plan, tempo: chosenTempo(plan), title: title, sheetText: sheetText)
+                    } else if mode == "ideas" {
+                        studio.startIdeas(title: title)
                     } else if mode == "band" {
                         let v = strings && !vibe.lowercased().contains("string") ? vibe + " Add strings." : vibe
                         studio.startSong(title: title, vibe: v, genre: genre, key: key, bpm: bpm)
@@ -251,7 +263,7 @@ struct StartView: View {
                         studio.startGuided(title: title, vibe: vibe, genre: genre, source: GuideSource(rawValue: mode) ?? .raw)
                     }
                 } label: {
-                    Label(mode == "jam" ? "Start jamming" : mode == "sheet" ? "Build the band" : mode == "file" ? "Bring in my vocal" : mode == "overSong" ? "Choose the song" : "Start singing",
+                    Label(mode == "jam" ? "Start jamming" : mode == "sheet" ? "Build the band" : mode == "file" || mode == "ideas" ? "Bring in my vocal" : mode == "overSong" ? "Choose the song" : "Start singing",
                           systemImage: mode == "sheet" ? "sparkles" : "mic.fill")
                 }
                 .buttonStyle(PrimaryButton())

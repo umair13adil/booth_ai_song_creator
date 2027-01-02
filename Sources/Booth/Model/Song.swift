@@ -100,6 +100,8 @@ struct Song: Codable, Identifiable, Equatable {
     var masterStyle: String?
     /// The song sheet the band was built from (pasted from Gemini, ChatGPT, Claude...).
     var sheet: String?
+    /// "Three ideas for my vocal": what Booth heard, what the singer asked for and the ideas to compare.
+    var ideas: IdeasState?
 
     var folderURL: URL { URL(fileURLWithPath: folder) }
     var sessionFile: URL { folderURL.appendingPathComponent("\(sessionName).ardour") }

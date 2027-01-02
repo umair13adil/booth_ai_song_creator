@@ -26,6 +26,8 @@ struct VocalAnalysis: Codable, Equatable {
     var frameSeconds: Double
     var pitch: [Float?]
     var energy: [Float]
+    /// How strongly a note starts in each frame (loudness rises and note changes). Kept in memory only.
+    var onset: [Float] = []
 
     var summary: String {
         let t = tempos.first.map { "about \(Int($0.bpm.rounded())) BPM" } ?? "no steady beat"
@@ -123,7 +125,7 @@ enum VocalAnalyzer {
         }
         return VocalAnalysis(duration: Double(n) / rate, voiceStart: voiceStart, voiceEnd: voiceEnd, peak: Double(peak),
                              tempos: tempos, keys: keys, inTune: voiced.isEmpty ? 0 : inKey * 100 / voiced.count,
-                             frameSeconds: fs, pitch: pitch, energy: energy)
+                             frameSeconds: fs, pitch: pitch, energy: energy, onset: onset)
     }
 
     /// Autocorrelation pitch on 1024 samples at 12 kHz (70–900 Hz), using vDSP dot products.

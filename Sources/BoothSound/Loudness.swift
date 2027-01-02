@@ -37,6 +37,18 @@ public enum Loudness {
         let kept = loud.filter { lufs($0) > gate }
         return lufs(kept.isEmpty ? 0 : kept.reduce(0, +) / Double(kept.count))
     }
+
+    /// Brings every clip to the same loudness: `target`, or as close as all of them can get without going over -1 dBFS.
+    /// Returns the loudness they ended up at.
+    @discardableResult
+    public static func match(_ clips: inout [AudioBuffer], target: Double = -14) -> Double {
+        let measured = clips.indices.map { i in (i: i, lufs: integrated(clips[i]), peakDb: 20 * log10(Double(max(clips[i].peak(), 1e-6)))) }
+            .filter { $0.lufs > silence }
+        guard !measured.isEmpty else { return silence }
+        let reach = min(target, measured.map { $0.lufs + (-1 - $0.peakDb) }.min()!)
+        for x in measured { clips[x.i].gain(Float(pow(10, (reach - x.lufs) / 20))) }
+        return reach
+    }
 }
 
 /// The last step before a song goes online: as loud as streaming services play songs (-14 LUFS), with no peak over
