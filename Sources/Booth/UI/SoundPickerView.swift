@@ -63,10 +63,17 @@ struct SoundPickerView: View {
         dismiss()
     }
 
+    /// The song's style's drum patterns, and the one it plays now.
+    private var patterns: [DrumStyle] {
+        guard let a = studio.song?.arrangement else { return Array(DrumStyle.allCases.prefix(5)) }
+        let g = a.genre.recipe.grooves
+        return g.contains(a.drumStyle) ? g : g + [a.drumStyle]
+    }
+
     private var drums: some View {
         VStack(alignment: .leading, spacing: 16) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-                ForEach(DrumKit.allCases) { k in
+                ForEach(DrumKit.allCases.filter { $0.luaKit == $0.rawValue }) { k in
                     Button {
                         kit = k
                         studio.audition(k)
@@ -95,7 +102,7 @@ struct SoundPickerView: View {
                     Eyebrow(text: "Advanced · shape how the drummer plays")
                     HStack(spacing: 8) {
                         Text("Pattern").font(BoothFont.body(13)).frame(width: 70, alignment: .leading)
-                        ForEach(DrumStyle.allCases) { s in
+                        ForEach(patterns) { s in
                             Button(s.rawValue) { style = s }
                                 .buttonStyle(Pill(fill: style == s ? BoothColor.paper : .clear, text: style == s ? BoothColor.black : BoothColor.paper,
                                                   stroke: style == s ? nil : BoothColor.line2, height: 32))

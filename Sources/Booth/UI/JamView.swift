@@ -72,12 +72,7 @@ struct JamView: View {
         VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: "Before you start")
             HStack(spacing: 8) {
-                ForEach(Genre.allCases) { g in
-                    Button(g.rawValue) { jam.setup.genre = g; jam.setup.bpm = g.defaultBPM }
-                        .buttonStyle(Pill(fill: jam.setup.genre == g ? BoothColor.paper : BoothColor.stage,
-                                          text: jam.setup.genre == g ? BoothColor.black : BoothColor.paper,
-                                          stroke: jam.setup.genre == g ? nil : BoothColor.line2, height: 36))
-                }
+                StyleChips(picked: jam.setup.genre) { g in jam.setup.genre = g; jam.setup.bpm = g.defaultBPM }
                 Spacer()
             }
             HStack(spacing: 8) {

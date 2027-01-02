@@ -53,13 +53,27 @@ final class JamEngine {
     static func program(_ p: JamPart, _ g: Genre) -> UInt8 {
         switch p {
         case .keys:
-            switch g { case .lofi, .rnb: return 4; case .acoustic: return 24; case .ballad: return 0; case .afrobeats: return 5 }
+            switch g {
+            case .lofi, .rnb, .funk: return 4
+            case .acoustic: return 24
+            case .afrobeats: return 5
+            case .rock, .sufiRock: return 17
+            case .house, .trap, .reggaeton: return 81
+            case .ghazal, .qawwali: return 20
+            case .bhangra: return 105
+            default: return 0
+            }
         case .bass:
-            switch g { case .lofi: return 32; case .acoustic, .ballad: return 33; case .rnb, .afrobeats: return 38 }
+            switch g {
+            case .lofi, .jazz: return 32
+            case .acoustic, .ballad, .ghazal, .qawwali: return 33
+            case .rock, .sufiRock, .funk: return 34
+            default: return 38
+            }
         case .pad:
             return g == .ballad || g == .acoustic ? 48 : 89
         case .drums:
-            switch g { case .acoustic: return 40; case .rnb, .afrobeats: return 25; default: return 0 }
+            switch g { case .acoustic, .jazz: return 40; case .rnb, .afrobeats, .trap, .hipHop, .reggaeton: return 25; case .house: return 24; default: return 0 }
         }
     }
 

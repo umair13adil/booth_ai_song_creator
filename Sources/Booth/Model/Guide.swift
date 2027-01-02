@@ -269,14 +269,7 @@ extension Studio {
                 GuideOption(id: "rumble", title: "Level + cut the rumble", detail: "Also filters out low hum and mic thumps below 90 Hz.", pick: !quiet),
             ]
         case .sound:
-            let pickName: String = {
-                switch s.arrangement.genre {
-                case .lofi: return "Lo-fi intimate"
-                case .ballad: return "Big Room"
-                case .rnb, .afrobeats: return "Pop shine"
-                case .acoustic: return "Warm"
-                }
-            }()
+            let pickName = s.arrangement.genre.recipe.vocal
             return VocalSound.presets.map { p in
                 GuideOption(id: p.name, title: p.name, detail: VocalSound.blurb(p.name), pick: p.name == pickName)
             } + [GuideOption(id: "dry", title: "No effects", detail: "Your dry voice, nothing added.")]
@@ -320,7 +313,7 @@ extension Studio {
             return out
         case .band:
             var out = [GuideOption(id: "keys", title: "Just keys", detail: "Piano chords under your voice. Nothing else.")]
-            for g in Genre.allCases {
+            for g in Styles.short(picked: s.arrangement.genre) {
                 out.append(GuideOption(id: "g:\(g.rawValue)", title: "\(g.rawValue) band",
                                        detail: "\(g.keysSound), bass and a \(g.defaultKit.name.lowercased()) (\(g.defaultDrums.rawValue.lowercased())).",
                                        pick: g == s.arrangement.genre))
@@ -468,7 +461,7 @@ extension Studio {
             let band = option != "keys"
             if band {
                 try await replaceLane(.bass, Arranger.bass(a), drum: false, sound: "Warm sub", level: -7)
-                try await replaceLane(.drums, Arranger.drums(a), drum: true, sound: a.kit.name, level: -5)
+                try await replaceLane(.drums, Arranger.drumsForArdour(a), drum: true, sound: a.kit.name, level: -5)
                 try await setKit(a.kit)
             }
             try await replaceLane(.keys, Arranger.keys(a), drum: false, sound: a.genre.keysSound, level: -6)

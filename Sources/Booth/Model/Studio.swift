@@ -15,7 +15,7 @@ enum StudioSheet: Identifiable, Equatable {
 }
 
 enum Screen: Equatable {
-    case start, soundcheck, record, studio, guide, jam, quick, orchestra, exports, notifications, tune
+    case start, soundcheck, record, studio, guide, jam, quick, orchestra, exports, notifications, tune, compose
 }
 
 enum OneTap: String, CaseIterable, Identifiable {
@@ -221,7 +221,7 @@ final class Studio: ObservableObject {
             try await self.addMidiLane(.click, sound: "Click", events: Arranger.click(a), drum: true, level: -14)
             try await self.addMidiLane(.keys, sound: plan.keysSound, events: Arranger.keys(a), drum: false, level: -6)
             try await self.addMidiLane(.bass, sound: "Warm sub", events: Arranger.bass(a), drum: false, level: -7)
-            try await self.addMidiLane(.drums, sound: a.kit.name, events: Arranger.drums(a), drum: true, level: -5)
+            try await self.addMidiLane(.drums, sound: a.kit.name, events: Arranger.drumsForArdour(a), drum: true, level: -5)
             try await self.applyVocalChain()
             _ = try await self.mcp.call("session_save")
             self.step("session_save", "band from the sheet")
@@ -458,7 +458,7 @@ final class Studio: ObservableObject {
                 try await self.addMidiLane(.bass, sound: "Warm sub", events: Arranger.bass(a), drum: false, level: -7)
             }
             if self.song?.lane(.drums) == nil {
-                try await self.addMidiLane(.drums, sound: a.kit.name, events: Arranger.drums(a), drum: true, level: -5)
+                try await self.addMidiLane(.drums, sound: a.kit.name, events: Arranger.drumsForArdour(a), drum: true, level: -5)
             }
             try await self.rewrite(.keys, Arranger.keys(a))
             if a.strings { try await self.ensurePad() }
@@ -518,7 +518,7 @@ final class Studio: ObservableObject {
         setLane(.drums) { $0.sound = kit.name }
         if let c = await kitControl(lane.trackId) {
             _ = try await mcp.call("plugin_set_parameter_by_control_value",
-                                   ["id": lane.trackId, "pluginIndex": 0, "controlId": c, "value": kit.rawValue])
+                                   ["id": lane.trackId, "pluginIndex": 0, "controlId": c, "value": kit.luaKit])
             step("plugin_set_parameter", "Drums · kit \(kit.name)")
         }
     }
@@ -529,7 +529,7 @@ final class Studio: ObservableObject {
             a.drumStyle = style; a.swing = swing; a.feel = feel; a.fills = fills
             self.song?.arrangement = a
             try await self.setKit(kit)
-            try await self.rewrite(.drums, Arranger.drums(a))
+            try await self.rewrite(.drums, Arranger.drumsForArdour(a))
             try await self.commitVersion(label: "\(kit.name.lowercased()), \(style.rawValue.lowercased())")
         }
     }
@@ -639,7 +639,7 @@ final class Studio: ObservableObject {
         switch role {
         case .keys: try await rewrite(.keys, Arranger.keys(a))
         case .bass: try await rewrite(.bass, Arranger.bass(a))
-        case .drums: try await rewrite(.drums, Arranger.drums(a))
+        case .drums: try await rewrite(.drums, Arranger.drumsForArdour(a))
         case .pad: try await rewrite(.pad, Arranger.pad(a))
         case .click: try await rewrite(.click, Arranger.click(a))
         case .vocal, .backing: break
@@ -688,7 +688,7 @@ final class Studio: ObservableObject {
             }
             self.song?.arrangement = a
             for p in [LaneRole.keys, .bass, .drums] where parts.contains(p) {
-                try await self.rewrite(p, p == .keys ? Arranger.keys(a) : p == .bass ? Arranger.bass(a) : Arranger.drums(a))
+                try await self.rewrite(p, p == .keys ? Arranger.keys(a) : p == .bass ? Arranger.bass(a) : Arranger.drumsForArdour(a))
             }
             if change == .strings || (parts.contains(.pad) && a.strings) { try await self.ensurePad() }
             if change == .strings, !a.strings, let pad = self.song?.lane(.pad) {
@@ -742,7 +742,7 @@ final class Studio: ObservableObject {
             let a = v.arrangement
             try await self.rewrite(.keys, Arranger.keys(a))
             try await self.rewrite(.bass, Arranger.bass(a))
-            try await self.rewrite(.drums, Arranger.drums(a))
+            try await self.rewrite(.drums, Arranger.drumsForArdour(a))
             if self.song?.lane(.pad) != nil { try await self.rewrite(.pad, Arranger.pad(a)) }
             try await self.setKit(a.kit)
             try await self.applyVocalChain()

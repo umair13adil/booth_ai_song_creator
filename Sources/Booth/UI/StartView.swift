@@ -133,14 +133,7 @@ struct StartView: View {
                     .background(RoundedRectangle(cornerRadius: 14).fill(BoothColor.stage))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(BoothColor.line2))
                 HStack(spacing: 8) {
-                    ForEach(Genre.allCases) { g in
-                        Button(g.rawValue) {
-                            genre = g; bpm = g.defaultBPM
-                        }
-                        .buttonStyle(Pill(fill: genre == g ? BoothColor.paper : BoothColor.stage,
-                                          text: genre == g ? BoothColor.black : BoothColor.paper,
-                                          stroke: genre == g ? nil : BoothColor.line2, height: 36))
-                    }
+                    StyleChips(picked: genre) { g in genre = g; bpm = g.defaultBPM }
                     Spacer()
                     Menu {
                         ForEach(MusicalKey.all, id: \.self) { k in Button("Key: \(k.longName)") { key = k } }
@@ -196,6 +189,9 @@ struct StartView: View {
                 }
                 StartGroup(title: "Compose and produce", icon: "sparkles") {
                     HStack(spacing: 14) {
+                        StartCard(icon: "pianokeys", title: "Compose a song first",
+                                  text: "Build the music before you sing: pick a starting point, shape it, hear every change at once on Booth's own band. Then sing on it, take it to the studio or export it for a producer.",
+                                  selected: false).onTapGesture { studio.screen = .compose }
                         StartCard(icon: "doc.text", title: "From a song sheet",
                                   text: "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record.",
                                   selected: mode == "sheet").onTapGesture { mode = "sheet" }
@@ -258,7 +254,7 @@ struct StartView: View {
         .frame(maxWidth: 900, alignment: .leading)
         .onChange(of: vibe) { _, v in
             let l = v.lowercased()
-            if let g = Genre.allCases.first(where: { l.contains($0.rawValue.lowercased()) }) { genre = g }
+            if let g = Styles.fromWords(l) { genre = g }
             if let m = l.range(of: #"\d{2,3}\s*bpm"#, options: .regularExpression),
                let n = Int(l[m].filter(\.isNumber)) { bpm = n }
         }
