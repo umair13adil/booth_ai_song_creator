@@ -83,7 +83,8 @@ public enum OrchestraPrompts {
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
-    static func round(_ d: Double) -> Int { Int(d.rounded(.toNearestOrEven)) }
+    /// A model can answer any number: keep it finite and small before it becomes an Int, so a wild answer can't stop the app.
+    static func round(_ d: Double) -> Int { d.isFinite ? Int(min(max(d, -1_000_000), 1_000_000).rounded(.toNearestOrEven)) : 0 }
 
     public static func parsePhrase(_ json: String, bars: Int) -> Phrase? {
         guard let o = object(json) else { return nil }
@@ -290,7 +291,7 @@ public final class LocalOrchestraAgents: PhraseWriter, PlanWriter, @unchecked Se
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             let choice = (j?["choices"] as? [Any])?.first as? [String: Any]
             let content = (choice?["message"] as? [String: Any])?["content"] as? String ?? ""
-            let out = OrchestraPrompts.number((j?["usage"] as? [String: Any])?["completion_tokens"]).map { Int($0) } ?? 0
+            let out = OrchestraPrompts.number((j?["usage"] as? [String: Any])?["completion_tokens"]).map { OrchestraPrompts.round($0) } ?? 0
             return (content, out)
         }
         throw Failure(description: "The local AI didn't accept Booth's request.")

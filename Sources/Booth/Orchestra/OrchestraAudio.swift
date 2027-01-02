@@ -3,25 +3,27 @@ import BoothOrchestra
 import Foundation
 
 /// Plays an OrchestraBand through the Mac's output: one AVAudioSourceNode that asks the band for each buffer, so the
-/// band's sample clock is the only clock. Pausing stops the engine; the band waits where it was.
+/// band's sample clock is the only clock. Pausing pauses the engine; the band waits where it was.
+///
+/// One engine lives as long as this object. Reading the output's format from an engine that is released on the same
+/// line crashes inside AVFAudio, so the rate is always read from this engine.
 final class OrchestraAudio {
-    private var engine: AVAudioEngine?
+    private let engine = AVAudioEngine()
     private var node: AVAudioSourceNode?
     private var band: OrchestraBand?
 
     /// The output's own sample rate, so nothing is resampled on the way out.
-    static func deviceRate() -> Int {
-        let rate = AVAudioEngine().outputNode.outputFormat(forBus: 0).sampleRate
+    var deviceRate: Int {
+        let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
         return rate > 8000 ? Int(rate) : 48000
     }
 
     func start(_ band: OrchestraBand) throws {
-        if let e = engine, self.band === band {
-            if !e.isRunning { try e.start() }
+        if node != nil, self.band === band {
+            if !engine.isRunning { try engine.start() }
             return
         }
         stop()
-        let e = AVAudioEngine()
         guard let format = AVAudioFormat(standardFormatWithSampleRate: Double(band.sampleRate), channels: 2) else {
             throw OrchestraAudioError(message: "This Mac's output doesn't take stereo audio.")
         }
@@ -36,21 +38,25 @@ final class OrchestraAudio {
             band.render(left: l, right: r, frames: frames)
             return noErr
         }
-        e.attach(node)
-        e.connect(node, to: e.mainMixerNode, format: format)
-        e.prepare()
-        try e.start()
-        engine = e
+        engine.attach(node)
+        engine.connect(node, to: engine.mainMixerNode, format: format)
         self.node = node
         self.band = band
+        engine.prepare()
+        do { try engine.start() } catch {
+            stop()
+            throw error
+        }
     }
 
-    func pause() { engine?.pause() }
+    func pause() { engine.pause() }
 
     func stop() {
-        engine?.stop()
-        if let n = node { engine?.detach(n) }
-        engine = nil
+        if engine.isRunning { engine.stop() }
+        if let n = node {
+            engine.disconnectNodeOutput(n)
+            engine.detach(n)
+        }
         node = nil
         band = nil
     }

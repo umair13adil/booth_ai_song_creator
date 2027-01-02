@@ -216,7 +216,7 @@ final class OrchestraModel: ObservableObject {
         savedText = nil
         let board = ScoreBoard(plan, phraseBars: 4)
         let conductor = Conductor(board, writer: agents)
-        let band = OrchestraBand(board, sampleRate: OrchestraAudio.deviceRate())
+        let band = OrchestraBand(board, sampleRate: audio.deviceRate)
         self.board = board
         self.conductor = conductor
         self.band = band
