@@ -82,6 +82,8 @@ public final class Conductor: @unchecked Sendable {
         let list = items
         let next = Counter()
         locked { composing = true; done = 0 }
+        // The band may start before the score is finished, so nothing is trimmed from the start.
+        board.keepScore(true)
         if writer == nil {
             // No model: the built-in parts write the whole score at once.
             for f in list where !board.has(f.instrument, f.start) { writeNow(f.instrument, f.start) }
@@ -118,6 +120,9 @@ public final class Conductor: @unchecked Sendable {
         for i in board.band { locked { stats[i]?.status = "ready" } }
     }
 
+    /// True while the score is still being written (the band may already be playing the start).
+    public var isComposing: Bool { locked { composing } }
+
     /// Phrases written so far while composing.
     public var composedCount: Int { locked { done } }
 
@@ -150,10 +155,13 @@ public final class Conductor: @unchecked Sendable {
         if nextBar > total || isStopped { return }
         let p = board.phraseBars
         let current = 1 + (nextBar - 1) / p * p
+        // While the score is still being written, the composer works ahead in order; here only the reflex covers a gap.
+        let ahead = locked { composing } ? 0 : lookahead
         for i in board.band {
             // About to be played and still missing: the reflex plays it; the agent's answer, when it comes, is dropped.
             if board.phraseAt(i, nextBar) == nil { fallback(i, current, late: true) }
-            for k in 1...lookahead {
+            if ahead == 0 { continue }
+            for k in 1...ahead {
                 let start = current + k * p
                 if start > total { break }
                 if board.has(i, start) { continue }

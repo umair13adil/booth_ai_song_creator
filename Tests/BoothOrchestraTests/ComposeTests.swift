@@ -69,4 +69,31 @@ final class ComposeTests: XCTestCase {
         XCTAssertTrue(board.has(.brass, 9))
         XCTAssertTrue(board.has(.strings, 1))
     }
+
+    /// The band starts on the first rows while the rest is still written; the reflex covers any gap, nothing is trimmed.
+    func testBandPlaysWhileTheScoreIsStillWritten() async {
+        let plan = RulePlanner.plan(OrchestraBrief(style: .epicHybrid, bars: 24))
+        let board = ScoreBoard(plan)
+        let conductor = Conductor(board, writer: SlowWriter())
+        let composing = Task.detached { await conductor.compose(workers: 3) }
+        while !board.band.allSatisfy({ board.has($0, 1) }) { try? await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertTrue(conductor.isComposing)
+        let band = OrchestraBand(board, sampleRate: 22050)
+        let run = Task.detached { await conductor.run { band.nextPlanBar } }
+        var l = [Float](repeating: 0, count: 1024), r = [Float](repeating: 0, count: 1024)
+        var k = 0
+        while !band.isFinished && k < 20000 {
+            l.withUnsafeMutableBufferPointer { lp in r.withUnsafeMutableBufferPointer { rp in band.render(left: lp.baseAddress!, right: rp.baseAddress!, frames: 1024) } }
+            k += 1
+            if k % 8 == 0 { try? await Task.sleep(nanoseconds: 2_000_000) }
+        }
+        await composing.value
+        conductor.stop()
+        run.cancel()
+        XCTAssertTrue(band.isFinished)
+        XCTAssertFalse(band.playedNotes.isEmpty)
+        for start in stride(from: 1, through: plan.totalBars, by: board.phraseBars) {
+            for i in board.band { XCTAssertTrue(board.has(i, start), "\(i) bar \(start)") }
+        }
+    }
 }

@@ -190,10 +190,10 @@ private struct StagePanel: View {
             BigPlayButton(playing: model.phase == .playing && !model.paused,
                           tip: tip,
                           icon: model.phase == .composing ? "stop.fill" : nil,
-                          progress: model.phase == .composing ? model.composeFraction : nil,
+                          progress: model.phase == .composing ? model.startFraction : nil,
                           action: { model.togglePlay() })
             if model.phase == .composing {
-                Text("Composing · \(Int((model.composeFraction * 100).rounded()))%").font(BoothFont.body(12, .semibold)).foregroundStyle(BoothColor.lilac).offset(y: 72)
+                Text("Writing the first bars · plays when bars 1–\(model.rowsToStart * 4) are ready").font(BoothFont.body(12, .semibold)).foregroundStyle(BoothColor.lilac).offset(y: 72)
             }
             if model.phase == .playing, model.paused {
                 Text("Paused").font(BoothFont.body(12, .semibold)).foregroundStyle(BoothColor.haze).offset(y: 62)

@@ -125,6 +125,12 @@ final class OrchestraModel: ObservableObject {
     /// The whole score, written before it plays. Nil until composed, and again once the plan changes.
     private var composed: ScoreBoard?
     private var composeTask: Task<Void, Never>?
+    private var composeStarted = Date()
+    /// Phrases the agents wrote while composing, so only later ones count as rewritten after a cue.
+    private var writtenBase = 0
+    /// Rows of phrases (every player's phrase over the same bars) written from the start, and how many the band waits for.
+    @Published var rowsWritten = 0
+    @Published var rowsToStart = 2
     private var lastCall = 0
 
     init() {
@@ -134,6 +140,10 @@ final class OrchestraModel: ObservableObject {
     var isBusy: Bool { busy != nil }
     var showsStage: Bool { phase != .brief }
     var composeFraction: Double { composeTotal == 0 ? 0 : Double(composeDone) / Double(composeTotal) }
+    /// How close the band is to starting, while the first bars are written.
+    var startFraction: Double { rowsToStart == 0 ? 0 : min(1, Double(rowsWritten) / Double(rowsToStart)) }
+    /// The score is still being written while the band plays.
+    var writingAhead: Bool { composeTask != nil && phase == .playing }
     /// The waveform has something to show only once the band has played.
     var showsWave: Bool { phase == .playing || phase == .done }
     var canSave: Bool { phase == .playing || phase == .done }
@@ -272,23 +282,26 @@ final class OrchestraModel: ObservableObject {
             if thenPlay { perform() }
             return
         }
-        maestroLine = "The Maestro hands out the parts. Each player writes its phrases in turn, listening to what the others just wrote."
+        maestroLine = "The Maestro hands out the parts. Each player writes its phrases in turn, listening to what the others just wrote. The band starts as soon as the first bars are ready."
         phase = .composing
+        composeStarted = started
+        rowsWritten = 0
+        rowsToStart = 2
         startTimer(fps: 10)
         let workers = min(board.band.count, LocalOrchestraAgents.maxPlayerSlots)
         composeTask = Task { [weak self] in
             await conductor.compose(workers: workers)
-            guard let self, !Task.isCancelled, self.conductor === conductor, self.phase == .composing else { return }
+            guard let self, !Task.isCancelled, self.conductor === conductor, self.phase == .composing || self.phase == .playing else { return }
+            let playing = self.phase == .playing
             self.finishCompose(board, conductor, seconds: Date().timeIntervalSince(started))
-            if thenPlay { self.perform() }
+            if thenPlay && !playing { self.perform() }
         }
     }
 
     private func finishCompose(_ board: ScoreBoard, _ conductor: Conductor, seconds: Double) {
         composeTask = nil
-        timer?.invalidate()
-        timer = nil
         composed = board
+        rowsWritten = (board.plan.totalBars + board.phraseBars - 1) / board.phraseBars
         composeDone = composeTotal
         let stats = board.band.map { conductor.stats($0) }
         let wrote = stats.map(\.written).reduce(0, +), repeats = stats.map(\.repeats).reduce(0, +), rule = stats.map(\.fallbacks).reduce(0, +)
@@ -303,8 +316,13 @@ final class OrchestraModel: ObservableObject {
         for k in players.indices {
             let st = conductor.stats(players[k].instrument)
             players[k].note = "part written · \(st.written + st.repeats + st.fallbacks) phrases"
-            players[k].writing = false
         }
+        // Still playing: the band carries on through the finished score.
+        if phase == .playing { writtenBase = wrote; return }
+        writtenBase = 0
+        timer?.invalidate()
+        timer = nil
+        for k in players.indices { players[k].writing = false }
         for k in sections.indices { sections[k].progress = 0 }
         maestroLine = nil
         phase = .planned
@@ -318,7 +336,24 @@ final class OrchestraModel: ObservableObject {
         savedText = nil
         board.resetLive()
         // A fresh conductor only for the person's cues: it rewrites one player's stretch live, the rest is the score.
-        let conductor = Conductor(board, writer: agents)
+        writtenBase = 0
+        startBand(board, Conductor(board, writer: agents))
+    }
+
+    /// The first bars are written: the band starts, and the players keep writing ahead of it.
+    private func startEarly() {
+        guard let board, let conductor, phase == .composing else { return }
+        timer?.invalidate()
+        timer = nil
+        startBand(board, conductor)
+        if phase != .playing {
+            // No sound: the score keeps being written, and Play starts it once it's done.
+            phase = .composing
+            startTimer(fps: 10)
+        }
+    }
+
+    private func startBand(_ board: ScoreBoard, _ conductor: Conductor) {
         let band = OrchestraBand(board, sampleRate: audio.deviceRate)
         self.board = board
         self.conductor = conductor
@@ -337,7 +372,8 @@ final class OrchestraModel: ObservableObject {
         maestroLine = "Count-in."
         do { try audio.start(band) } catch {
             self.error = "Booth couldn't play through this Mac's speakers: \(error.localizedDescription)"
-            self.band = nil; self.conductor = nil
+            self.band = nil
+            if !conductor.isComposing { self.conductor = nil }
             return
         }
         phase = .playing
@@ -360,6 +396,11 @@ final class OrchestraModel: ObservableObject {
 
     func stop() {
         let wasPlaying = phase == .playing
+        if composeTask != nil && phase == .playing {
+            // Stopped while the score was still being written: the next Play writes it again.
+            composeTask?.cancel()
+            composeTask = nil
+        }
         if phase == .composing {
             composeTask?.cancel()
             composeTask = nil
@@ -399,6 +440,11 @@ final class OrchestraModel: ObservableObject {
         guard let board, let conductor else { return }
         let done = conductor.composedCount
         if done != composeDone { composeDone = done }
+        let rows = leadingRows(board)
+        if rows != rowsWritten { rowsWritten = rows }
+        let need = rowsNeeded(board, rows: rows)
+        if need != rowsToStart { rowsToStart = need }
+        if composeTask != nil && rows >= need && rows < totalRows(board) { startEarly(); return }
         let holder = board.motif
         for k in players.indices {
             let i = players[k].instrument
@@ -423,9 +469,41 @@ final class OrchestraModel: ObservableObject {
         }
     }
 
+    private func totalRows(_ board: ScoreBoard) -> Int { (board.plan.totalBars + board.phraseBars - 1) / board.phraseBars }
+
+    /// Rows of phrases complete from the top of the piece.
+    private func leadingRows(_ board: ScoreBoard) -> Int {
+        var rows = 0
+        for start in stride(from: 1, through: board.plan.totalBars, by: board.phraseBars) {
+            guard board.band.allSatisfy({ board.has($0, start) }) else { break }
+            rows += 1
+        }
+        return rows
+    }
+
+    /// How many rows to write before the band starts, so the players stay ahead of it to the end. Two when the model
+    /// writes a row faster than the band plays one; more when it's slower, from how fast the rows have come so far.
+    private func rowsNeeded(_ board: ScoreBoard, rows: Int) -> Int {
+        let total = totalRows(board)
+        guard rows > 0 else { return min(2, total) }
+        let perRow = Date().timeIntervalSince(composeStarted) / Double(rows)
+        let phrase = board.plan.brief.barSeconds * Double(board.phraseBars)
+        let countIn = board.plan.brief.barSeconds * Double(OrchestraBand.countInBars)
+        if perRow <= phrase * 0.85 { return min(2, total) }
+        // Row k is written at (k - need + 1) × perRow and played at countIn + k × phrase; the last row is the tightest.
+        let need = Int((Double(total) - (countIn + Double(total - 1) * phrase) / perRow).rounded(.up)) + 1
+        return min(max(need, 2), total)
+    }
+
     private func tick() {
         if phase == .composing { tickComposing(); return }
         guard let band, let board, let conductor else { return }
+        if composeTask != nil {
+            let done = conductor.composedCount
+            if done != composeDone { composeDone = done }
+            let rows = leadingRows(board)
+            if rows != rowsWritten { rowsWritten = rows }
+        }
         let nowBar = band.currentBar, planBar = band.currentPlanBar
         if band.isFinished && band.seconds > 0 && !band.playedNotes.contains(where: { $0.bar >= nowBar }) { stop(); return }
 
@@ -487,8 +565,13 @@ final class OrchestraModel: ObservableObject {
             : nil
         if slow != slowLine { slowLine = slow }
         let live = board.band.map { conductor.stats($0) }
-        let rewritten = live.map(\.written).reduce(0, +)
-        let text = rewritten == 0 ? composeSummary : composeSummary + " · \(rewritten) rewritten live after your cues"
+        let rewritten = max(0, live.map(\.written).reduce(0, +) - writtenBase)
+        let text: String
+        if composeTask != nil {
+            text = "Still writing ahead · \(composeDone) of \(composeTotal) phrases · written to bar \(min(board.plan.totalBars, rowsWritten * board.phraseBars)), the band is on bar \(max(1, planBar))"
+        } else {
+            text = rewritten == 0 ? composeSummary : composeSummary + " · \(rewritten) rewritten live after your cues"
+        }
         if text != agentsText { agentsText = text }
     }
 
