@@ -348,7 +348,7 @@ final class OrchestraModel: ObservableObject {
         if conductor.usesModel {
             let answered = stats.filter { $0.calls > 0 }
             let mean = answered.isEmpty ? 0 : answered.map(\.meanSeconds).reduce(0, +) / Double(answered.count)
-            text = String(format: "AI phrases %d · repeats %d · covered by reflex %d · mean answer %.1f s",
+            text = String(format: "AI phrases %ld · repeats %ld · covered by reflex %ld · mean answer %.1f s",
                           stats.map(\.written).reduce(0, +), stats.map(\.repeats).reduce(0, +), stats.map(\.fallbacks).reduce(0, +), mean)
         } else {
             text = "Built-in parts · \(stats.map(\.fallbacks).reduce(0, +)) phrases"
@@ -486,6 +486,7 @@ final class OrchestraModel: ObservableObject {
                 }.value
                 self?.savedText = "Saved \(url.lastPathComponent)\(partial)." + (kind == .midi ? " Open it in Logic or GarageBand to play it with your own instruments." : "")
                 self?.lastSaved = url
+                ActivityCenter.shared.saved(url, what: kind == .midi ? "MIDI" : kind == .m4a ? "M4A" : "WAV")
             } catch {
                 self?.error = "Booth couldn't save the file: \(error.localizedDescription)"
             }
@@ -545,6 +546,7 @@ final class OrchestraModel: ObservableObject {
                         try await OrchestraFiles.writeShort(url, r, card: card) { p in Task { @MainActor in self?.shortProgress = p } }
                         self?.savedText = "Made \(url.lastPathComponent): a \(timeString(r.seconds)) vertical video ready for Reels, Shorts or TikTok."
                         self?.lastSaved = url
+                        ActivityCenter.shared.saved(url, what: "Video short")
                         self?.busy = nil
                         self?.makingShort = false
                         return
@@ -560,6 +562,7 @@ final class OrchestraModel: ObservableObject {
                 try await Task.detached(priority: .userInitiated) { try OrchestraFiles.writeM4a(url, r) }.value
                 self?.savedText = "Made \(url.lastPathComponent), \(timeString(r.seconds)) long."
                 self?.lastSaved = url
+                ActivityCenter.shared.saved(url, what: "Audio short")
             } catch is CancellationError {
             } catch {
                 self?.error = "Booth couldn't make the short: \(error.localizedDescription)"

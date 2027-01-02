@@ -72,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct RootView: View {
     @EnvironmentObject var studio: Studio
+    @EnvironmentObject var quick: QuickVocalModel
     var body: some View {
         ZStack {
             BoothColor.black.ignoresSafeArea()
@@ -88,13 +89,23 @@ struct RootView: View {
             case .jam: JamView()
             case .quick: QuickVocalView(onLeave: { studio.screen = .start })
             case .orchestra: OrchestraView()
+            case .exports: ExportsView()
+            case .notifications: NotificationsView()
             }
             #endif
         }
         .foregroundStyle(BoothColor.paper)
+        // Notifications: long work that finished, and files that are ready, in the corner of every screen.
+        .overlay(alignment: .topTrailing) {
+            ActivityToasts(openNotifications: { studio.screen = .notifications })
+        }
+        .logsLongWork(busy: studio.busy, error: studio.error)
+        .logsLongWork(busy: quick.busy, error: quick.error)
+        .onChange(of: quick.exported) { _, u in if let u { ActivityCenter.shared.saved(u) } }
         .overlay(alignment: .bottom) {
+            // Booth asks for a moment with its mark, alive, rather than a greyed-out button.
             if studio.screen == .start, let busy = studio.busy {
-                Toast(text: busy, spinning: true)
+                BoothLoader(text: busy).padding(.bottom, 24)
             } else if studio.screen == .start, let e = studio.error {
                 Toast(text: e, spinning: false).onTapGesture { studio.error = nil }
             }

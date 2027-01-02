@@ -405,6 +405,8 @@ private struct Meter: View {
 
 private struct SaveCard: View {
     @ObservedObject var model: OrchestraModel
+    @EnvironmentObject var studio: Studio
+    private func openExports() { model.leave(); studio.screen = .exports }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -437,6 +439,7 @@ private struct SaveCard: View {
                     Spacer()
                     Button("Open") { model.openSaved() }.buttonStyle(Pill(height: 30))
                     Button("Show in Finder") { model.showSaved() }.buttonStyle(Pill(height: 30))
+                    Button("See all exports") { openExports() }.buttonStyle(Pill(height: 30))
                 }
             }
         }
