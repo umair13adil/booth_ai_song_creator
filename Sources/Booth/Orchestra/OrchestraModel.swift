@@ -166,6 +166,20 @@ final class OrchestraModel: ObservableObject {
         presetName = nil
     }
 
+    /// Picking a style fills in its ready-made brief (key, tempo, length, idea and motif) when it has one. An idea the
+    /// person typed stays; one a ready-made brief filled in gives way to the new one.
+    func pick(_ s: OrchestraStyle) {
+        let typed = !idea.isEmpty && !OrchestraPreset.all.contains { $0.idea == idea }
+        guard let p = OrchestraPreset.all.first(where: { $0.style == s }) else {
+            style = s
+            if !typed { idea = "" }
+            return
+        }
+        let mine = idea
+        use(p)
+        if typed { idea = mine }
+    }
+
     /// A ready-made brief fills in everything; the person can still change any of it before planning.
     func use(_ p: OrchestraPreset) {
         style = p.style

@@ -63,50 +63,20 @@ struct OrchestraView: View {
 
 private struct BriefPanel: View {
     @ObservedObject var model: OrchestraModel
-    private let styleColumns = [GridItem(.adaptive(minimum: 250), spacing: 12)]
+    private let styleColumns = [GridItem(.adaptive(minimum: 230), spacing: 12)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("You're the Maestro.").font(BoothFont.display(36))
                 Text("Pick the kind of piece. Eleven AI players on this Mac plan it with you, then play it live while you conduct.")
-                    .font(BoothFont.body(15)).foregroundStyle(BoothColor.haze)
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                Eyebrow(text: "Ready-made briefs")
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(OrchestraPreset.all) { p in
-                            Button { model.use(p) } label: {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(p.name).font(BoothFont.body(15, .semibold)).foregroundStyle(BoothColor.paper)
-                                    Text(p.line).font(BoothFont.body(12)).foregroundStyle(BoothColor.haze).lineLimit(2).multilineTextAlignment(.leading)
-                                }
-                                .frame(width: 200, height: 74, alignment: .topLeading)
-                                .padding(14)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(model.presetName == p.name ? BoothColor.lilacDeep : BoothColor.stage))
-                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(model.presetName == p.name ? BoothColor.lilac : BoothColor.line, lineWidth: model.presetName == p.name ? 2 : 1))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
+                    .font(BoothFont.body(15)).foregroundStyle(BoothColor.haze).fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 10) {
                 Eyebrow(text: "Style")
                 LazyVGrid(columns: styleColumns, alignment: .leading, spacing: 12) {
                     ForEach(OrchestraStyle.allCases, id: \.self) { s in
-                        Button { model.style = s } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(s.title).font(BoothFont.body(14, .semibold)).foregroundStyle(BoothColor.paper)
-                                Text(s.blurb).font(BoothFont.body(12)).foregroundStyle(BoothColor.haze).lineLimit(2).multilineTextAlignment(.leading)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(model.style == s ? Color(hex: 0x2A1F1C) : BoothColor.stage))
-                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(model.style == s ? BoothColor.coral : BoothColor.line, lineWidth: model.style == s ? 2 : 1))
-                        }
-                        .buttonStyle(.plain)
+                        StyleCard(style: s, picked: model.style == s) { model.pick(s) }
                     }
                 }
             }
@@ -139,6 +109,33 @@ private struct BriefPanel: View {
                     .disabled(model.isBusy)
             }
         }
+    }
+}
+
+/// One kind of piece. Picking it also fills in its ready-made brief: key, tempo, length and an idea.
+private struct StyleCard: View {
+    var style: OrchestraStyle
+    var picked: Bool
+    var action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(style.title).font(BoothFont.body(15, .semibold)).foregroundStyle(BoothColor.paper).lineLimit(1)
+                Text(style.blurb).font(BoothFont.body(12)).foregroundStyle(BoothColor.haze)
+                    .lineLimit(3).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading)
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 16).fill(picked ? BoothColor.lilacDeep : (hover ? BoothColor.panel : BoothColor.stage)))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(picked ? BoothColor.lilac : BoothColor.line, lineWidth: picked ? 2 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.15), value: picked)
     }
 }
 
@@ -331,7 +328,7 @@ private struct Podium: View {
 /// The orchestra: dim while resting, an outline that pulses while its AI writes, a glow with every note it plays.
 private struct Stage: View {
     @ObservedObject var model: OrchestraModel
-    private let columns = [GridItem(.adaptive(minimum: 208), spacing: 12)]
+    private let columns = [GridItem(.adaptive(minimum: 228), spacing: 12)]
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 12) {
@@ -370,8 +367,15 @@ private struct PlayerCard: View {
                 Meter(lights: lights, instrument: player.instrument, color: color)
             }
             HStack(spacing: 6) {
-                Text(player.stateText).font(BoothFont.mono(10)).foregroundStyle(player.writing ? BoothColor.lilac : BoothColor.haze)
-                Spacer()
+                // A cue, the person's or the Maestro's, shows here in place of the player's state.
+                if let t = player.cueText {
+                    Text(t).font(BoothFont.body(11, .semibold)).lineLimit(1).truncationMode(.tail)
+                        .foregroundStyle(player.cueLanded ? BoothColor.mint : BoothColor.lilac)
+                } else {
+                    Text(player.stateText).font(BoothFont.mono(10)).lineLimit(1).truncationMode(.tail)
+                        .foregroundStyle(player.writing ? BoothColor.lilac : BoothColor.haze)
+                }
+                Spacer(minLength: 4)
                 Button(action: mute) { Text("M").font(BoothFont.mono(11)) }
                     .buttonStyle(Pill(fill: player.muted ? BoothColor.coral : BoothColor.stage, text: player.muted ? BoothColor.black : BoothColor.paper, height: 22))
                     .help("Mute")
@@ -392,15 +396,10 @@ private struct PlayerCard: View {
                     .help(c.tip)
                 }
                 Spacer(minLength: 0)
-                if let t = player.cueText {
-                    Text(t).font(BoothFont.body(10, .semibold)).lineLimit(1)
-                        .padding(.horizontal, 8).frame(height: 20)
-                        .background(Capsule().fill((player.cueLanded ? BoothColor.mint : BoothColor.lilac).opacity(0.18)))
-                        .foregroundStyle(player.cueLanded ? BoothColor.mint : BoothColor.lilac)
-                }
             }
         }
         .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 16).fill(BoothColor.panel))
         .background(CardGlow(lights: lights, instrument: player.instrument, color: color, on: player.live && !player.resting))
         .overlay(WritingRing(writing: player.writing, color: BoothColor.lilac))
