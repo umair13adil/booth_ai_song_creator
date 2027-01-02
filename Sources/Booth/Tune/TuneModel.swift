@@ -75,12 +75,12 @@ final class TuneModel: ObservableObject {
     func leave() { stop(); live.stop() }
 
     /// A file dropped in or picked.
-    func use(_ url: URL) {
+    func use(_ url: URL, name: String? = nil) {
         guard !isBusy else { return }
         guard QuickAudio.isAudio(url) else { error = "Booth can't use that file. Drop in an MP3, WAV or M4A."; return }
         stop()
         isLive = false
-        let called = url.deletingPathExtension().lastPathComponent
+        let called = name ?? url.deletingPathExtension().lastPathComponent
         run("Listening to your vocal") {
             let audio = try QuickAudio.read(url)
             let x = Resampler.convert(audio.mono(), from: audio.sampleRate, to: Int(VocalAnalyzer.rate))

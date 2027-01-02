@@ -140,6 +140,13 @@ extension Studio {
     /// Start screen → an empty session with just a vocal track (and a backing track when singing over a song).
     func startGuided(title: String, vibe: String, genre: Genre, source: GuideSource, forIdeas: Bool = false) {
         perform("Setting up a quiet booth") {
+            try await self.newGuidedSong(title: title, vibe: vibe, genre: genre, source: source, forIdeas: forIdeas)
+        }
+    }
+
+    /// A new song with an empty vocal track (and a backing track when singing over a song), on the guide screen.
+    func newGuidedSong(title: String, vibe: String, genre: Genre, source: GuideSource, forIdeas: Bool = false) async throws {
+        do {
             let mode = source == .file ? "file" : source == .overSong ? "overSong" : "raw"
             let (songTitle, auto) = self.nameFor(title) { SongNamer.provisional(mode: mode, vibe: vibe, genre: genre, key: nil) }
             let name = Library.slug(songTitle)

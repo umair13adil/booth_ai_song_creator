@@ -190,7 +190,9 @@ struct StartView: View {
                         StartCard(icon: "lightbulb", title: "Three ideas for my vocal",
                                   text: "Bring a vocal on its own. Booth listens to how you sing and makes three different songs around it to compare, all from the same part of your song.",
                                   selected: mode == "ideas").onTapGesture { mode = "ideas" }
-                        Color.clear.frame(maxWidth: .infinity)
+                        StartCard(icon: "person.wave.2", title: "Extract a vocal",
+                                  text: "Drop in a finished song (MP3, WAV or M4A). Booth takes the singing out and gives you the vocal and the music as separate files. Needs one download the first time, then works offline.",
+                                  selected: false).onTapGesture { studio.screen = .acapella }
                         Color.clear.frame(maxWidth: .infinity)
                     }
                 }

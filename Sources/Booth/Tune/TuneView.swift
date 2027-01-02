@@ -43,6 +43,10 @@ struct TuneView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: model.busy)
         .onDisappear { model.leave() }
+        .onAppear {
+            // A vocal from Extract a vocal.
+            if let h = studio.tuneFile { studio.tuneFile = nil; model.use(h.url, name: h.name) }
+        }
     }
 
     private var header: some View {

@@ -15,7 +15,7 @@ enum StudioSheet: Identifiable, Equatable {
 }
 
 enum Screen: Equatable {
-    case start, soundcheck, record, studio, guide, jam, quick, orchestra, exports, notifications, tune, compose, breakdown, soundtrack, ideas
+    case start, soundcheck, record, studio, guide, jam, quick, orchestra, exports, notifications, tune, compose, breakdown, soundtrack, ideas, acapella
 }
 
 enum OneTap: String, CaseIterable, Identifiable {
@@ -35,6 +35,8 @@ final class Studio: ObservableObject {
     @Published var songs: [Song] = Library.load()
     @Published var song: Song?
     @Published var screen: Screen = .start
+    /// A vocal another screen (Extract a vocal) hands to Tune a vocal. Tune takes it when it opens.
+    @Published var tuneFile: TuneHandoff?
     @Published var busy: String?
     @Published var error: String?
     @Published var steps: [StudioStep] = []

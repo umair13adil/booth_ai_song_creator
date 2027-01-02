@@ -89,6 +89,7 @@ final class ExportsModel: ObservableObject {
                 if name == "Tuned vocals" { walk(d, "Tuned vocals"); continue }
                 if name == "Producer packs" { walk(d, "Compose a song"); continue }
                 if name == "Soundtrack kits" { walk(d, "Score a story or game"); continue }
+                if name == "Acapellas" { walk(d, "Acapellas"); continue }
                 if name == "_Compositions" { continue }
                 if name == "Track breakdowns" || name == "_Soundtracks" { continue }
                 var title = name
