@@ -52,7 +52,8 @@ final class OrchestraStressTests: XCTestCase {
             if k % 20 == 0 { board.give(Instrument.allCases.randomElement()!, Cue.allCases.randomElement()!, nowBar: max(1, band.currentPlanBar)) }
             if k % 45 == 0 { conductor.rewrite(from: band.nextPlanBar + 1) }
             if k % 60 == 0 { board.setEnergy(Int.random(in: 0...10)) }
-            if k % 70 == 0 { band.jump(to: Int.random(in: 1...(plan.totalBars - 8)))   // a jump past the last phrase edge ends the piece }
+            // A jump past the last phrase edge ends the piece, so the jumps stay inside it.
+            if k % 70 == 0 { band.jump(to: Int.random(in: 1...(plan.totalBars - 8))) }
             if k % 33 == 0 { board.setMuted(.strings, k % 66 == 0) }
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
