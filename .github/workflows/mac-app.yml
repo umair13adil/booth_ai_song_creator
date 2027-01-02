@@ -1,0 +1,34 @@
+# Builds Booth.app for the Mac from the Swift package, to try out. Run it from the Actions tab (Mac app, Run workflow) for a
+# build of any branch; it also runs on pull requests that change the Mac app. Signed only ad hoc, not notarised, and publishes nothing:
+# the zip is kept with the run for a week.
+name: Mac app
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "Sources/**"
+      - "Package.swift"
+      - "scripts/build-app.sh"
+      - "docs/brand/**"
+      - ".github/workflows/mac-app.yml"
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 16
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)" && swift --version
+      - name: Build Booth.app
+        run: ./scripts/build-app.sh
+      - name: Zip it
+        run: |
+          ditto -c -k --keepParent build/Booth.app Booth-mac.zip
+          lipo -archs build/Booth.app/Contents/MacOS/Booth
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Booth-mac
+          path: Booth-mac.zip
+          retention-days: 7
