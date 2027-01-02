@@ -87,6 +87,7 @@ struct RootView: View {
             case .guide: GuideView()
             case .jam: JamView()
             case .quick: QuickVocalView(onLeave: { studio.screen = .start })
+            case .orchestra: OrchestraView()
             }
             #endif
         }

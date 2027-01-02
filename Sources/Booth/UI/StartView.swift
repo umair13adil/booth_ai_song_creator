@@ -41,6 +41,10 @@ struct StartView: View {
                 Label("New song", systemImage: "plus").frame(maxWidth: .infinity)
             }
             .buttonStyle(Pill(fill: BoothColor.raised, stroke: nil, height: 44))
+            Button { studio.screen = .orchestra } label: {
+                Label("Realtime Orchestra", systemImage: "sparkles").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(Pill(fill: BoothColor.lilacDeep, text: Color(hex: 0xE4DCFF), stroke: BoothColor.lilac.opacity(0.5), height: 40))
             Button { studio.screen = .quick } label: {
                 Label("Quick Vocal: sing over a beat", systemImage: "waveform").frame(maxWidth: .infinity)
             }
@@ -82,6 +86,7 @@ struct StartView: View {
 
     private var main: some View {
         VStack(alignment: .leading, spacing: 26) {
+            OrchestraHeroCard { studio.screen = .orchestra }
             VStack(alignment: .leading, spacing: 8) {
                 Text("What are we making?").font(BoothFont.display(40))
                 Text("Describe the feel in your own words. You can change everything later.")
@@ -217,6 +222,39 @@ struct StartView: View {
             if let m = l.range(of: #"\d{2,3}\s*bpm"#, options: .regularExpression),
                let n = Int(l[m].filter(\.isNumber)) { bpm = n }
         }
+    }
+}
+
+/// Realtime Orchestra, the start screen's top card: eleven AI players on this Mac, and you conduct.
+struct OrchestraHeroCard: View {
+    var open: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: open) {
+            ZStack(alignment: .leading) {
+                OrchestraHeroArt().frame(height: 150)
+                HStack(spacing: 18) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Eyebrow(text: "New · Realtime Orchestra", color: BoothColor.lilac)
+                        Text("Conduct an AI orchestra").font(BoothFont.display(30)).foregroundStyle(BoothColor.paper)
+                        Text("Eleven players, one small AI model on this Mac. You decide what to compose; they plan it and play it live while you conduct.")
+                            .font(BoothFont.body(14)).foregroundStyle(BoothColor.mist).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 12)
+                    Label("Open the orchestra", systemImage: "play.fill")
+                        .font(BoothFont.body(15, .semibold)).foregroundStyle(BoothColor.black)
+                        .padding(.horizontal, 20).frame(height: 46)
+                        .background(Capsule().fill(BoothColor.coral))
+                }
+                .padding(.horizontal, 26)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(hover ? BoothColor.lilac : BoothColor.line, lineWidth: hover ? 2 : 1))
+            .scaleEffect(hover ? 1.005 : 1)
+            .animation(.easeOut(duration: 0.15), value: hover)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
     }
 }
 
