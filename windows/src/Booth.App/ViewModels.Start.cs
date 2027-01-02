@@ -52,37 +52,41 @@ public sealed record StartGroup(string Title, IReadOnlyList<StartModeItem> Items
 public sealed partial class MainViewModel
 {
     public IReadOnlyList<StartGroup> StartGroups { get; private set; } = [];
+    public StartModeItem OrchestraTile { get; private set; } = null!;
+    [RelayCommand] Task OpenOrchestraTile() => PickMode(OrchestraTile);
 
     void InitStart()
     {
         static StartModeItem Tile(string id, string title, string line, string text, bool studio = true) => new(new(id, title, line, text, studio));
+        // The highlight: Realtime Orchestra gets the wide card at the top.
+        OrchestraTile = Tile("orchestra", "Realtime Orchestra", "Conduct an orchestra of AI players", "Pick a ready-made brief or a style, and Booth's orchestra of eleven players plays it live, each one its own small AI on this PC. Conduct it as it plays, then save it or make a short for social media. Works offline.", studio: false);
         StartGroups =
         [
-            new("SING",
+            new("SING AND RECORD",
             [
                 Tile("quick", "Quick Vocal", "Sing over a beat and save it", "Drop in a beat, sing on it, pick a sound and save your song, all on one screen. Works offline, with no music program or AI.", studio: false),
                 Tile("band", "Record my voice", "To a click and guide chords", "Sing to a click and guide chords in your key and tempo. Booth builds the band around your take."),
                 Tile("raw", "Sing it raw", "Just you. Booth finds the chords", "No click, no chords. Sing your version first; Booth finds the tempo and chords from your voice, step by step."),
                 Tile("jam", "Jam live", "The band follows your voice", "Just start singing. Booth's band finds your key and follows you live: chords, groove and energy. Keep the best part as a song.", studio: false),
-            ]),
-            new("START FROM SOMETHING YOU HAVE",
-            [
                 Tile("overSong", "Sing over a song", "Record on a backing track", "Drop in a backing track and record on top. Booth takes the tempo from the song."),
+            ]),
+            new("WORK ON A VOCAL",
+            [
                 Tile("file", "Use a vocal I have", "Booth builds a song around it", "Voice memo, WAV, M4A or MP3. Booth listens to it and walks you through the rest."),
                 Tile("ideas", "Three ideas for my vocal", "One vocal, three songs", "Booth studies your voice and makes three different songs around it, from the mood, style and genre you choose. Compare them and keep one."),
                 Tile("tune", "Tune a vocal", "Pitch correction, light to robotic", "Drop in any raw recording of a voice (MP3, WAV or M4A). Booth puts it in tune, from hardly noticeable to the robotic effect. Fix single notes, compare, and save it. Or sing live through a voice changer. Works offline, with no music program.", studio: false),
                 Tile("acapella", AcapellaViewModel.Name, "Clean acapella from a song", "Drop in a finished song (MP3, WAV or M4A). Booth takes the singing out and gives you the vocal and the music as separate files. Needs one download the first time, then works offline.", studio: false),
             ]),
-            new("MAKE THE MUSIC FIRST",
+            new("COMPOSE AND PRODUCE",
             [
-                Tile("sheet", "From a song sheet", "Paste chords, get a band", "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record."),
                 Tile("compose", "Compose a song first", "Pick a style and shape it", "No vocal yet? Pick a style or a template, shape the song and hear it as you go. Then sing on it, take it to the studio, or export it for a producer.", studio: false),
+                Tile("sheet", "From a song sheet", "Paste chords, get a band", "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record."),
                 Tile("breakdown", "Break down a track", "Hear how a song is built", "Drop in a finished song. Booth takes it apart like a DJ (tempo, key, parts, drums, bass) and writes a new instrumental with the same shape and feel. Inspiration, not a copy.", studio: false),
                 Tile("score", "Score a story or game", "Scenes into a soundtrack", "Drop in a script, book, story or game levels (PDF, EPUB, Word, Excel, JSON). Booth reads the feeling of every scene and writes the soundtrack, with themes for the main characters, ready to export as a production kit.", studio: false),
-                Tile("orchestra", "Realtime Orchestra", "Conduct a band of AI players", "Pick a ready-made brief or a style, and Booth's orchestra plays it live: strings, brass, drums, a synth and a lead, each played by its own small AI on this PC. Conduct it as it plays, then save it or make a short. Works offline.", studio: false),
             ]),
         ];
         StartModes.Clear();
+        StartModes.Add(OrchestraTile);
         foreach (var t in StartGroups.SelectMany(g => g.Items)) StartModes.Add(t);
         OnPropertyChanged(nameof(StartGroups));
     }

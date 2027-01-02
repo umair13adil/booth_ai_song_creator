@@ -141,7 +141,7 @@ public sealed partial class QuickVocalViewModel : ObservableObject
     partial void OnPlayingChanged(bool value) { main.Rolling = value || Recording; Raise(); }
     partial void OnRecordingChanged(bool value) { main.Recording = value; main.Rolling = value || Playing; Raise(); }
     partial void OnPositionChanged(double value) { OnPropertyChanged(nameof(TimeText)); OnPropertyChanged(nameof(Fraction)); }
-    partial void OnExportedChanged(string? value) { OnPropertyChanged(nameof(HasExported)); OnPropertyChanged(nameof(ExportedText)); }
+    partial void OnExportedChanged(string? value) { OnPropertyChanged(nameof(HasExported)); OnPropertyChanged(nameof(ExportedText)); if (value is not null && Files.KindOf(value) is not null) main.Activity.Saved(value); }
 
     partial void OnSongChanged(Song? value)
     {
@@ -490,8 +490,9 @@ public sealed partial class QuickVocalViewModel : ObservableObject
         if (IsBusy) return false;
         Busy = label;
         main.Error = null;
-        try { await work(); return true; }
-        catch (Exception e) { main.Error = e.Message; return false; }
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try { await work(); main.Activity.Finished(label, took.Elapsed); return true; }
+        catch (Exception e) { main.Error = e.Message; main.Activity.Failed(label, e.Message, took.Elapsed); return false; }
         finally { Busy = null; }
     }
 

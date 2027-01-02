@@ -133,7 +133,7 @@ public sealed partial class TuneViewModel : ObservableObject
     partial void OnPlainChanged(bool value) => OnPropertyChanged(nameof(WithTuning));
     partial void OnPlayingChanged(bool value) => OnPropertyChanged(nameof(PlayLabel));
     partial void OnPositionChanged(double value) => OnPropertyChanged(nameof(TimeText));
-    partial void OnSavedChanged(string? value) { OnPropertyChanged(nameof(HasSaved)); OnPropertyChanged(nameof(SavedText)); }
+    partial void OnSavedChanged(string? value) { OnPropertyChanged(nameof(HasSaved)); OnPropertyChanged(nameof(SavedText)); if (value is not null) main.Activity.Saved(value, "Tuned vocal"); }
     partial void OnViewSpanChanged(double value) { OnPropertyChanged(nameof(ViewMax)); ViewFrom = Math.Clamp(ViewFrom, 0, ViewMax); }
     partial void OnSelectedChanged(int? value) => RaiseNote();
 
@@ -199,9 +199,10 @@ public sealed partial class TuneViewModel : ObservableObject
         Busy = label;
         Error = null;
         var mine = work = new CancellationTokenSource();
-        try { await job(mine.Token); return true; }
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try { await job(mine.Token); main.Activity.Finished(label, took.Elapsed); return true; }
         catch (OperationCanceledException) { return false; }
-        catch (Exception e) { Error = e.Message; return false; }
+        catch (Exception e) { Error = e.Message; main.Activity.Failed(label, e.Message, took.Elapsed); return false; }
         finally { Busy = null; }
     }
 

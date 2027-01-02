@@ -569,15 +569,16 @@ public sealed partial class ComposerViewModel : ObservableObject
 
     public bool HasExport => Exported is not null;
     public string ExportName => Exported is { } f ? Path.GetFileName(f) : "";
-    partial void OnExportedChanged(string? value) { OnPropertyChanged(nameof(HasExport)); OnPropertyChanged(nameof(ExportName)); }
+    partial void OnExportedChanged(string? value) { OnPropertyChanged(nameof(HasExport)); OnPropertyChanged(nameof(ExportName)); if (value is not null) main.Activity.Saved(value); }
 
     async Task<bool> Work(string label, Func<Task> work)
     {
         if (IsBusy) return false;
         Busy = label;
         main.Error = null;
-        try { await work(); return true; }
-        catch (Exception e) { main.Error = e.Message; return false; }
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try { await work(); main.Activity.Finished(label, took.Elapsed); return true; }
+        catch (Exception e) { main.Error = e.Message; main.Activity.Failed(label, e.Message, took.Elapsed); return false; }
         finally { Busy = null; }
     }
 

@@ -42,6 +42,10 @@
     <!-- Realtime Orchestra: its own screen, a band of local AI agents the singer conducts -->
     <Panel IsVisible="{Binding IsOrchestra}"><v:OrchestraView DataContext="{Binding Orchestra}"/></Panel>
 
+    <!-- Exports and notifications: pages of their own -->
+    <Panel IsVisible="{Binding IsExports}"><v:ExportsView/></Panel>
+    <Panel IsVisible="{Binding IsNotifications}"><v:NotificationsView/></Panel>
+
     <!-- Score a story or game: its own screen, on Booth's own band, no music program needed -->
     <Panel IsVisible="{Binding IsSoundtrack}"><v:SoundtrackView DataContext="{Binding Soundtrack}"/></Panel>
 
@@ -225,13 +229,41 @@
     <!-- First run: the setup assistant -->
     <Panel IsVisible="{Binding Setup.IsOpen}"><v:SetupView DataContext="{Binding Setup}"/></Panel>
 
+    <!-- Finished and saved: a toast in the corner, whatever screen is open -->
+    <ItemsControl ItemsSource="{Binding Activity.Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" Width="400">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="app:ActivityItem">
+          <Border Background="{StaticResource Raised}" CornerRadius="16" Padding="14,12" Margin="0,10,0,0" BorderBrush="{Binding Accent}" BorderThickness="1"
+                  BoxShadow="0 10 30 0 #80000000">
+            <Border.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions></Border.Transitions>
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+              <Path Data="{Binding Icon}" Stroke="{Binding Accent}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <StackPanel Grid.Column="1" Margin="12,0,8,0" Spacing="2">
+                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Classes="haze" FontSize="12" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              </StackPanel>
+              <Button Grid.Column="2" Classes="plain" Width="26" Height="26" VerticalAlignment="Top" ToolTip.Tip="Close"
+                      Command="{Binding $parent[Window].((app:MainViewModel)DataContext).Activity.DismissCommand}" CommandParameter="{Binding}">
+                <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11" Foreground="{StaticResource Haze}"/>
+              </Button>
+              <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" Margin="12,10,0,0" IsVisible="{Binding HasFile}">
+                <Button Classes="sm" Content="Open" Command="{Binding OpenCommand}"/>
+                <Button Classes="sm" Content="Show in folder" Command="{Binding ShowInFolderCommand}"/>
+                <Button Classes="sm" Content="All exports" Command="{Binding $parent[Window].((app:MainViewModel)DataContext).OpenExportsCommand}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
     <!-- What Booth is doing / what went wrong -->
     <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28" Spacing="10" MaxWidth="720">
       <Border Background="{StaticResource Raised}" CornerRadius="16" Padding="18,12" BorderBrush="{StaticResource Line2}" BorderThickness="1"
               IsVisible="{Binding ShowsBusyToast}" BoxShadow="0 10 30 0 #80000000">
         <StackPanel Spacing="4">
           <StackPanel Orientation="Horizontal" Spacing="12">
-            <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+            <app:BoothLoader Width="28" Height="28" VerticalAlignment="Center"/>
             <TextBlock Text="{Binding Busy}" FontSize="14" FontWeight="Medium"/>
           </StackPanel>
           <TextBlock Classes="haze" Text="{Binding BusyNote}" IsVisible="{Binding HasBusyNote}" FontSize="12" TextWrapping="Wrap" Margin="40,0,0,0"/>

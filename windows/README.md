@@ -685,9 +685,21 @@ dotnet run --project tools\Booth.FlProbe -- e2e C:\temp\booth-e2e Lofi Rnb Balla
 each part alone and prints the length and RMS level for each bar, so a silent or missing part shows up.
 Last checked with FL Studio 2024 (24.1.1.4285): the first five genres render, and every part plays.
 
+## Exports and notifications
+
+**Exports** (start screen sidebar) lists everything Booth has made, newest first, in tabs for audio, videos, MIDI, lyrics and
+kits: each song's mastered and exported files, acapellas, tuned vocals, Realtime Orchestra pieces and shorts, producer packs,
+soundtrack kits and beats, plus the lyric book (edit, or save any lyric sheet as a text file). Play audio in place, open a file,
+or show it in its folder.
+
+**Notifications** keeps the history of what Booth finished, saved or couldn't do (kept in `activity.json` in Booth's settings
+folder). Work that takes longer than 8 seconds, and every saved file, shows a toast in the corner of any screen with buttons
+to open it, show it in its folder or see all exports; when Booth is behind another window, its taskbar button flashes.
+While Booth works, its mark animates (the bars bounce and the dot breathes) in place of a bare progress line.
+
 ## Realtime Orchestra
 
-The **Realtime Orchestra** tile is under *Make the music first*. You decide what to compose (a cinematic style, key, tempo,
+**Realtime Orchestra** is the wide card at the top of the start screen, the highlight of Booth. You decide what to compose (a cinematic style, key, tempo,
 length and what it's for), a Maestro plans the piece, and a full orchestra of eleven players plays it live: strings, cellos
 and basses, French horns, low brass, woodwinds, timpani, percussion, harp, choir, a hybrid synth and piano. Each player is its
 own small AI agent on this PC; you conduct.

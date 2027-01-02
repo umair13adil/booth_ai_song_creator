@@ -219,6 +219,7 @@ public sealed partial class BreakdownViewModel : ObservableObject
         List<string>? paths = null;
         if (!await Work("Splitting the drums, bass and music", ct => Task.Run(() => paths = main.Producer.SplitLayers(file, t.Name, ct), ct)) || paths is null) return;
         for (var i = 0; i < Layers.Count && i < paths.Count; i++) Layers[i].File = paths[i];
+        if (paths.FirstOrDefault() is { } first) main.Activity.Saved(first, "Layers");
         Raise();
     }
 
@@ -257,9 +258,10 @@ public sealed partial class BreakdownViewModel : ObservableObject
         Busy = label;
         Error = null;
         work = new CancellationTokenSource();
-        try { await job(work.Token); return true; }
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try { await job(work.Token); main.Activity.Finished(label, took.Elapsed); return true; }
         catch (OperationCanceledException) { return false; }
-        catch (Exception e) { Error = e.Message; return false; }
+        catch (Exception e) { Error = e.Message; main.Activity.Failed(label, e.Message, took.Elapsed); return false; }
         finally { Busy = null; }
     }
 

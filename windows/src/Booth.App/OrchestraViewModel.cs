@@ -147,9 +147,13 @@ public sealed partial class SectionItem(OrchestraViewModel owner, int index, Pla
     public PlanSection Section { get; } = section;
     public string Name => Section.Name;
     public string Detail => $"{Section.Bars} bars · energy {Section.Energy}";
-    public double Width => Math.Max(70, Section.Bars * 9);
-    public double Bar => 6 + 5.4 * Section.Energy;   // height of the energy bar
+    public double Width => Math.Max(96, Section.Bars * 7);
+    public double Bar => 3 + 2.1 * Section.Energy;   // height of the energy bar
     [ObservableProperty] bool isNow;
+    /// How far the band is through this section, 0..1: it fills the section as it plays.
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(FillWidth))] double progress;
+    [ObservableProperty] bool isPast;
+    public double FillWidth => Width * Math.Clamp(Progress, 0, 1);
     [RelayCommand] void Go() => owner.GoToSection(Index);
     [RelayCommand] void EnergyUp() => owner.NudgeSection(Index, +1);
     [RelayCommand] void EnergyDown() => owner.NudgeSection(Index, -1);
@@ -248,16 +252,21 @@ public sealed partial class OrchestraViewModel : ObservableObject
 
     // ---------- where it is ----------
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsBrief), nameof(IsPlanned), nameof(IsPlaying), nameof(IsDone), nameof(ShowsStage), nameof(Eyebrow))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsBrief), nameof(IsPlanned), nameof(IsPlaying), nameof(IsDone), nameof(ShowsStage), nameof(ShowsWave), nameof(Eyebrow), nameof(PlayIcon), nameof(PlayTip))]
     string phase = "brief";
     public bool IsBrief => Phase == "brief";
     public bool IsPlanned => Phase == "planned";
     public bool IsPlaying => Phase == "playing";
     public bool IsDone => Phase == "done";
     public bool ShowsStage => !IsBrief;
+    /// The waveform has something to show only once the band has played.
+    public bool ShowsWave => IsPlaying || IsDone;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(PlayIcon), nameof(PlayTip))] bool isPaused;
+    public string PlayIcon => IsPlaying && !IsPaused ? "M7,5 H10 V19 H7 Z M14,5 H17 V19 H14 Z" : "M8,5 L19,12 L8,19 Z";
+    public string PlayTip => IsPlaying ? (IsPaused ? "Carry on" : "Pause") : IsDone ? "Play it again" : "Play";
     public string Eyebrow => Phase switch
     {
-        "brief" => "WHAT SHALL WE COMPOSE?", "planned" => "THE MAESTRO'S PLAN", "playing" => "PLAYING NOW", _ => "THE PERFORMANCE",
+        "brief" => "WHAT SHALL WE COMPOSE?", "planned" => "THE MAESTRO'S PLAN · READY TO PLAY", "playing" => "PLAYING NOW", _ => "THE PERFORMANCE",
     };
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsBusy))] string? busy;
@@ -375,6 +384,7 @@ public sealed partial class OrchestraViewModel : ObservableObject
             foreach (var t in Tiles) { t.Muted = false; t.Soloed = false; t.Dynamic = 1; t.Status = "tuning up"; }
             FollowPlan = true;
             Energy = board.EnergyAt(1);
+            foreach (var item in Sections) { item.Progress = 0; item.IsPast = false; item.IsNow = false; }
             upcoming.Clear();
             audio.Start(band);
             Phase = "playing";
@@ -392,10 +402,29 @@ public sealed partial class OrchestraViewModel : ObservableObject
         }
     }
 
+    /// The big round button over the stage: play, pause, carry on, play again.
+    [RelayCommand]
+    async Task TogglePlay()
+    {
+        if (IsPlaying && band is not null)
+        {
+            if (IsPaused)
+            {
+                try { audio.Start(band); IsPaused = false; }
+                catch (Exception e) when (e is InvalidOperationException or PlatformNotSupportedException or System.Runtime.InteropServices.COMException)
+                { Error = $"Booth couldn't play through this PC's speakers: {e.Message}"; }
+            }
+            else { audio.Stop(); IsPaused = true; }
+            return;
+        }
+        await Play();
+    }
+
     [RelayCommand]
     public void Stop()
     {
         var wasPlaying = IsPlaying;
+        IsPaused = false;
         timer.Stop();
         audio.Stop();
         cts?.Cancel();
@@ -443,7 +472,12 @@ public sealed partial class OrchestraViewModel : ObservableObject
         {
             var (s, index, inSection) = board.Plan.At(band.PlanBar);
             BarText = $"Bar {band.PlanBar} of {board.Plan.TotalBars} · {s.Name}, bar {inSection + 1} · energy {board.EnergyAt(band.PlanBar)}";
-            foreach (var item in Sections) item.IsNow = item.Index == index;
+            foreach (var item in Sections)
+            {
+                item.IsNow = item.Index == index;
+                item.IsPast = item.Index < index;
+                item.Progress = item.Index < index ? 1 : item.Index == index ? (inSection + band.Beat / 4.0) / Math.Max(1, s.Bars) : 0;
+            }
         }
         if (FollowPlan && band.Bar > 0) Energy = board.EnergyAt(band.PlanBar);
         if (!FollowPlan && (DateTime.UtcNow - energyChangedAt).TotalMilliseconds > 300)
@@ -562,6 +596,11 @@ public sealed partial class OrchestraViewModel : ObservableObject
     List<PlayedNote> Performance() => band?.Played ?? [];
 
     public bool CanSave => IsPlaying || IsDone;
+    [ObservableProperty] string? lastSaved;
+    [ObservableProperty] bool saving;
+    [RelayCommand] void OpenSaved() => Files.Open(LastSaved);
+    [RelayCommand] void ShowSaved() => Files.Reveal(LastSaved);
+    [RelayCommand] Task SeeExports() => main.OpenExportsCommand.ExecuteAsync(null);
     partial void OnPhaseChanged(string value) => OnPropertyChanged(nameof(CanSave));
 
     [RelayCommand] Task SaveWav() => SaveAs("wav");
@@ -577,7 +616,8 @@ public sealed partial class OrchestraViewModel : ObservableObject
         var folder = main.OrchestraFolder;
         var brief = Plan.Brief;
         var partial = IsPlaying ? " (what has played so far)" : "";
-        Busy = kind switch { "mp3" => "Making the MP3", "mid" => "Saving the MIDI", _ => "Saving the WAV" };
+        Busy = kind switch { "mp3" => "Making the MP3", "mid" => "Saving the MIDI", _ => "Saving the WAV" } + partial;
+        Saving = true;
         Error = null;
         try
         {
@@ -606,14 +646,16 @@ public sealed partial class OrchestraViewModel : ObservableObject
                         break;
                 }
             });
-            SavedText = $"Saved {Path.GetFileName(file)}{partial} in {folder}."
+            SavedText = $"Saved {Path.GetFileName(file)}{partial}."
                 + (kind == "mid" ? " Open it in FL Studio to play it with your own instruments." : "");
+            LastSaved = file;
+            main.Activity.Saved(file, kind switch { "mid" => "MIDI", "mp3" => "MP3", _ => "WAV" });
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or PlatformNotSupportedException)
         {
             Error = $"Booth couldn't save the {kind.ToUpperInvariant()}: {e.Message}";
         }
-        finally { Busy = null; }
+        finally { Busy = null; Saving = false; }
     }
 
     // ---------- a short for social media ----------
@@ -680,7 +722,9 @@ public sealed partial class OrchestraViewModel : ObservableObject
                 try
                 {
                     await ShortVideo.WriteAsync(mp4, render, card, new Progress<double>(p => ShortProgress = p), ct);
-                    SavedText = $"Made {Path.GetFileName(mp4)}: a {BoothColors.Time(render.Seconds)} vertical video ready for Reels, Shorts or TikTok, in {folder}.";
+                    SavedText = $"Made {Path.GetFileName(mp4)}: a {BoothColors.Time(render.Seconds)} vertical video ready for Reels, Shorts or TikTok.";
+                    LastSaved = mp4;
+                    main.Activity.Saved(mp4, "Video short");
                     return;
                 }
                 catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or PlatformNotSupportedException or ArgumentException or NotSupportedException)
@@ -700,7 +744,9 @@ public sealed partial class OrchestraViewModel : ObservableObject
                 }
                 finally { try { File.Delete(tmp); } catch (IOException) { } }
             }, ct);
-            SavedText = $"Made {Path.GetFileName(mp3)}, {BoothColors.Time(render.Seconds)} long, in {folder}.";
+            SavedText = $"Made {Path.GetFileName(mp3)}, {BoothColors.Time(render.Seconds)} long.";
+            LastSaved = mp3;
+            main.Activity.Saved(mp3, "Audio short");
         }
         catch (OperationCanceledException) { }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or PlatformNotSupportedException)
