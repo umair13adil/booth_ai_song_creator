@@ -310,3 +310,22 @@ final class ComposeTests: XCTestCase {
         return names
     }
 }
+
+/// Run in the release build: the sketch band has to play faster than the song, or playback would stop and start.
+final class ComposeSpeedTests: XCTestCase {
+    func testFourBarsRenderFasterThanTheyPlay() throws {
+        for id in ["radio-pop", "evening-ghazal", "club-house", "big-ballad"] {
+            var c = Composition.from(ComposerTemplates.get(id)!)
+            c.strings = true
+            let a = c.arrangement()
+            let notes = c.notes(a)
+            let chorus = a.sections.first { $0.kind == .chorus }!
+            let start = Date()
+            _ = try SketchSynth.render(c, notes: notes, fromBar: chorus.startBar, toBar: chorus.startBar + 4)
+            let took = Date().timeIntervalSince(start)
+            let plays = 4 * a.barSeconds
+            print("\(id): 4 bars (\(plays) s) rendered in \(took) s")
+            XCTAssertLessThan(took, plays / 3, id)
+        }
+    }
+}
