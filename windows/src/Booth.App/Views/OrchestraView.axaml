@@ -232,13 +232,14 @@
                               Command="{Binding GoCommand}" ToolTip.Tip="Jump here while the band plays">
                         <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto">
                           <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                          <Border Grid.Column="1" Grid.RowSpan="2" Width="5" Height="24" CornerRadius="2" Background="{StaticResource Line2}" VerticalAlignment="Bottom" Margin="6,0,0,0">
+                          <Border Grid.Column="1" Width="5" Height="22" CornerRadius="2" Background="{StaticResource Line2}" VerticalAlignment="Top" Margin="6,1,0,0"
+                                  ToolTip.Tip="{Binding EnergyTip}">
                             <Border Height="{Binding Bar}" VerticalAlignment="Bottom" CornerRadius="2" Background="{StaticResource Lilac}"/>
                           </Border>
                           <TextBlock Grid.Row="1" Classes="mono haze" FontSize="10" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
                         </Grid>
                       </Button>
-                      <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,14,0"
+                      <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,4"
                                   IsVisible="{Binding $parent[UserControl].((app:OrchestraViewModel)DataContext).IsPlanned}">
                         <Button Classes="plain" Width="20" Height="20" Content="−" FontSize="13" Command="{Binding EnergyDownCommand}" ToolTip.Tip="Less energy"/>
                         <Button Classes="plain" Width="20" Height="20" Content="+" FontSize="13" Command="{Binding EnergyUpCommand}" ToolTip.Tip="More energy"/>

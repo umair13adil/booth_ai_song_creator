@@ -252,7 +252,7 @@
                   <Border Classes="chip"><TextBlock Classes="mono" FontSize="11" Text="WORKS OFFLINE"/></Border>
                 </StackPanel>
                 <TextBlock Classes="display" FontSize="34" Text="Realtime Orchestra"/>
-                <TextBlock Classes="mist" FontSize="15" TextWrapping="Wrap" MaxWidth="560"
+                <TextBlock Classes="mist" FontSize="15" TextWrapping="Wrap" MaxWidth="600" HorizontalAlignment="Left"
                            Text="Pick a brief and an orchestra of eleven AI players writes and plays it live on this PC. You hold the baton: cue players, turn up the energy, jump to the climax. Then save it or make a short."/>
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
                   <Border Background="{StaticResource Lilac}" CornerRadius="999" Padding="20,10">

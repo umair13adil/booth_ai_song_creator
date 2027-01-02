@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <a href="#get-booth">Get Booth</a> · <a href="#two-ways-to-work">Quick Vocal or Studio</a> · <a href="#ways-to-start">Ways to start</a> · <a href="#before-you-sing">Before you sing</a> ·
+  <a href="#get-booth">Get Booth</a> · <a href="#realtime-orchestra">Realtime Orchestra</a> · <a href="#two-ways-to-work">Quick Vocal or Studio</a> · <a href="#ways-to-start">Ways to start</a> · <a href="#before-you-sing">Before you sing</a> ·
   <a href="#your-production-team">Production team</a> · <a href="#the-studio">Studio</a> ·
   <a href="#ask-booth-on-your-computer-or-in-the-cloud">Ask Booth</a> · <a href="#where-booth-runs-and-where-its-going">Mac and Windows</a> ·
   <a href="#screens">Screens</a> · <a href="#build-from-source">Build</a>
@@ -95,6 +95,32 @@ way a good session band does: they listen to you first, then play around you.
   Store. Quick Vocal needs nothing else; the Studio also needs FL Studio or Ardour.
 * **Mac:** [build it from source](#build-from-source) for now. The Mac App Store version is on its way.
 
+## Realtime Orchestra
+
+<p align="center"><img src="docs/screenshots/windows-orchestra.png" alt="Realtime Orchestra playing: the section strip, a live waveform of every player, the energy knob and eleven player cards" width="900"></p>
+
+🪟 **Conduct an orchestra of AI players, live, on your own PC.** Pick a ready-made brief (Blockbuster epic, Tense countdown,
+K-drama ballad, Korean thriller, Gugak fusion, Sufi epic) or a style, and the Maestro plans the piece. Then eleven players
+play it: strings, cellos and basses, French horns, low brass, woodwinds, timpani, percussion, harp, choir, a hybrid synth
+and piano. Each player is its own small AI agent that listens to the others and writes its next phrase while the music plays.
+With no model picked, every player uses its own built-in parts, so it works offline either way.
+
+You hold the baton: cue a player in or out, hand over the motif, ask for a swell or an accent (each card shows when the cue
+is heard and when it lands), turn the energy knob, jump to the next section or the climax. Cards dim while a player rests,
+pulse while its AI writes and glow with every note. Save the performance as WAV, MP3 or MIDI, or pick a section and Booth
+makes a vertical video short for Reels, Shorts or TikTok. [How it works](windows/README.md#realtime-orchestra).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/windows-orchestra-brief.png" alt="Ready-made briefs and styles"><br><b>You decide first.</b> A ready-made brief or your own style, key, tempo and idea.</td>
+    <td width="50%"><img src="docs/screenshots/windows-orchestra-done.png" alt="Saving and making a short"><br><b>Keep it.</b> WAV, MP3 or MIDI, and a short made from the section you pick.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/windows-exports.png" alt="Exports"><br><b>Exports.</b> Everything Booth has made in one place: audio, videos, MIDI, lyrics and kits.</td>
+    <td width="50%"><img src="docs/screenshots/windows-notifications.png" alt="Notifications"><br><b>Notifications.</b> Booth tells you when long work is done or a file is ready, on any screen.</td>
+  </tr>
+</table>
+
 ## Two ways to work
 
 On Windows, both are on the start screen: pick a tile and it opens. Tiles that need FL Studio or Ardour say so when Booth can't find it.
@@ -118,9 +144,10 @@ The rest of this page is about the Studio.
 
 ## Ways to start
 
-<p align="center"><img src="docs/screenshots/windows-start.png" alt="The start screen on Windows: a picture tile for each of the 13 ways to start" width="820"></p>
+<p align="center"><img src="docs/screenshots/windows-start.png" alt="The start screen on Windows: Realtime Orchestra at the top, then the ways to start in three groups" width="820"></p>
 
-On Windows, one click on a tile opens it. The Mac app still has its first start screen, [shown below](#screens).
+On Windows, Realtime Orchestra is the wide card at the top, and the other tiles sit in three groups: sing and record,
+work on a vocal, and compose and produce. One click on a tile opens it. The Mac app still has its first start screen, [shown below](#screens).
 
 | Start with | What happens |
 |---|---|

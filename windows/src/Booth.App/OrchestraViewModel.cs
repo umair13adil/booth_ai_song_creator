@@ -99,7 +99,7 @@ public sealed partial class InstrumentTile : ObservableObject
     [ObservableProperty] bool isLive;          // the band is playing
     public double CardOpacity => IsLive && IsResting ? 0.42 : Muted ? 0.4 : 1;
     public double HaloOpacity => Math.Min(0.75, Glow * 0.75);
-    public double CardTint => IsLive && !IsResting ? 0.06 + 0.16 * Glow : 0;
+    public double CardTint => IsLive && !IsResting ? 0.03 + 0.09 * Glow : 0;
     public string StateText => !IsLive ? "ready" : IsResting ? (IsWriting ? "resting · writing" : "resting") : IsWriting ? "playing · writing next" : "playing";
     partial void OnIsLiveChanged(bool value) { OnPropertyChanged(nameof(CardOpacity)); OnPropertyChanged(nameof(StateText)); OnPropertyChanged(nameof(CardTint)); }
     [ObservableProperty] int meter;            // 0..6
@@ -146,8 +146,9 @@ public sealed partial class SectionItem(OrchestraViewModel owner, int index, Pla
     public int Index { get; } = index;
     public PlanSection Section { get; } = section;
     public string Name => Section.Name;
-    public string Detail => $"{Section.Bars} bars · energy {Section.Energy}";
-    public double Width => Math.Max(96, Section.Bars * 7);
+    public string Detail => $"{Section.Bars} bars";
+    public string EnergyTip => $"Energy {Section.Energy} of 10";
+    public double Width => Math.Max(124, Section.Bars * 13);
     public double Bar => 3 + 2.1 * Section.Energy;   // height of the energy bar
     [ObservableProperty] bool isNow;
     /// How far the band is through this section, 0..1: it fills the section as it plays.

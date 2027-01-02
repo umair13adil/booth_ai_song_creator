@@ -184,7 +184,7 @@ public sealed partial class ExportsViewModel : ObservableObject
         if (ShowsLyrics)
             foreach (var l in main.SavedLyricItems.Where(l => q.Length == 0 || l.Title.Contains(q, StringComparison.OrdinalIgnoreCase)))
                 Lyrics.Add(new LyricExport(this, l));
-        CountText = Items.Count + Lyrics.Count switch { 0 => "Nothing here yet", 1 => "1 item", var n => $"{n} items" };
+        CountText = (Items.Count + Lyrics.Count) switch { 0 => "Nothing here yet", 1 => "1 item", var n => $"{n} items" };
         OnPropertyChanged(nameof(IsEmpty));
     }
 
