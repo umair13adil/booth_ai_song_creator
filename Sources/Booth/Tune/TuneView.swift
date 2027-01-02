@@ -369,6 +369,18 @@ private struct TakePanel: View {
     }
 }
 
+/// Where things sit on the pitch map: seconds across, notes up.
+struct MapGeometry {
+    var width: CGFloat, height: CGFloat
+    var low: Int, high: Int
+    var from: Double, span: Double
+    static let left: CGFloat = 44
+    var row: CGFloat { height / CGFloat(high - low + 1) }
+    func y(_ midi: Double) -> CGFloat { CGFloat(Double(high) - midi + 0.5) * row }
+    func x(_ t: Double) -> CGFloat { Self.left + CGFloat((t - from) / max(0.1, span)) * max(1, width - Self.left) }
+    func t(_ px: CGFloat) -> Double { from + Double((px - Self.left) / max(1, width - Self.left)) * span }
+}
+
 /// The voice over time. Coral is what was sung, lilac where it goes; every block is one note.
 struct PitchMapView: View {
     var picture: PitchPicture
@@ -381,9 +393,7 @@ struct PitchMapView: View {
     var seek: (Double) -> Void
     @State private var held: SungNote?
     @State private var heldTo = 0
-    @State private var grabbed = 0.0
-
-    private let left = 44.0
+    @State private var grabbed: CGFloat = 0
 
     private var range: (low: Int, high: Int) {
         let notes = picture.notes.filter { $0.seconds >= 0.08 }
@@ -394,78 +404,103 @@ struct PitchMapView: View {
         return (low, high)
     }
 
+    private func geometry(_ size: CGSize) -> MapGeometry {
+        let r = range
+        return MapGeometry(width: size.width, height: size.height, low: r.low, high: r.high, from: from, span: span)
+    }
+
     var body: some View {
         GeometryReader { geo in
-            let size = geo.size
-            let (low, high) = range
-            let row = size.height / Double(high - low + 1)
-            let y = { (m: Double) in (Double(high) - m + 0.5) * row }
-            let x = { (t: Double) in left + (t - from) / max(0.1, span) * max(1, size.width - left) }
-            let t = { (px: Double) in from + (px - left) / max(1, size.width - left) * span }
-            Canvas { ctx, _ in
-                ctx.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 12), with: .color(BoothColor.stage))
-                for n in low...high {
-                    let on = picture.allowed[((n % 12) + 12) % 12]
-                    if on { ctx.fill(Path(CGRect(x: left, y: y(Double(n)) - row / 2 + 0.5, width: size.width - left, height: max(1, row - 1))), with: .color(BoothColor.lilac.opacity(0.07))) }
-                    if row >= 11 || on {
-                        ctx.draw(Text(SungNote.name(n)).font(BoothFont.mono(min(max(row * 0.75, 7), 11))).foregroundColor(on ? BoothColor.mist : BoothColor.haze.opacity(0.5)),
-                                 at: CGPoint(x: 8, y: y(Double(n))), anchor: .leading)
-                    }
-                }
-                var inner = ctx
-                inner.clip(to: Path(CGRect(x: left, y: 0, width: size.width - left, height: size.height)))
-                var s = from.rounded(.up)
-                while s <= from + span { inner.fill(Path(CGRect(x: x(s), y: 0, width: 1, height: size.height)), with: .color(BoothColor.line2.opacity(0.6))); s += 1 }
-                for n in picture.notes where n.end >= from && n.start <= from + span {
-                    let moving = held?.from == n.from
-                    let f = picture.fixes[n.from]
-                    let at = f?.asSung == true && !moving ? n.centre : moving ? Double(heldTo) : Double(n.target)
-                    let box = CGRect(x: x(n.start), y: y(at) - row * 0.45, width: max(3, x(n.end) - x(n.start) - 1), height: row * 0.9)
-                    let picked = selected == n.from || moving
-                    let p = Path(roundedRect: box, cornerRadius: 4)
-                    inner.fill(p, with: .color(BoothColor.lilac.opacity(picked ? 0.5 : f != nil ? 0.36 : 0.2)))
-                    if picked { inner.stroke(p, with: .color(BoothColor.paper), lineWidth: 1.5) } else if f != nil { inner.stroke(p, with: .color(BoothColor.lilac), lineWidth: 1) }
-                }
-                inner.stroke(line(picture.sung, x, y), with: .color(BoothColor.coral.opacity(0.85)), lineWidth: 1.6)
-                inner.stroke(line(picture.tuned, x, y), with: .color(BoothColor.lilac), lineWidth: 2)
-                if position >= from && position <= from + span { inner.fill(Path(CGRect(x: x(position) - 1, y: 0, width: 2, height: size.height)), with: .color(BoothColor.paper)) }
-            }
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { g in
-                    if held == nil && g.translation == .zero {
-                        let p = g.startLocation
-                        if let n = picture.notes.first(where: { x($0.start) <= p.x && p.x <= max(x($0.end), x($0.start) + 6) && abs(y(Double($0.target)) - p.y) <= max(10, row * 0.9) }) {
-                            held = n; heldTo = n.target; grabbed = p.y
-                            select(n)
-                        }
-                        return
-                    }
-                    if let n = held { heldTo = min(max(n.target - Int(((g.location.y - grabbed) / row).rounded()), low), high) }
-                }
-                .onEnded { g in
-                    if let n = held {
-                        if heldTo != n.target { move(n, heldTo) }
-                        held = nil
-                    } else if g.startLocation.x >= left {
-                        seek(min(max(t(g.startLocation.x), 0), picture.seconds))
-                    }
-                })
+            let g = geometry(geo.size)
+            Canvas { ctx, size in draw(&ctx, size, g) }
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { v in dragged(v, g) }
+                    .onEnded { v in ended(v, g) })
         }
     }
 
-    private func line(_ pitch: [Float], _ x: (Double) -> Double, _ y: (Double) -> Double) -> Path {
+    private func hit(_ p: CGPoint, _ g: MapGeometry) -> SungNote? {
+        picture.notes.first { n in
+            let x0 = g.x(n.start), x1 = max(g.x(n.end), x0 + 6)
+            return x0 <= p.x && p.x <= x1 && abs(g.y(Double(n.target)) - p.y) <= max(10, g.row * 0.9)
+        }
+    }
+
+    private func dragged(_ v: DragGesture.Value, _ g: MapGeometry) {
+        if held == nil && v.translation == .zero {
+            if let n = hit(v.startLocation, g) { held = n; heldTo = n.target; grabbed = v.startLocation.y; select(n) }
+            return
+        }
+        guard let n = held else { return }
+        let steps = Int(((v.location.y - grabbed) / g.row).rounded())
+        heldTo = min(max(n.target - steps, g.low), g.high)
+    }
+
+    private func ended(_ v: DragGesture.Value, _ g: MapGeometry) {
+        if let n = held {
+            if heldTo != n.target { move(n, heldTo) }
+            held = nil
+        } else if v.startLocation.x >= MapGeometry.left {
+            seek(min(max(g.t(v.startLocation.x), 0), picture.seconds))
+        }
+    }
+
+    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ g: MapGeometry) {
+        let left = MapGeometry.left
+        let row = g.row
+        ctx.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 12), with: .color(BoothColor.stage))
+        for n in g.low...g.high {
+            let on = picture.allowed[((n % 12) + 12) % 12]
+            let yy = g.y(Double(n))
+            if on {
+                let band = CGRect(x: left, y: yy - row / 2 + 0.5, width: size.width - left, height: max(1, row - 1))
+                ctx.fill(Path(band), with: .color(BoothColor.lilac.opacity(0.07)))
+            }
+            if row >= 11 || on {
+                let label = Text(SungNote.name(n)).font(BoothFont.mono(min(max(row * 0.75, 7), 11)))
+                    .foregroundColor(on ? BoothColor.mist : BoothColor.haze.opacity(0.5))
+                ctx.draw(label, at: CGPoint(x: 8, y: yy), anchor: .leading)
+            }
+        }
+        var inner = ctx
+        inner.clip(to: Path(CGRect(x: left, y: 0, width: size.width - left, height: size.height)))
+        var sec = from.rounded(.up)
+        while sec <= from + span {
+            inner.fill(Path(CGRect(x: g.x(sec), y: 0, width: 1, height: size.height)), with: .color(BoothColor.line2.opacity(0.6)))
+            sec += 1
+        }
+        for n in picture.notes where n.end >= from && n.start <= from + span {
+            let moving = held?.from == n.from
+            let f = picture.fixes[n.from]
+            let at: Double = f?.asSung == true && !moving ? n.centre : moving ? Double(heldTo) : Double(n.target)
+            let box = CGRect(x: g.x(n.start), y: g.y(at) - row * 0.45, width: max(3, g.x(n.end) - g.x(n.start) - 1), height: row * 0.9)
+            let picked = selected == n.from || moving
+            let path = Path(roundedRect: box, cornerRadius: 4)
+            let alpha: Double = picked ? 0.5 : f != nil ? 0.36 : 0.2
+            inner.fill(path, with: .color(BoothColor.lilac.opacity(alpha)))
+            if picked { inner.stroke(path, with: .color(BoothColor.paper), lineWidth: 1.5) }
+            else if f != nil { inner.stroke(path, with: .color(BoothColor.lilac), lineWidth: 1) }
+        }
+        inner.stroke(line(picture.sung, g), with: .color(BoothColor.coral.opacity(0.85)), lineWidth: 1.6)
+        inner.stroke(line(picture.tuned, g), with: .color(BoothColor.lilac), lineWidth: 2)
+        if position >= from && position <= from + span {
+            inner.fill(Path(CGRect(x: g.x(position) - 1, y: 0, width: 2, height: size.height)), with: .color(BoothColor.paper))
+        }
+    }
+
+    private func line(_ pitch: [Float], _ g: MapGeometry) -> Path {
         var path = Path()
         let a = max(0, Int(from / PitchTrack.frameSeconds)), b = min(pitch.count - 1, Int((from + span) / PitchTrack.frameSeconds) + 1)
         guard a <= b else { return path }
         var open = false
-        // Long views are thinned to about two points per pixel.
+        // Long views are thinned to a few thousand points.
         let stepBy = max(1, (b - a) / 3000)
         var i = a
         while i <= b {
             let v = pitch[i]
             if v.isNaN { open = false } else {
-                let p = CGPoint(x: x(Double(i) * PitchTrack.frameSeconds), y: y(Double(v)))
+                let p = CGPoint(x: g.x(Double(i) * PitchTrack.frameSeconds), y: g.y(Double(v)))
                 if open { path.addLine(to: p) } else { path.move(to: p); open = true }
             }
             i += stepBy
