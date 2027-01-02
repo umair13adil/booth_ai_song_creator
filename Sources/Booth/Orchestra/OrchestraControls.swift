@@ -1,41 +1,63 @@
 import BoothOrchestra
 import SwiftUI
 
-/// Booth asks for a moment: its mark, alive, with what it's doing. The sound-wave bars breathe and the tally light
-/// pulses, so a wait reads as Booth working, not as a button that doesn't work.
+/// Booth asks for a moment: its mark, alive, with what it's doing, in a raised card like the Windows app's busy note.
 struct BoothLoader: View {
     var text: String
-    var size: CGFloat = 44
+    var size: CGFloat = 28
 
     var body: some View {
-        HStack(spacing: 14) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
-                let t = ctx.date.timeIntervalSinceReferenceDate
-                ZStack {
-                    RoundedRectangle(cornerRadius: size * 0.28).fill(BoothColor.stage)
-                    RoundedRectangle(cornerRadius: size * 0.28)
-                        .strokeBorder(AngularGradient(colors: [BoothColor.lilac.opacity(0.9), BoothColor.line2, BoothColor.coral.opacity(0.7), BoothColor.line2, BoothColor.lilac.opacity(0.9)],
-                                                      center: .center, angle: .degrees(t * 120)), lineWidth: max(1.5, size * 0.05))
-                    HStack(spacing: size * 0.07) {
-                        ForEach(0..<3, id: \.self) { k in
-                            let h = 0.28 + 0.34 * (0.5 + 0.5 * sin(t * 5.2 + Double(k) * 1.3))
-                            Capsule().fill(BoothColor.lilac).frame(width: size * 0.08, height: size * h)
-                        }
-                    }
-                    .offset(x: -size * 0.1)
-                    Circle().fill(BoothColor.coral)
-                        .frame(width: size * 0.22, height: size * 0.22)
-                        .scaleEffect(0.85 + 0.25 * (0.5 + 0.5 * sin(t * 3.1)))
-                        .shadow(color: BoothColor.coral.opacity(0.7), radius: size * 0.12)
-                        .offset(x: size * 0.23, y: -size * 0.23)
-                }
-                .frame(width: size, height: size)
-            }
-            Text(text + "…").font(BoothFont.body(14, .medium)).foregroundStyle(BoothColor.lilac)
+        HStack(spacing: 12) {
+            BoothMark(size: size)
+            if !text.isEmpty { Text(text).font(BoothFont.body(14, .medium)).foregroundStyle(BoothColor.paper) }
         }
         .padding(.horizontal, 18).padding(.vertical, 12)
-        .background(Capsule().fill(BoothColor.panel))
-        .overlay(Capsule().strokeBorder(BoothColor.line2))
+        .background(RoundedRectangle(cornerRadius: 16).fill(BoothColor.raised))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(BoothColor.line2))
+        .shadow(color: .black.opacity(0.5), radius: 15, y: 10)
+    }
+}
+
+/// Booth's mark, alive: the three bars bounce like a level meter and the coral dot breathes, with a ring that widens
+/// from it. Drawn the same way as the Windows app's BoothLoader, number for number.
+struct BoothMark: View {
+    var size: CGFloat = 44
+    private static let start = Date()
+    private static let speed = [3.1, 4.3, 3.7], phase = [0, 1.9, 3.6]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+            Canvas { g, box in
+                let s = min(box.width, box.height)
+                guard s > 0 else { return }
+                let t = ctx.date.timeIntervalSince(BoothMark.start)
+                let inset = s * 0.02
+                let tile = Path(roundedRect: CGRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset), cornerRadius: s * 0.28)
+                g.fill(tile, with: .color(BoothColor.stage))
+                g.stroke(tile, with: .color(BoothColor.line2), lineWidth: max(1, s * 0.03))
+
+                // The bars: each on its own slow sine, so they never move in step.
+                let bw = s * 0.08, gap = s * 0.07
+                let x0 = (s - (3 * bw + 2 * gap)) / 2 - s * 0.1
+                for i in 0..<3 {
+                    let h = s * (0.22 + 0.4 * (0.5 + 0.5 * sin(t * BoothMark.speed[i] + BoothMark.phase[i])))
+                    g.fill(Path(roundedRect: CGRect(x: x0 + CGFloat(i) * (bw + gap), y: (s - h) / 2, width: bw, height: h), cornerRadius: bw / 2),
+                           with: .color(BoothColor.lilac))
+                }
+
+                // The dot breathes, and a ring widens from it and fades.
+                let c = CGPoint(x: s / 2 + s * 0.23, y: s / 2 - s * 0.23)
+                let beat = 0.5 + 0.5 * sin(t * 4.2)
+                let d = s * (0.18 + 0.05 * beat)
+                let ring = (t * 0.9).truncatingRemainder(dividingBy: 1)
+                let r = d / 2 + s * 0.16 * ring
+                g.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                         with: .color(BoothColor.coral.opacity(0.6 * (1 - ring))), lineWidth: max(1, s * 0.025))
+                g.fill(Path(ellipseIn: CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d)), with: .color(BoothColor.coral))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
