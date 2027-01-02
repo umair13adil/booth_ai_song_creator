@@ -188,7 +188,7 @@ public sealed partial class SoundtrackViewModel : ObservableObject
     partial void OnBusyChanged(string? value) => Raise();
     partial void OnErrorChanged(string? value) => OnPropertyChanged(nameof(HasError));
     partial void OnScoreChanged(Soundtrack? value) { Fill(); Raise(); }
-    partial void OnExportedChanged(string? value) { OnPropertyChanged(nameof(HasExport)); OnPropertyChanged(nameof(ExportName)); }
+    partial void OnExportedChanged(string? value) { OnPropertyChanged(nameof(HasExport)); OnPropertyChanged(nameof(ExportName)); if (value is not null) main.Activity.Saved(value, "Soundtrack kit"); }
 
     void Fill()
     {
@@ -460,14 +460,15 @@ public sealed partial class SoundtrackViewModel : ObservableObject
         Busy = label;
         Error = null;
         work = new CancellationTokenSource();
-        try { await job(work.Token); return true; }
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try { await job(work.Token); main.Activity.Finished(label, took.Elapsed); return true; }
         catch (OperationCanceledException) { return false; }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or System.Xml.XmlException)
         {
-            Error = e.Message;
+            Error = e.Message; main.Activity.Failed(label, e.Message, took.Elapsed);
             return false;
         }
-        catch (Exception e) { Error = $"Booth couldn't read that file: {e.Message}"; return false; }
+        catch (Exception e) { Error = $"Booth couldn't read that file: {e.Message}"; main.Activity.Failed(label, e.Message, took.Elapsed); return false; }
         finally { Busy = null; }
     }
 }

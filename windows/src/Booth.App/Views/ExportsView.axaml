@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Booth.App"
+             x:Class="Booth.App.Views.ExportsView"
+             x:DataType="app:MainViewModel">
+  <!-- Exports: everything Booth has made, in one place -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" VerticalAlignment="Center">
+        <Button Classes="plain" Width="40" Height="40" Command="{Binding CloseExtraPageCommand}" ToolTip.Tip="Back">
+          <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
+        </Button>
+        <TextBlock Grid.Column="1" Classes="display" FontSize="26" Text="Exports" Margin="16,0,0,0" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="2" Classes="mono haze" FontSize="13" Text="{Binding Exports.CountText}" Margin="16,4,0,0" VerticalAlignment="Center"/>
+        <TextBox Grid.Column="3" Text="{Binding Exports.Search}" Width="260" Height="40" Padding="14,0" VerticalContentAlignment="Center" Watermark="Search by name or song" Margin="0,0,10,0"/>
+        <Button Grid.Column="4" Classes="md" Content="Refresh" Command="{Binding Exports.RefreshCommand}"/>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="40,24,40,32" Spacing="16" MaxWidth="1200">
+        <ItemsControl ItemsSource="{Binding Exports.Tabs}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:ExportTab">
+              <Button Classes="plain md" Padding="16,0" Height="36" CornerRadius="999" FontSize="14" Content="{Binding Title}"
+                      Classes.on="{Binding IsSelected}"
+                      Command="{Binding $parent[UserControl].((app:MainViewModel)DataContext).Exports.PickTabCommand}" CommandParameter="{Binding}"/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Orientation="Horizontal" Spacing="14" IsVisible="{Binding Exports.Loading}">
+          <app:BoothLoader Width="40" Height="40"/>
+          <TextBlock Classes="mist" FontSize="14" Text="Finding everything Booth has made" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <Border Classes="card" Padding="28,24" IsVisible="{Binding Exports.IsEmpty}">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="semi" FontSize="17" Text="Nothing here yet"/>
+            <TextBlock Classes="haze" FontSize="14" TextWrapping="Wrap"
+                       Text="Songs you master, acapellas, tuned vocals, orchestra pieces and shorts, producer packs and soundtrack kits all show up here once you save them."/>
+          </StackPanel>
+        </Border>
+
+        <!-- Files -->
+        <ItemsControl ItemsSource="{Binding Exports.Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:ExportItem">
+              <Border Classes="card" Padding="14,10" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Border Width="40" Height="40" CornerRadius="12" Background="#2A2436">
+                    <Path Data="{Binding Icon}" Stroke="{Binding Accent}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="20" Height="20" Stretch="Uniform"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}"/>
+                    <TextBlock Classes="mono haze" FontSize="12" Text="{Binding Meta}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="sm" Content="{Binding PlayLabel}" Command="{Binding PlayCommand}" IsVisible="{Binding CanPlay}"/>
+                    <Button Classes="sm" Content="Open" Command="{Binding OpenCommand}"/>
+                    <Button Classes="sm" Content="Show in folder" Command="{Binding ShowInFolderCommand}"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- The lyric book -->
+        <StackPanel Spacing="8" IsVisible="{Binding Exports.ShowsLyrics}">
+          <TextBlock Classes="eyebrow" Text="YOUR LYRIC BOOK" Margin="0,8,0,0" IsVisible="{Binding !NoSavedLyrics}"/>
+          <ItemsControl ItemsSource="{Binding Exports.Lyrics}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:LyricExport">
+                <Border Classes="card" Padding="14,10" Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Width="40" Height="40" CornerRadius="12" Background="#2A2436">
+                      <Path Data="M6,3 H18 V21 H6 Z M9,8 H15 M9,12 H15 M9,16 H13" Stroke="{StaticResource Mint}" StrokeThickness="1.8" StrokeLineCap="Round" Width="20" Height="20" Stretch="Uniform"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Classes="haze" FontSize="12" Text="{Binding Preview}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Button Classes="sm" Content="Edit" Command="{Binding EditCommand}"/>
+                      <Button Classes="sm" Content="Save as text file" Command="{Binding SaveTextCommand}"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

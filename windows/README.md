@@ -685,6 +685,54 @@ dotnet run --project tools\Booth.FlProbe -- e2e C:\temp\booth-e2e Lofi Rnb Balla
 each part alone and prints the length and RMS level for each bar, so a silent or missing part shows up.
 Last checked with FL Studio 2024 (24.1.1.4285): the first five genres render, and every part plays.
 
+## Exports and notifications
+
+**Exports** (start screen sidebar) lists everything Booth has made, newest first, in tabs for audio, videos, MIDI, lyrics and
+kits: each song's mastered and exported files, acapellas, tuned vocals, Realtime Orchestra pieces and shorts, producer packs,
+soundtrack kits and beats, plus the lyric book (edit, or save any lyric sheet as a text file). Play audio in place, open a file,
+or show it in its folder.
+
+**Notifications** keeps the history of what Booth finished, saved or couldn't do (kept in `activity.json` in Booth's settings
+folder). Work that takes longer than 8 seconds, and every saved file, shows a toast in the corner of any screen with buttons
+to open it, show it in its folder or see all exports; when Booth is behind another window, its taskbar button flashes.
+While Booth works, its mark animates (the bars bounce and the dot breathes) in place of a bare progress line.
+
+## Realtime Orchestra
+
+**Realtime Orchestra** is the wide card at the top of the start screen, the highlight of Booth. You decide what to compose (a cinematic style, key, tempo,
+length and what it's for), a Maestro plans the piece, and a full orchestra of eleven players plays it live: strings, cellos
+and basses, French horns, low brass, woodwinds, timpani, percussion, harp, choir, a hybrid synth and piano. Each player is its
+own small AI agent on this PC; you conduct.
+
+* **How it stays live:** the agents never make sound. Each writes its next 4 bars (a rhythm and scale degrees over the
+  chords) one or two phrases ahead onto a shared score board, and Booth's own synth plays the board on the audio clock. A late
+  or unreadable answer is covered by that player's built-in part, so the music never stops.
+* **Ready-made briefs:** Blockbuster epic, Tense countdown, K-drama ballad, Korean thriller, Gugak fusion (gayageum, daegeum and
+  janggu on a five-note scale) and Sufi epic (harmonium, bansuri, dhol and chorus). Each style has its own sounds and players;
+  every brief can be changed before the Maestro plans it.
+* **A swarm, not a chain of command:** every agent reads what the others just played. They thin out when the band is busy,
+  hand the motif to each other, leave room for an answer, and two agents pushing the same way lift the next section. Quiet
+  sections rest most of the orchestra; everyone plays at the peak.
+* **One shared model, little memory:** all agents use the model picked under Ask Booth, loaded once in llama-server. Players
+  share at most six slots, so the whole orchestra needs no more memory than six players. When the model answers slower than
+  the music, only the lead and the motif keep writing and the stage says so.
+* **The stage:** a live waveform of every player drawn from the real audio, with a close-up of the wave itself, over eleven
+  compact cards. A card dims while its player rests, its outline pulses while its AI writes, and it glows with every note.
+* **Conducting:** per player mute, solo, loudness and baton cues (enter, rest, take the motif, swell, accent). Each cue shows
+  on the card when Booth hears it and again when it lands on the bar. An energy fader; next section, go to the climax, a big
+  hit for the whole orchestra.
+* **Keep it:** save WAV, MP3 or MIDI (a track per instrument, for your own libraries in FL Studio), while it plays or after.
+* **Make a short:** pick a played section and Booth makes a vertical 720 × 1280 MP4 (up to a minute, H.264 and AAC with
+  Windows' own encoders) with the orchestra's waveform moving to the music. Audio only (MP3) is there too.
+
+The code is in `src/Booth.Core/Orchestra`. `tools/Booth.OrchestraProbe` is the speed test: it plays a whole piece in real time
+against a local model and reports each agent's answer time, how often the built-in parts had to cover, and the model's memory.
+
+```powershell
+dotnet run --project tools/Booth.OrchestraProbe -- models
+dotnet run --project tools/Booth.OrchestraProbe -- speed --model qwen3 --out C:\temp\orchestra
+```
+
 ## Settings
 
 `%APPDATA%\Booth\settings.json` ([elsewhere](STORE.md#how-the-store-version-differs) in the Store version): engine (`flstudio` or `ardour`), FL64.exe path (found in Program Files when empty),

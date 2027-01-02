@@ -90,7 +90,7 @@ public sealed partial class AcapellaViewModel : ObservableObject
     partial void OnPercentChanged(double value) { OnPropertyChanged(nameof(Counting)); OnPropertyChanged(nameof(NotCounting)); OnPropertyChanged(nameof(PercentText)); }
     partial void OnPlayingChanged(bool value) => OnPropertyChanged(nameof(PlayLabel));
     partial void OnPositionChanged(double value) => OnPropertyChanged(nameof(TimeText));
-    partial void OnSavedChanged(string? value) { OnPropertyChanged(nameof(HasSaved)); OnPropertyChanged(nameof(SavedText)); }
+    partial void OnSavedChanged(string? value) { OnPropertyChanged(nameof(HasSaved)); OnPropertyChanged(nameof(SavedText)); if (value is not null) main.Activity.Saved(value, "Acapella"); }
 
     // ---------- opening and leaving ----------
 
@@ -170,9 +170,10 @@ public sealed partial class AcapellaViewModel : ObservableObject
         if (IsBusy) return false;
         (Percent, BusyDetail, Error, Busy) = (-1, null, null, label);
         using var mine = work = new CancellationTokenSource();
-        try { await job(mine.Token); return true; }
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try { await job(mine.Token); main.Activity.Finished(label, took.Elapsed); return true; }
         catch (OperationCanceledException) { return false; }
-        catch (Exception e) { Error = e.Message; return false; }
+        catch (Exception e) { Error = e.Message; main.Activity.Failed(label, e.Message, took.Elapsed); return false; }
         finally { work = null; Busy = null; }
     }
 

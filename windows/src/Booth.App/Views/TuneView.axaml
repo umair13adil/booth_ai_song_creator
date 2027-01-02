@@ -27,7 +27,7 @@
         </Button>
         <TextBlock Grid.Column="1" Classes="display" FontSize="26" Margin="16,0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" Margin="0,0,16,0" IsVisible="{Binding IsBusy}">
-          <ProgressBar IsIndeterminate="True" Width="28" MinWidth="28" Height="4" Foreground="{StaticResource Lilac}" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+          <app:BoothLoader Width="32" Height="32" VerticalAlignment="Center"/>
           <TextBlock Text="{Binding Busy}" FontSize="14" VerticalAlignment="Center"/>
         </StackPanel>
         <Button Grid.Column="3" Classes="md" Margin="0,0,16,0" Content="Tune another vocal" Command="{Binding PickVocalCommand}" IsEnabled="{Binding CanUse}" IsVisible="{Binding ShowsTake}"/>

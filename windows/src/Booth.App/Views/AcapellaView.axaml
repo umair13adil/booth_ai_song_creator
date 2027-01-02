@@ -74,6 +74,7 @@
         <!-- Working -->
         <Border Classes="card" Padding="32,56" IsVisible="{Binding IsBusy}">
           <StackPanel Spacing="14" HorizontalAlignment="Center" Width="520">
+            <app:BoothLoader Width="72" Height="72" HorizontalAlignment="Center"/>
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="semi" FontSize="22" Text="{Binding Busy}"/>
               <TextBlock Grid.Column="1" Classes="mono" FontSize="18" Text="{Binding PercentText}" VerticalAlignment="Center"/>

@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Booth.App"
+             x:Class="Booth.App.Views.NotificationsView"
+             x:DataType="app:MainViewModel">
+  <!-- Notifications: what Booth finished, saved or couldn't do, newest first -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0,28,0">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" VerticalAlignment="Center">
+        <Button Classes="plain" Width="40" Height="40" Command="{Binding CloseExtraPageCommand}" ToolTip.Tip="Back">
+          <PathIcon Data="{StaticResource IconChevronLeft}" Width="18" Height="18" Foreground="{StaticResource Paper}"/>
+        </Button>
+        <TextBlock Grid.Column="1" Classes="display" FontSize="26" Text="Notifications" Margin="16,0,0,0" VerticalAlignment="Center"/>
+        <Button Grid.Column="3" Classes="md" Content="Exports" Command="{Binding OpenExportsCommand}" Margin="0,0,10,0"/>
+        <Button Grid.Column="4" Classes="md" Content="Clear the history" Command="{Binding Activity.ClearCommand}"/>
+      </Grid>
+    </Border>
+    <ScrollViewer>
+      <StackPanel Margin="40,24,40,32" Spacing="8" MaxWidth="980">
+        <Border Classes="card" Padding="28,24" IsVisible="{Binding Activity.IsEmpty}">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="semi" FontSize="17" Text="All quiet"/>
+            <TextBlock Classes="haze" FontSize="14" TextWrapping="Wrap"
+                       Text="When Booth finishes something that takes a while, or saves a file, it tells you here and in the corner of the screen. If Booth is behind another window, its taskbar button flashes."/>
+          </StackPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Activity.Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:ActivityItem">
+              <Border Classes="card" Padding="14,12" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                  <Border Width="38" Height="38" CornerRadius="19" Background="#2A2436">
+                    <Path Data="{Binding Icon}" Stroke="{Binding Accent}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="haze" FontSize="13" Text="{Binding Detail}" TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding HasFile}" Margin="0,0,12,0">
+                    <Button Classes="sm" Content="Open" Command="{Binding OpenCommand}"/>
+                    <Button Classes="sm" Content="Show in folder" Command="{Binding ShowInFolderCommand}"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                    <TextBlock Classes="mono haze" FontSize="12" Text="{Binding When}" HorizontalAlignment="Right"/>
+                    <TextBlock Classes="mono haze" FontSize="11" Text="{Binding TookText}" HorizontalAlignment="Right"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

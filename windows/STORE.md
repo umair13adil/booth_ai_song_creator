@@ -44,9 +44,11 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 
 **Pictures**
 
-- [ ] Screenshots: PNG, at least 1366 × 768, 1 required, 4 or more suggested, 10 at most. Drafts are in `store/`, made on a computer
-      without a microphone or FL Studio, and they show it. Take the final ones on your PC: Quick Vocal with a take, the mix check and
-      saving, the first screen, composing a song, a song in the Studio, and the same song open in FL Studio.
+- [ ] Screenshots: PNG, at least 1366 × 768, 1 required, 4 or more suggested, 10 at most. `store/` has 1920 × 1080 ones, in this
+      order: `start.png` (Realtime Orchestra as the highlight), `orchestra-playing.png`, `orchestra-brief.png`, `orchestra-short.png`,
+      `exports.png`, `notifications.png`, then the older `quick-vocal.png` and `studio.png` drafts. The new six are rendered from the
+      app with sample songs, on a computer without FL Studio or a local AI model: the orchestra plays its built-in parts, and two
+      players are shown writing their next phrase as they do with a model. Check them against the app on your PC before you upload.
 - [ ] Tile icon 300 × 300: `store/tile-300.png`.
 - [ ] The icons inside the package are in `msix/Assets` (`msix/make-assets.sh` makes them again from `docs/brand`).
 
@@ -68,6 +70,17 @@ The version is `<Version>` in `src/Booth.App/Booth.App.csproj`. Raise it for eve
 > • Hear your mix as it would sound on a phone, in earbuds or in a car.
 > • Save a mastered WAV, an MP3 or the separate stems.
 > It works offline: no music program and no AI.
+>
+> REALTIME ORCHESTRA: conduct an orchestra of AI players
+> • Pick a ready-made brief (Blockbuster epic, K-drama ballad, Korean thriller, Gugak fusion, Sufi epic and more) or a style.
+> • Eleven players, from strings, horns and choir to timpani, harp and a hybrid synth, play it live. Each one writes its own part
+>   as the music plays, with a small AI on your PC, or with its built-in parts and no AI at all.
+> • Cue players in and out, hand over the theme, turn the energy knob, jump to the climax.
+> • Save it as WAV, MP3 or MIDI, or turn a section into a vertical video for Reels, Shorts or TikTok.
+>
+> EXPORTS AND NOTIFICATIONS
+> • Everything you make is in one place: audio, videos, MIDI, lyrics and kits.
+> • Booth tells you when long work is done or a file is ready.
 >
 > MAKE THE MUSIC FIRST
 > • Jam live: just sing, and the band follows your key, your chords and your energy.

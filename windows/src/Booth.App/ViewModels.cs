@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Booth.App;
 
-public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown, Soundtrack, Tune, Acapella }
+public enum Screen { Start, Record, Studio, Guide, SoundCheck, Jam, Ideas, Quick, Compose, Breakdown, Soundtrack, Tune, Acapella, Orchestra, Exports, Notifications }
 public enum Sheet { None, Sound, Vocal, Settings, Confirm, Lyrics, Memory }
 
 public static class BoothColors
@@ -359,6 +359,8 @@ public sealed partial class MainViewModel : ObservableObject
         InitSoundtrack();
         InitTune();
         InitAcapella();
+        InitOrchestra();
+        InitExports();
         ConfigureEngine();
         RefreshSongs();
         FillStart();
@@ -401,7 +403,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsGuide => Screen == Screen.Guide;
     public bool IsJam => Screen == Screen.Jam;
     /// Record, Guide, Studio and Sound check share the song header.
-    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown && !IsSoundtrack && !IsTune && !IsAcapella;
+    public bool IsSongScreen => !IsStart && !IsJam && !IsQuick && !IsCompose && !IsBreakdown && !IsSoundtrack && !IsTune && !IsAcapella && !IsOrchestra && !IsExports && !IsNotifications;
     /// Live jamming (its own screen and audio).
     public JamViewModel Jam { get; }
     public bool HasSheet => Sheet is not (Sheet.None or Sheet.Confirm);
@@ -725,15 +727,18 @@ public sealed partial class MainViewModel : ObservableObject
         var before = (Sound: s?.SoundKey(), Versions: s?.Versions.Count, Current: s?.CurrentVersion);
         Busy = label;
         Error = null;
+        var took = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             await Task.Run(() => work(CancellationToken.None));
             if (Producer.LastSummary is { } sum) LastSummary = sum;
+            Activity.Finished(label, took.Elapsed);
             return true;
         }
         catch (Exception e)
         {
             Error = e.Message;
+            Activity.Failed(label, e.Message, took.Elapsed);
             return false;
         }
         finally
@@ -803,6 +808,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (StartMode == "acapella")
         {
             ShowAcapella();
+            return;
+        }
+        if (StartMode == "orchestra")
+        {
+            ShowOrchestra();
             return;
         }
         if (StartMode == "score")
@@ -1357,6 +1367,7 @@ public sealed partial class MainViewModel : ObservableObject
         var style = MasterStyles.FirstOrDefault(m => m.IsSelected)?.Value ?? "gentle";
         string? file = null;
         await Run("Mastering", async ct => file = await Producer.MasterAsync(s, style, ct));
+        if (file is not null) Activity.Saved(file, "Master");
         if (file is not null && OperatingSystem.IsWindows())
             System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\"");
     }
