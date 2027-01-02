@@ -91,6 +91,7 @@ struct RootView: View {
             case .orchestra: OrchestraView()
             case .compose: ComposerView()
             case .breakdown: BreakdownView()
+            case .soundtrack: SoundtrackView()
             case .tune: TuneView()
             case .exports: ExportsView()
             case .notifications: NotificationsView()

@@ -204,6 +204,12 @@ struct StartView: View {
                                   text: "Drop in a finished song. Booth takes it apart like a DJ: tempo, key, the parts, the drums and bass. Then it writes a new instrumental with the same shape and feel.",
                                   selected: false).onTapGesture { studio.screen = .breakdown }
                     }
+                    HStack(spacing: 14) {
+                        StartCard(icon: "film", title: "Score a story or game",
+                                  text: "Drop in a script, a book or a level list. Booth reads the feeling of every scene, writes themes for the story and its characters, and scores it all. Export mastered cues, game loops, stems and MIDI.",
+                                  selected: false).onTapGesture { studio.screen = .soundtrack }
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
                 }
             }
 

@@ -47,7 +47,30 @@ enum ComposerForms {
                      parts: [intro(8), verse(), chorus(), verse(), chorus(), bridge(8, "Breakdown"), chorus(16), outro(8)]),
     ]
 
-    static func get(_ id: String) -> ComposerForm { all.first { $0.id == id } ?? all[0] }
+    /// Shapes for film, book and game music (see Score/). They aren't offered on the composer screen, but a cue opened
+    /// there keeps its shape.
+    static let score: [ComposerForm] = [
+        ComposerForm(id: "score-cue", title: "Score cue", about: "Opens quietly, states the theme, rises, comes back to the theme and resolves.",
+                     parts: [FormPart(name: "Opening", kind: .intro, bars: 4, minBars: 2, maxBars: 8), FormPart(name: "Theme", kind: .verse, bars: 8, minBars: 4, maxBars: 16),
+                             FormPart(name: "Rise", kind: .chorus, bars: 8, minBars: 4, maxBars: 16), FormPart(name: "Theme", kind: .verse, bars: 8, minBars: 4, maxBars: 16),
+                             FormPart(name: "Resolve", kind: .outro, bars: 4, minBars: 2, maxBars: 8)]),
+        ComposerForm(id: "score-underscore", title: "Underscore", about: "Low and steady under dialogue: no big lift, the theme only hinted at.",
+                     parts: [FormPart(name: "Opening", kind: .intro, bars: 4, minBars: 2, maxBars: 8), FormPart(name: "Bed", kind: .verse, bars: 8, minBars: 4, maxBars: 16),
+                             FormPart(name: "Bed", kind: .verse, bars: 8, minBars: 4, maxBars: 16), FormPart(name: "Turn", kind: .bridge, bars: 8, minBars: 4, maxBars: 8),
+                             FormPart(name: "Fade", kind: .outro, bars: 4, minBars: 2, maxBars: 8)]),
+        ComposerForm(id: "score-suite", title: "Main title", about: "The story's theme in full: an opening, the theme twice, a big statement and a held ending.",
+                     parts: [FormPart(name: "Opening", kind: .intro, bars: 4, minBars: 2, maxBars: 8), FormPart(name: "Theme", kind: .verse, bars: 8, minBars: 4, maxBars: 16),
+                             FormPart(name: "Statement", kind: .chorus, bars: 8, minBars: 4, maxBars: 16), FormPart(name: "Interlude", kind: .bridge, bars: 8, minBars: 4, maxBars: 8),
+                             FormPart(name: "Statement", kind: .chorus, bars: 8, minBars: 4, maxBars: 16), FormPart(name: "Finale", kind: .outro, bars: 4, minBars: 2, maxBars: 8)]),
+        ComposerForm(id: "score-loop", title: "Game loop", about: "Two halves that repeat with no start or end, so a game can play it for as long as the level lasts.",
+                     parts: [FormPart(name: "Loop A", kind: .verse, bars: 8, minBars: 4, maxBars: 16), FormPart(name: "Loop B", kind: .chorus, bars: 8, minBars: 4, maxBars: 16),
+                             FormPart(name: "Loop A", kind: .verse, bars: 8, minBars: 4, maxBars: 16), FormPart(name: "Loop B", kind: .chorus, bars: 8, minBars: 4, maxBars: 16)]),
+        ComposerForm(id: "score-sting", title: "Sting", about: "A few seconds for a moment: a win, a loss, a door opening.",
+                     parts: [FormPart(name: "Hit", kind: .chorus, bars: 1, minBars: 1, maxBars: 1), FormPart(name: "Ring", kind: .outro, bars: 1, minBars: 1, maxBars: 1)],
+                     fixed: true),
+    ]
+
+    static func get(_ id: String) -> ComposerForm { all.first { $0.id == id } ?? score.first { $0.id == id } ?? all[0] }
 
     static let shortestSeconds = 60.0, longestSeconds = 420.0
 

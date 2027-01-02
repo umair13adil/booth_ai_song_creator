@@ -88,8 +88,9 @@ final class ExportsModel: ObservableObject {
                 if name == "Orchestra" { walk(d, "Orchestra"); continue }
                 if name == "Tuned vocals" { walk(d, "Tuned vocals"); continue }
                 if name == "Producer packs" { walk(d, "Compose a song"); continue }
+                if name == "Soundtrack kits" { walk(d, "Score a story or game"); continue }
                 if name == "_Compositions" { continue }
-                if name == "Track breakdowns" { continue }
+                if name == "Track breakdowns" || name == "_Soundtracks" { continue }
                 var title = name
                 if let data = try? Data(contentsOf: d.appendingPathComponent("booth.json")),
                    let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {

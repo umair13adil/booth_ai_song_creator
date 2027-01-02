@@ -283,7 +283,7 @@ struct ComposerView: View {
 }
 
 /// One numbered step of the composer.
-private struct StepCard<Content: View>: View {
+struct StepCard<Content: View>: View {
     var number: Int
     var title: String
     var trailing: AnyView? = nil

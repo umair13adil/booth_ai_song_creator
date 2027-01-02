@@ -28,10 +28,10 @@ jobs:
         run: swift test --filter BoothOrchestraTests
       - name: Tune a vocal tests
         run: swift test --filter BoothTuneTests
-      - name: Compose a song first, Break down a track and the styles
-        run: swift test --filter "ComposeTests|ArrangerTests|JamTests|BreakdownTests" --skip ComposeSpeedTests
-      - name: Compose a song first plays faster than it sounds (release build)
-        run: swift test -c release -Xswiftc -enable-testing --filter ComposeSpeedTests
+      - name: Compose, Break down, Score and the styles
+        run: swift test --filter "ComposeTests|ArrangerTests|JamTests|BreakdownTests|ScoreTests" --skip "ComposeSpeedTests|ScoreKitTests"
+      - name: The sketch band speed and the soundtrack kit (release build)
+        run: swift test -c release -Xswiftc -enable-testing --filter "ComposeSpeedTests|ScoreKitTests"
       - name: Realtime Orchestra under the thread sanitizer
         run: swift test --sanitize=thread --filter "OrchestraStressTests|OrchestraScreenTests"
       - name: Zip it

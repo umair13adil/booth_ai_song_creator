@@ -79,6 +79,15 @@ enum ComposerTemplates {
 
     static func get(_ id: String) -> ComposerTemplate? { all.first { $0.id == id } }
 
+    /// A style with Booth's usual choices for it, the starting point for a score cue.
+    static func forStyle(_ genre: Genre) -> ComposerTemplate {
+        let r = genre.recipe
+        let key = r.energy < 0.5 || [.trap, .hipHop, .reggaeton, .house].contains(genre) ? minor(9) : major(0)
+        return ComposerTemplate(id: "style-" + String(describing: genre).lowercased(), title: r.title, about: "\(r.title) with Booth's usual choices.",
+                                genre: genre, key: key, bpm: r.bpm, strings: r.energy < 0.4,
+                                master: r.energy >= 0.75 ? "loud" : r.energy < 0.4 ? "warm" : "gentle")
+    }
+
     /// The templates in the groups the style picker uses, in its order.
     static let families: [(family: StyleFamily, templates: [ComposerTemplate])] =
         Styles.families.map { f in (f.family, all.filter { $0.family == f.family }) }.filter { !$0.templates.isEmpty }

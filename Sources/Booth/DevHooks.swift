@@ -26,7 +26,7 @@ enum DevHooks {
         switch verb {
         case "screen":
             studio.sheet = nil
-            studio.screen = arg == "record" ? .record : arg == "studio" ? .studio : arg == "guide" ? .guide : arg == "jam" ? .jam : arg == "orchestra" ? .orchestra : arg == "exports" ? .exports : arg == "notifications" ? .notifications : arg == "tune" ? .tune : arg == "compose" ? .compose : arg == "breakdown" ? .breakdown : .start
+            studio.screen = arg == "record" ? .record : arg == "studio" ? .studio : arg == "guide" ? .guide : arg == "jam" ? .jam : arg == "orchestra" ? .orchestra : arg == "exports" ? .exports : arg == "notifications" ? .notifications : arg == "tune" ? .tune : arg == "compose" ? .compose : arg == "breakdown" ? .breakdown : arg == "soundtrack" ? .soundtrack : .start
         case "sheet":
             if arg == "vocal" { studio.sheet = .vocal } else if let r = LaneRole(rawValue: arg) { studio.sheet = .sound(r) } else { studio.sheet = nil }
         case "open":

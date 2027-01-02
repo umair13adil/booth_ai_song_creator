@@ -64,6 +64,8 @@ struct Composition: Codable, Equatable, Identifiable {
     var levels: [String: Double] = Dictionary(uniqueKeysWithValues: ComposerPart.allCases.map { ($0.rawValue, $0.defaultLevel) })
     var muted: Set<String> = []
     var master = "gentle"
+    /// A score cue's theme: the guide tune plays the story's or a character's motif instead of a new tune.
+    var theme: CueTheme?
     var created = Date()
     var changed = Date()
 
@@ -161,7 +163,7 @@ struct Composition: Codable, Equatable, Identifiable {
             .bass: Arranger.bass(a),
             .keys: Arranger.keys(a),
             .strings: Arranger.pad(a),
-            .melody: GuideMelody.write(a, low: lowNote, high: highNote, variant: tuneVariant),
+            .melody: theme.map { Leitmotif.write(a, $0, low: lowNote, high: highNote) } ?? GuideMelody.write(a, low: lowNote, high: highNote, variant: tuneVariant),
         ]
     }
 
@@ -212,7 +214,7 @@ extension Composition {
     enum CodingKeys: String, CodingKey {
         case id, title, templateId, templateTitle, genre, key, bpm, form, targetSeconds, chords, lift, drums, kit, groove, fills,
              strings, stringsThroughout, heldKeys, introBuild, dropBeforeChorus, ending, guideTune, tuneVariant, lowNote, highNote,
-             levels, muted, master, created, changed
+             levels, muted, master, theme, created, changed
     }
 
     /// Anything missing keeps Booth's starting value, so older or hand-written compositions still open.
@@ -226,6 +228,6 @@ extension Composition {
         get(.fills, &fills); get(.strings, &strings); get(.stringsThroughout, &stringsThroughout); get(.heldKeys, &heldKeys)
         get(.introBuild, &introBuild); get(.dropBeforeChorus, &dropBeforeChorus); get(.ending, &ending); get(.guideTune, &guideTune)
         get(.tuneVariant, &tuneVariant); get(.lowNote, &lowNote); get(.highNote, &highNote); get(.levels, &levels)
-        get(.muted, &muted); get(.master, &master); get(.created, &created); get(.changed, &changed)
+        get(.muted, &muted); get(.master, &master); theme = try? c.decode(CueTheme.self, forKey: .theme); get(.created, &created); get(.changed, &changed)
     }
 }
