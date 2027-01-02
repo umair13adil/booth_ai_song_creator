@@ -26,6 +26,8 @@ jobs:
         run: ./scripts/build-app.sh
       - name: Realtime Orchestra tests
         run: swift test --filter BoothOrchestraTests
+      - name: Realtime Orchestra under the thread sanitizer
+        run: swift test --sanitize=thread --filter "OrchestraStressTests|OrchestraScreenTests"
       - name: Zip it
         run: |
           ditto -c -k --keepParent build/Booth.app Booth-mac.zip
