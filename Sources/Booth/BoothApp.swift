@@ -99,6 +99,10 @@ struct RootView: View {
         .overlay(alignment: .topTrailing) {
             ActivityToasts(openNotifications: { studio.screen = .notifications })
         }
+        #if !APPSTORE
+        // Booth's AI: found and picked at launch, offered for download when missing, checked again as each feature opens.
+        .checksForModel()
+        #endif
         .logsLongWork(busy: studio.busy, error: studio.error)
         .logsLongWork(busy: quick.busy, error: quick.error)
         .onChange(of: quick.exported) { _, u in if let u { ActivityCenter.shared.saved(u) } }
