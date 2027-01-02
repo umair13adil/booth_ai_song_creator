@@ -28,7 +28,13 @@ final class OrchestraScreenTests: XCTestCase {
         try await Task.sleep(nanoseconds: 300_000_000)
         model.togglePlay()          // carry on
         try await Task.sleep(nanoseconds: 1_500_000_000)
+        // The count-in is two bars; under the race checker the band can take a while to reach the first note.
+        var waited = 0
+        while (model.band?.currentBar ?? 0) == 0 && waited < 40 { try await Task.sleep(nanoseconds: 500_000_000); waited += 1 }
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        let played = !(model.band?.playedNotes.isEmpty ?? true)
         model.stop()
-        XCTAssertEqual(model.phase, .done)
+        XCTAssertEqual(model.phase, played ? .done : .planned)
+        XCTAssertTrue(played, "the composed score played")
     }
 }
