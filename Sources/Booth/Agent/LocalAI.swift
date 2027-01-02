@@ -510,13 +510,15 @@ final class LocalRuntime {
     private var llama: Process?
     private var llamaModel: String?
     private var llamaEndpoint: String?
+    private var llamaSlots = 1
     private var ollama: Process?
 
-    /// The OpenAI-compatible endpoint and model name to send to.
-    func ensure(_ m: LocalModel, status: ((String) -> Void)? = nil) async throws -> (endpoint: String, model: String) {
+    /// The OpenAI-compatible endpoint and model name to send to. `slots` is how many requests the model answers at once:
+    /// Realtime Orchestra asks for one per player (up to six) and one for the Maestro, all sharing one copy of the model.
+    func ensure(_ m: LocalModel, slots: Int = 1, status: ((String) -> Void)? = nil) async throws -> (endpoint: String, model: String) {
         if let ep = m.endpoint, await LocalAI.getJSON(ep + "/models") != nil { return (ep, m.serveName) }
         if m.source == "Ollama" {
-            guard try await startOllama(status: status) else {
+            guard try await startOllama(slots: slots, status: status) else {
                 throw MCPError(message: "\(m.name) is an Ollama model, but Ollama isn't running. Open Ollama, then ask again.")
             }
             return (LocalAI.ollamaURL + "/v1", m.serveName)
@@ -524,7 +526,8 @@ final class LocalRuntime {
         guard let path = m.path else {
             throw MCPError(message: "\(m.source) isn't serving \(m.name) any more. Open \(m.source) and start its server, then ask again.")
         }
-        if let p = llama, p.isRunning, llamaModel == path, let ep = llamaEndpoint { return (ep, "booth-local") }
+        let slots = min(max(slots, 1), 16)
+        if let p = llama, p.isRunning, llamaModel == path, llamaSlots >= slots, let ep = llamaEndpoint { return (ep, "booth-local") }
         stopLlama()
         // A model Booth downloaded itself comes with its engine: fetch llama.cpp if that part didn't finish.
         if LocalAI.findProgram("llama-server") == nil && m.source == "Booth" {
@@ -535,8 +538,13 @@ final class LocalRuntime {
         }
         let port = Self.freePort()
         status?("Loading \(m.name)")
-        let p = try Self.start(server, ["--model", path, "--host", "127.0.0.1", "--port", String(port), "--ctx-size", "8192", "--n-gpu-layers", "99", "--jinja"])
+        // One model in memory, with a slot (and its own prompt cache) per request it answers at once. On Apple silicon
+        // llama.cpp runs the model on the GPU with Metal, in the same unified memory, so more slots cost only cache.
+        var args = ["--model", path, "--host", "127.0.0.1", "--port", String(port), "--ctx-size", String(max(8192, slots * 1536)), "--n-gpu-layers", "99", "--jinja"]
+        if slots > 1 { args += ["--parallel", String(slots)] }
+        let p = try Self.start(server, args)
         llama = p
+        llamaSlots = slots
         try await Self.wait("http://127.0.0.1:\(port)/health", timeout: 180, process: p)
         llamaModel = path
         llamaEndpoint = "http://127.0.0.1:\(port)/v1"
@@ -544,20 +552,22 @@ final class LocalRuntime {
     }
 
     /// True when Ollama is serving, starting it first if it's installed. False when it isn't installed.
-    func startOllama(status: ((String) -> Void)? = nil) async throws -> Bool {
+    /// When Booth starts Ollama itself, `slots` sets how many requests it answers at once (an Ollama already running keeps its own setting).
+    func startOllama(slots: Int = 1, status: ((String) -> Void)? = nil) async throws -> Bool {
         if await LocalAI.getJSON(LocalAI.ollamaURL + "/api/tags") != nil { return true }
         guard let exe = LocalAI.findProgram("ollama") else { return false }
         status?("Starting Ollama")
-        let p = try Self.start(exe, ["serve"])
+        let p = try Self.start(exe, ["serve"], environment: slots > 1 ? ["OLLAMA_NUM_PARALLEL": String(min(slots, 16))] : [:])
         ollama = p
         try await Self.wait(LocalAI.ollamaURL + "/api/tags", timeout: 30, process: p)
         return true
     }
 
-    private static func start(_ exe: String, _ args: [String]) throws -> Process {
+    private static func start(_ exe: String, _ args: [String], environment: [String: String] = [:]) throws -> Process {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = args
+        if !environment.isEmpty { p.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new } }
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         try p.run()
@@ -593,7 +603,7 @@ final class LocalRuntime {
 
     private func stopLlama() {
         if let p = llama, p.isRunning { p.terminate() }
-        llama = nil; llamaModel = nil; llamaEndpoint = nil
+        llama = nil; llamaModel = nil; llamaEndpoint = nil; llamaSlots = 1
     }
 
     func shutdown() {

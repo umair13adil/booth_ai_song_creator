@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - "Sources/**"
+      - "Tests/**"
       - "Package.swift"
       - "scripts/build-app.sh"
       - "docs/brand/**"
@@ -23,6 +24,10 @@ jobs:
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)" && swift --version
       - name: Build Booth.app
         run: ./scripts/build-app.sh
+      - name: Realtime Orchestra tests
+        run: swift test --filter BoothOrchestraTests
+      - name: Realtime Orchestra under the thread sanitizer
+        run: swift test --sanitize=thread --filter "OrchestraStressTests|OrchestraScreenTests"
       - name: Zip it
         run: |
           ditto -c -k --keepParent build/Booth.app Booth-mac.zip

@@ -15,7 +15,7 @@ enum StudioSheet: Identifiable, Equatable {
 }
 
 enum Screen: Equatable {
-    case start, soundcheck, record, studio, guide, jam, quick
+    case start, soundcheck, record, studio, guide, jam, quick, orchestra, exports, notifications
 }
 
 enum OneTap: String, CaseIterable, Identifiable {
@@ -806,6 +806,8 @@ final class Studio: ObservableObject {
         try? p.run(); p.waitUntilExit()
         song?.mastered = true
         save()
+        ActivityCenter.shared.saved(URL(fileURLWithPath: wav), what: "Song")
+        if FileManager.default.fileExists(atPath: m4a) { ActivityCenter.shared.saved(URL(fileURLWithPath: m4a), what: "Song M4A") }
         lastSummary = "Mastered and exported \(name).wav and .m4a."
         if ProcessInfo.processInfo.environment["BOOTH_DEV_HOOKS"] != "1" {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: wav)])

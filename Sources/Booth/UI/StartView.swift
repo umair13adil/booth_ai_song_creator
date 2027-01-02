@@ -16,6 +16,7 @@ struct StartView: View {
     @State var plan: SheetPlan?
     @State var sheetError: String?
     @State var tempoBPM: Int?
+    @ObservedObject private var activity = ActivityCenter.shared
 
     var body: some View {
         HStack(spacing: 0) {
@@ -41,10 +42,32 @@ struct StartView: View {
                 Label("New song", systemImage: "plus").frame(maxWidth: .infinity)
             }
             .buttonStyle(Pill(fill: BoothColor.raised, stroke: nil, height: 44))
+            Button { studio.screen = .orchestra } label: {
+                Label("Realtime Orchestra", systemImage: "sparkles").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(Pill(fill: BoothColor.lilacDeep, text: Color(hex: 0xE4DCFF), stroke: BoothColor.lilac.opacity(0.5), height: 40))
             Button { studio.screen = .quick } label: {
                 Label("Quick Vocal: sing over a beat", systemImage: "waveform").frame(maxWidth: .infinity)
             }
             .buttonStyle(Pill(height: 40))
+            HStack(spacing: 8) {
+                Button { studio.screen = .exports } label: {
+                    Label("Exports", systemImage: "tray.full").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(Pill(height: 36))
+                Button { studio.screen = .notifications } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "bell")
+                        if activity.unread > 0 {
+                            Text(activity.unreadText).font(BoothFont.mono(11)).foregroundStyle(BoothColor.black)
+                                .padding(.horizontal, 6).frame(height: 18).background(Capsule().fill(BoothColor.coral))
+                        }
+                    }
+                    .frame(minWidth: 40)
+                }
+                .buttonStyle(Pill(height: 36))
+                .help("Notifications")
+            }
 
             Eyebrow(text: "Your songs")
             ScrollView {
@@ -82,6 +105,7 @@ struct StartView: View {
 
     private var main: some View {
         VStack(alignment: .leading, spacing: 26) {
+            OrchestraHeroCard { studio.screen = .orchestra }
             VStack(alignment: .leading, spacing: 8) {
                 Text("What are we making?").font(BoothFont.display(40))
                 Text("Describe the feel in your own words. You can change everything later.")
@@ -137,31 +161,45 @@ struct StartView: View {
             }
             }
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 18) {
                 Eyebrow(text: "How do you want to start?")
-                HStack(spacing: 14) {
-                    StartCard(icon: "mic.fill", title: "Record my voice",
-                              text: "Sing to a click and guide chords in the key and tempo above. Booth builds the band around your take.",
-                              selected: mode == "band").onTapGesture { mode = "band" }
-                    StartCard(icon: "waveform.and.mic", title: "Sing it raw",
-                              text: "No click, no chords. Sing your version first; Booth finds the tempo and chords from your voice, step by step.",
-                              selected: mode == "raw").onTapGesture { mode = "raw" }
+                StartGroup(title: "Sing and record", icon: "mic.fill") {
+                    HStack(spacing: 14) {
+                        StartCard(icon: "mic.fill", title: "Record my voice",
+                                  text: "Sing to a click and guide chords in the key and tempo above. Booth builds the band around your take.",
+                                  selected: mode == "band").onTapGesture { mode = "band" }
+                        StartCard(icon: "waveform.and.mic", title: "Sing it raw",
+                                  text: "No click, no chords. Sing your version first; Booth finds the tempo and chords from your voice, step by step.",
+                                  selected: mode == "raw").onTapGesture { mode = "raw" }
+                    }
+                    HStack(spacing: 14) {
+                        StartCard(icon: "music.note.list", title: "Sing over a song",
+                                  text: "Drop in a backing track and record on top. Booth takes the tempo from the song.",
+                                  selected: mode == "overSong").onTapGesture { mode = "overSong" }
+                        StartCard(icon: "music.mic", title: "Jam live",
+                                  text: "Just start singing. Booth's band finds your key and follows you live: chords, groove and energy. Keep the best part as a song.",
+                                  selected: mode == "jam").onTapGesture { mode = "jam" }
+                    }
                 }
-                HStack(spacing: 14) {
-                    StartCard(icon: "music.note.list", title: "Sing over a song",
-                              text: "Drop in a backing track and record on top. Booth takes the tempo from the song.",
-                              selected: mode == "overSong").onTapGesture { mode = "overSong" }
-                    StartCard(icon: "waveform", title: "Use a vocal I have",
-                              text: "Voice memo, WAV, M4A or MP3. Booth listens to it and walks you through the rest.",
-                              selected: mode == "file").onTapGesture { mode = "file" }
+                StartGroup(title: "Work on a vocal", icon: "waveform") {
+                    HStack(spacing: 14) {
+                        StartCard(icon: "waveform", title: "Use a vocal I have",
+                                  text: "Voice memo, WAV, M4A or MP3. Booth listens to it and walks you through the rest.",
+                                  selected: mode == "file").onTapGesture { mode = "file" }
+                        StartCard(icon: "waveform.badge.plus", title: "Quick Vocal",
+                                  text: "Sing over a beat you have. Booth lines up your takes, gives your voice a sound and mixes it, all on this Mac.",
+                                  selected: false).onTapGesture { studio.screen = .quick }
+                    }
                 }
-                HStack(spacing: 14) {
-                    StartCard(icon: "doc.text", title: "From a song sheet",
-                              text: "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record.",
-                              selected: mode == "sheet").onTapGesture { mode = "sheet" }
-                    StartCard(icon: "music.mic", title: "Jam live",
-                              text: "Just start singing. Booth's band finds your key and follows you live: chords, groove and energy. Keep the best part as a song.",
-                              selected: mode == "jam").onTapGesture { mode = "jam" }
+                StartGroup(title: "Compose and produce", icon: "sparkles") {
+                    HStack(spacing: 14) {
+                        StartCard(icon: "doc.text", title: "From a song sheet",
+                                  text: "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record.",
+                                  selected: mode == "sheet").onTapGesture { mode = "sheet" }
+                        StartCard(icon: "music.quarternote.3", title: "Realtime Orchestra",
+                                  text: "You decide what to compose; eleven AI players on this Mac plan it and play it live while you conduct.",
+                                  selected: false).onTapGesture { studio.screen = .orchestra }
+                    }
                 }
             }
 
@@ -187,6 +225,10 @@ struct StartView: View {
                         .font(BoothFont.body(13)).foregroundStyle(BoothColor.haze).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
+                // While the studio engine starts, Booth's mark says so instead of a button that doesn't answer.
+                if case .starting(let what) = engine.status, mode != "jam", studio.busy == nil {
+                    BoothLoader(text: what, size: 28)
+                }
                 Button {
                     if mode == "jam" {
                         studio.screen = .jam
@@ -220,6 +262,55 @@ struct StartView: View {
     }
 }
 
+/// Realtime Orchestra, the start screen's top card: eleven AI players on this Mac, and you conduct.
+struct OrchestraHeroCard: View {
+    var open: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: open) {
+            ZStack(alignment: .leading) {
+                OrchestraHeroArt().frame(height: 150)
+                HStack(spacing: 18) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Eyebrow(text: "New · Realtime Orchestra", color: BoothColor.lilac)
+                        Text("Conduct an AI orchestra").font(BoothFont.display(30)).foregroundStyle(BoothColor.paper)
+                        Text("Eleven players, one small AI model on this Mac. You decide what to compose; they plan it and play it live while you conduct.")
+                            .font(BoothFont.body(14)).foregroundStyle(BoothColor.mist).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 12)
+                    Label("Open the orchestra", systemImage: "play.fill")
+                        .font(BoothFont.body(15, .semibold)).foregroundStyle(BoothColor.black)
+                        .padding(.horizontal, 20).frame(height: 46)
+                        .background(Capsule().fill(BoothColor.coral))
+                }
+                .padding(.horizontal, 26)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(hover ? BoothColor.lilac : BoothColor.line, lineWidth: hover ? 2 : 1))
+            .scaleEffect(hover ? 1.005 : 1)
+            .animation(.easeOut(duration: 0.15), value: hover)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+    }
+}
+
+/// A group of ways to start, under its own heading.
+struct StartGroup<Content: View>: View {
+    var title: String
+    var icon: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(BoothColor.lilac)
+                Text(title).font(BoothFont.body(14, .semibold)).foregroundStyle(BoothColor.mist)
+            }
+            content
+        }
+    }
+}
+
 struct StartCard: View {
     var icon: String
     var title: String
@@ -242,10 +333,14 @@ struct StartCard: View {
 struct EngineBadge: View {
     @EnvironmentObject var engine: Engine
     var body: some View {
+        if case .starting(let what) = engine.status {
+            BoothLoader(text: what, size: 22)
+        } else {
         HStack(spacing: 8) {
             Circle().fill(engine.status.isReady ? BoothColor.mint : (engine.status == .offline ? BoothColor.haze : BoothColor.coral))
                 .frame(width: 8, height: 8)
             Text(engine.status.label).font(BoothFont.body(12)).foregroundStyle(BoothColor.haze).lineLimit(2)
+        }
         }
     }
 }
