@@ -28,8 +28,8 @@ jobs:
         run: swift test --filter BoothOrchestraTests
       - name: Tune a vocal tests
         run: swift test --filter BoothTuneTests
-      - name: Compose a song first and the styles
-        run: swift test --filter "ComposeTests|ArrangerTests|JamTests" --skip ComposeSpeedTests
+      - name: Compose a song first, Break down a track and the styles
+        run: swift test --filter "ComposeTests|ArrangerTests|JamTests|BreakdownTests" --skip ComposeSpeedTests
       - name: Compose a song first plays faster than it sounds (release build)
         run: swift test -c release -Xswiftc -enable-testing --filter ComposeSpeedTests
       - name: Realtime Orchestra under the thread sanitizer

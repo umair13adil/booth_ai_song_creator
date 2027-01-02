@@ -195,9 +195,14 @@ struct StartView: View {
                         StartCard(icon: "doc.text", title: "From a song sheet",
                                   text: "Paste a song sheet from Gemini, ChatGPT or Claude: key, tempo, rhythm, chords per bar, lyric cues. Booth builds the band to match, runs a sound check, and you record.",
                                   selected: mode == "sheet").onTapGesture { mode = "sheet" }
+                    }
+                    HStack(spacing: 14) {
                         StartCard(icon: "music.quarternote.3", title: "Realtime Orchestra",
                                   text: "You decide what to compose; eleven AI players on this Mac plan it and play it live while you conduct.",
                                   selected: false).onTapGesture { studio.screen = .orchestra }
+                        StartCard(icon: "slider.horizontal.3", title: "Break down a track",
+                                  text: "Drop in a finished song. Booth takes it apart like a DJ: tempo, key, the parts, the drums and bass. Then it writes a new instrumental with the same shape and feel.",
+                                  selected: false).onTapGesture { studio.screen = .breakdown }
                     }
                 }
             }
