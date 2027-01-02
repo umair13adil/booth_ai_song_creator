@@ -8,7 +8,7 @@ struct BoothLoader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            BoothMark(size: size)
+            LiveBoothMark(size: size)
             if !text.isEmpty { Text(text).font(BoothFont.body(14, .medium)).foregroundStyle(BoothColor.paper) }
         }
         .padding(.horizontal, 18).padding(.vertical, 12)
@@ -20,7 +20,7 @@ struct BoothLoader: View {
 
 /// Booth's mark, alive: the three bars bounce like a level meter and the coral dot breathes, with a ring that widens
 /// from it. Drawn the same way as the Windows app's BoothLoader, number for number.
-struct BoothMark: View {
+struct LiveBoothMark: View {
     var size: CGFloat = 44
     private static let start = Date()
     private static let speed = [3.1, 4.3, 3.7], phase = [0, 1.9, 3.6]
@@ -30,7 +30,7 @@ struct BoothMark: View {
             Canvas { g, box in
                 let s = min(box.width, box.height)
                 guard s > 0 else { return }
-                let t = ctx.date.timeIntervalSince(BoothMark.start)
+                let t = ctx.date.timeIntervalSince(LiveBoothMark.start)
                 let inset = s * 0.02
                 let tile = Path(roundedRect: CGRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset), cornerRadius: s * 0.28)
                 g.fill(tile, with: .color(BoothColor.stage))
@@ -40,7 +40,7 @@ struct BoothMark: View {
                 let bw = s * 0.08, gap = s * 0.07
                 let x0 = (s - (3 * bw + 2 * gap)) / 2 - s * 0.1
                 for i in 0..<3 {
-                    let h = s * (0.22 + 0.4 * (0.5 + 0.5 * sin(t * BoothMark.speed[i] + BoothMark.phase[i])))
+                    let h = s * (0.22 + 0.4 * (0.5 + 0.5 * sin(t * LiveBoothMark.speed[i] + LiveBoothMark.phase[i])))
                     g.fill(Path(roundedRect: CGRect(x: x0 + CGFloat(i) * (bw + gap), y: (s - h) / 2, width: bw, height: h), cornerRadius: bw / 2),
                            with: .color(BoothColor.lilac))
                 }
